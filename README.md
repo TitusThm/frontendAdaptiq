@@ -59,7 +59,7 @@ npm run preview
 - **Build Tool**: Vite 6
 - **Routing**: React Router DOM 7
 - **UI**:
-    - TailwindCSS + **UI Component Library TO BE DECIDED**
+    - TailwindCSS + ShadCN UI
 
 
 ## Available Scripts
