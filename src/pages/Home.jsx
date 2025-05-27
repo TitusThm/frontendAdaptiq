@@ -1,4 +1,5 @@
 import { Button } from "../components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../components/ui/card";
 import dashboardImage from "../assets/dashboard-image.svg";
 import macbookImage from "../assets/macbook.png";
 import cyclingImage from "../assets/cycling.jpg";
@@ -23,7 +24,7 @@ export default function Home() {
             <p className="text-gray-600 text-lg mb-8 max-w-2xl mx-auto">
               Personalized training plans based on your fitness data
             </p>
-            <Button className="bg-gradient-to-r from-purple-400 to-sky-400 text-white font-semibold py-3 px-8 rounded-lg shadow-md hover:opacity-90 transition text-lg">
+            <Button size="lg" className="bg-gradient-to-r from-purple-400 to-sky-400 text-white hover:opacity-90">
               REGISTER - AND START YOUR PLAN RIGHT AWAY
             </Button>
           </div>
@@ -50,49 +51,61 @@ export default function Home() {
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Running */}
-            <div className="relative group overflow-hidden rounded-xl shadow-lg">
-              <img
-                src={runningImage}
-                alt="Running Training"
-                className="w-full h-64 object-cover transform group-hover:scale-110 transition-transform duration-300"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent">
-                <div className="absolute bottom-6 left-6 text-white">
-                  <h3 className="text-2xl font-bold mb-2">Running</h3>
-                  <p className="text-sm opacity-90">Personalized running plans for any distance</p>
+            <Card className="group overflow-hidden">
+              <CardContent className="p-0">
+                <div className="relative">
+                  <img
+                    src={runningImage}
+                    alt="Running Training"
+                    className="w-full h-64 object-cover transform group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent">
+                    <div className="absolute bottom-6 left-6 text-white">
+                      <h3 className="text-2xl font-bold mb-2">Running</h3>
+                      <p className="text-sm opacity-90">Personalized running plans for any distance</p>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
 
             {/* Swimming */}
-            <div className="relative group overflow-hidden rounded-xl shadow-lg">
-              <img
-                src={swimmingImage}
-                alt="Swimming Training"
-                className="w-full h-64 object-cover transform group-hover:scale-110 transition-transform duration-300"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent">
-                <div className="absolute bottom-6 left-6 text-white">
-                  <h3 className="text-2xl font-bold mb-2">Swimming</h3>
-                  <p className="text-sm opacity-90">Master your technique in the water</p>
+            <Card className="group overflow-hidden">
+              <CardContent className="p-0">
+                <div className="relative">
+                  <img
+                    src={swimmingImage}
+                    alt="Swimming Training"
+                    className="w-full h-64 object-cover transform group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent">
+                    <div className="absolute bottom-6 left-6 text-white">
+                      <h3 className="text-2xl font-bold mb-2">Swimming</h3>
+                      <p className="text-sm opacity-90">Master your technique in the water</p>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
 
             {/* Cycling */}
-            <div className="relative group overflow-hidden rounded-xl shadow-lg">
-              <img
-                src={cyclingImage}
-                alt="Cycling Training"
-                className="w-full h-64 object-cover transform group-hover:scale-110 transition-transform duration-300"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent">
-                <div className="absolute bottom-6 left-6 text-white">
-                  <h3 className="text-2xl font-bold mb-2">Cycling</h3>
-                  <p className="text-sm opacity-90">Build endurance on two wheels</p>
+            <Card className="group overflow-hidden">
+              <CardContent className="p-0">
+                <div className="relative">
+                  <img
+                    src={cyclingImage}
+                    alt="Cycling Training"
+                    className="w-full h-64 object-cover transform group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent">
+                    <div className="absolute bottom-6 left-6 text-white">
+                      <h3 className="text-2xl font-bold mb-2">Cycling</h3>
+                      <p className="text-sm opacity-90">Build endurance on two wheels</p>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>
@@ -113,90 +126,96 @@ export default function Home() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* AI Training Plan Card */}
-            <div className="bg-white rounded-xl p-8 shadow-lg hover:shadow-xl transition-shadow">
-              <div className="flex items-center gap-4 mb-6">
-                <div className="bg-gradient-to-r from-purple-400 to-sky-400 p-3 rounded-lg">
-                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-4">
+                  <div className="bg-gradient-to-r from-purple-400 to-sky-400 p-3 rounded-lg">
+                    <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                  </div>
+                  <CardTitle>AI Training Plan Redesign</CardTitle>
                 </div>
-                <h3 className="text-2xl font-bold">AI Training Plan Redesign</h3>
-              </div>
-              
-              <p className="text-gray-600 mb-6">
-                Get personalized plan adjustments based on your progress and preferences
-              </p>
-
-              <ul className="space-y-4">
-                <li className="flex items-center gap-3 text-gray-600">
-                  <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                  Dynamic plan adaptation based on performance data
-                </li>
-                <li className="flex items-center gap-3 text-gray-600">
-                  <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-                  </svg>
-                  Personalized intensity and volume adjustments
-                </li>
-                <li className="flex items-center gap-3 text-gray-600">
-                  <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                  </svg>
-                  AI-powered recommendations for optimal results
-                </li>
-              </ul>
-
-              <div className="mt-6 p-4 bg-purple-50 rounded-lg">
-                <p className="text-gray-600 italic">
-                  "Your training evolves with you - AI ensures your plan stays challenging and effective"
-                </p>
-              </div>
-            </div>
+                <CardDescription>
+                  Get personalized plan adjustments based on your progress and preferences
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-4">
+                  <li className="flex items-center gap-3 text-gray-600">
+                    <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                    </svg>
+                    Dynamic plan adaptation based on performance data
+                  </li>
+                  <li className="flex items-center gap-3 text-gray-600">
+                    <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                    </svg>
+                    Personalized intensity and volume adjustments
+                  </li>
+                  <li className="flex items-center gap-3 text-gray-600">
+                    <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                    AI-powered recommendations for optimal results
+                  </li>
+                </ul>
+              </CardContent>
+              <CardFooter>
+                <blockquote className="p-4 bg-purple-50 rounded-lg w-full">
+                  <p className="text-gray-600 italic">
+                    "Your training evolves with you - AI ensures your plan stays challenging and effective"
+                  </p>
+                </blockquote>
+              </CardFooter>
+            </Card>
 
             {/* Calendar Export Card */}
-            <div className="bg-white rounded-xl p-8 shadow-lg hover:shadow-xl transition-shadow">
-              <div className="flex items-center gap-4 mb-6">
-                <div className="bg-gradient-to-r from-purple-400 to-sky-400 p-3 rounded-lg">
-                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-4">
+                  <div className="bg-gradient-to-r from-purple-400 to-sky-400 p-3 rounded-lg">
+                    <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <CardTitle>Calendar Export</CardTitle>
                 </div>
-                <h3 className="text-2xl font-bold">Calendar Export</h3>
-              </div>
-              
-              <p className="text-gray-600 mb-6">
-                Seamlessly integrate your training schedule with your personal calendar
-              </p>
-
-              <ul className="space-y-4">
-                <li className="flex items-center gap-3 text-gray-600">
-                  <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                  </svg>
-                  Export to Google Calendar, Outlook, or Apple Calendar
-                </li>
-                <li className="flex items-center gap-3 text-gray-600">
-                  <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
-                  Automatic sync with real-time updates
-                </li>
-                <li className="flex items-center gap-3 text-gray-600">
-                  <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                  </svg>
-                  Never miss a workout with smart notifications
-                </li>
-              </ul>
-
-              <div className="mt-6 p-4 bg-purple-50 rounded-lg">
-                <p className="text-gray-600 italic">
-                  "Keep your training on track by having all your workouts visible in your daily schedule"
-                </p>
-              </div>
-            </div>
+                <CardDescription>
+                  Seamlessly integrate your training schedule with your personal calendar
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-4">
+                  <li className="flex items-center gap-3 text-gray-600">
+                    <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Export to Google Calendar, Outlook, or Apple Calendar
+                  </li>
+                  <li className="flex items-center gap-3 text-gray-600">
+                    <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Automatic sync with real-time updates
+                  </li>
+                  <li className="flex items-center gap-3 text-gray-600">
+                    <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                    Never miss a workout with smart notifications
+                  </li>
+                </ul>
+              </CardContent>
+              <CardFooter>
+                <blockquote className="p-4 bg-purple-50 rounded-lg w-full">
+                  <p className="text-gray-600 italic">
+                    "Keep your training on track by having all your workouts visible in your daily schedule"
+                  </p>
+                </blockquote>
+              </CardFooter>
+            </Card>
           </div>
         </div>
       </div>
@@ -247,7 +266,7 @@ export default function Home() {
           <p className="text-gray-600 mb-8 max-w-2xl mx-auto">
             Join thousands of athletes who have already improved their performance with AdaptiQ's AI-powered training plans. Starting at just 9.99€/month.
           </p>
-          <Button className="bg-gradient-to-r from-purple-400 to-sky-400 text-white font-semibold py-2 px-6 shadow-md hover:opacity-90 transition">
+          <Button size="lg" className="bg-gradient-to-r from-purple-400 to-sky-400 text-white hover:opacity-90">
             Get Premium Now
           </Button>
         </div>
