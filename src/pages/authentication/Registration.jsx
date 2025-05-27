@@ -1,10 +1,12 @@
-import { loginUser } from "@/api/auth/auth";
+import { registerUser } from "@/api/auth/auth";
 import AuthenticationFrom from "@/components/AuthenticationForm";
 import { useAuth } from "@/contexts/AuthContext";
-import { Navigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 export default function Registration() {
   const { user, login } = useAuth();
+  const navigate = useNavigate();
 
   if (user) {
     console.log("User is already logged in:", user);
@@ -18,14 +20,19 @@ export default function Registration() {
     const password = e.target.password.value;
 
     try {
-      // Login User with email and password
-      const { token } = await loginUser({ email, password });
-
-      // Login user with token and redirect to dashboard
+      const { token } = await registerUser({ email, password });
       login(token);
-    } catch (error) {
-      console.error("Registration failed:", error.message);
-      // Show error to the user (e.g., toast or inline message)
+    } catch (err) {
+      if (err.code === "USER_ALREADY_EXISTS") {
+        toast.error("A user with this email already exists.", {
+          action: {
+            label: "Login",
+            onClick: () => navigate("/login"),
+          },
+        });
+      } else {
+        toast.error("Something went wrong during registration.");
+      }
     }
   };
 

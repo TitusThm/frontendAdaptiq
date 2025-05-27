@@ -35,7 +35,9 @@ export async function registerUser({ email, password }) {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message || "Registration failed");
+    const error = new Error(data.error.message || "Registration failed");
+    error.code = data.error.code;
+    throw error;
   }
 
   return data; // Contains token and user info
