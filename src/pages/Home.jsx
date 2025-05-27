@@ -45,9 +45,16 @@ export default function Home() {
       {/* Skills Section */}
       <div className="bg-gray-50 py-20">
         <div className="container mx-auto px-6">
-          <h2 className="text-3xl font-bold mb-2">Improve your skills - fast, easy and safe!</h2>
+          <h2 className="text-3xl font-bold mb-2">
+            Improve your skills - fast, easy and safe!
+          </h2>
           <p className="mb-12 text-gray-600">
-            Whether you're training for your first 10K, preparing for a marathon, or just trying to build a consistent fitness routine, ADAPTIQ helps you train more effectively by turning your fitness tracker data into adaptive, AI-powered training plans. Each plan evolves with your performance, fits around your schedule, and keeps you on track toward your goals, without burnout or guesswork.
+            Whether you're training for your first 10K, preparing for a
+            marathon, or just trying to build a consistent fitness routine,
+            ADAPTIQ helps you train more effectively by turning your fitness
+            tracker data into adaptive, AI-powered training plans. Each plan
+            evolves with your performance, fits around your schedule, and keeps
+            you on track toward your goals, without burnout or guesswork.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Running */}
@@ -116,11 +123,19 @@ export default function Home() {
           <h1 className="text-4xl font-bold text-center mb-4">
             Take your training to the next level - Go Premium
           </h1>
-          
+
           <div className="text-center mb-16">
-            <h3 className="text-xl font-semibold mb-4">Your first plan is on us.</h3>
+            <h3 className="text-xl font-semibold mb-4">
+              Your first plan is on us.
+            </h3>
             <p className="text-gray-600 max-w-4xl mx-auto">
-              Get your first personalized training plan at no cost. Want your plan to evolve with your progress and sync with your calendar? Go Premium and unlock the full <span className="font-semibold">ADAPTIQ</span> experience. <span className="font-semibold">Explore our Premium features below.</span>
+              Get your first personalized training plan at no cost. Want your
+              plan to evolve with your progress and sync with your calendar? Go
+              Premium and unlock the full{" "}
+              <span className="font-semibold">ADAPTIQ</span> experience.{" "}
+              <span className="font-semibold">
+                Explore our Premium features below.
+              </span>
             </p>
           </div>
 
@@ -227,34 +242,71 @@ export default function Home() {
           {/* Feature 1 */}
           <div className="text-center">
             <div className="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              <svg
+                className="w-8 h-8 text-purple-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M13 10V3L4 14h7v7l9-11h-7z"
+                />
               </svg>
             </div>
             <h3 className="text-xl font-semibold mb-2">AI-Powered Training</h3>
-            <p className="text-gray-600">Smart training plans that adapt to your progress and goals.</p>
+            <p className="text-gray-600">
+              Smart training plans that adapt to your progress and goals.
+            </p>
           </div>
 
           {/* Feature 2 */}
           <div className="text-center">
             <div className="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              <svg
+                className="w-8 h-8 text-purple-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                />
               </svg>
             </div>
             <h3 className="text-xl font-semibold mb-2">Progress Tracking</h3>
-            <p className="text-gray-600">Monitor your achievements and stay motivated with detailed analytics.</p>
+            <p className="text-gray-600">
+              Monitor your achievements and stay motivated with detailed
+              analytics.
+            </p>
           </div>
 
           {/* Feature 3 */}
           <div className="text-center">
             <div className="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+              <svg
+                className="w-8 h-8 text-purple-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
+                />
               </svg>
             </div>
             <h3 className="text-xl font-semibold mb-2">Personalized Plans</h3>
-            <p className="text-gray-600">Custom workout routines tailored to your fitness level and goals.</p>
+            <p className="text-gray-600">
+              Custom workout routines tailored to your fitness level and goals.
+            </p>
           </div>
         </div>
       </div>
@@ -262,9 +314,13 @@ export default function Home() {
       {/* CTA Section */}
       <div className="bg-gray-50">
         <div className="container mx-auto px-6 py-20 text-center">
-          <h2 className="text-3xl font-bold mb-4">Ready to Transform Your Training?</h2>
+          <h2 className="text-3xl font-bold mb-4">
+            Ready to Transform Your Training?
+          </h2>
           <p className="text-gray-600 mb-8 max-w-2xl mx-auto">
-            Join thousands of athletes who have already improved their performance with AdaptiQ's AI-powered training plans. Starting at just 9.99€/month.
+            Join thousands of athletes who have already improved their
+            performance with AdaptiQ's AI-powered training plans. Starting at
+            just 9.99€/month.
           </p>
           <Button size="lg" className="bg-gradient-to-r from-purple-400 to-sky-400 text-white hover:opacity-90">
             Get Premium Now
@@ -274,4 +330,3 @@ export default function Home() {
     </div>
   );
 }
-  
