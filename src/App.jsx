@@ -1,11 +1,13 @@
-import { Routes, Route } from 'react-router-dom';
-import Home from './pages/Home';
+import Layout from './components/ui/Layout';
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-    </Routes>
+    <Layout>
+      <div className="py-8">
+        <h1 className="text-2xl font-bold mb-4">Welcome to ADAPTIQ</h1>
+        <p className="text-lg">This is the main content area that will change based on navigation.</p>
+      </div>
+    </Layout>
   );
 }
 
