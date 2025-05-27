@@ -2,17 +2,36 @@ import { Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import Login from "./pages/authentication/Login";
 import Registration from "./pages/authentication/Registration";
-import Layout from "./components/ui/Layout";
+import HomeLayout from "./components/layouts/HomeLayout";
 
 function App() {
   return (
-    <Layout>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/registration" element={<Registration />} />
-      </Routes>
-    </Layout>
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <HomeLayout>
+            <Home />
+          </HomeLayout>
+        }
+      />
+      <Route
+        path="/login"
+        element={
+          <HomeLayout>
+            <Login />
+          </HomeLayout>
+        }
+      />
+      <Route
+        path="/registration"
+        element={
+          <HomeLayout>
+            <Registration />
+          </HomeLayout>
+        }
+      />
+    </Routes>
   );
 }
 
