@@ -4,9 +4,9 @@ export default function HomeHeader() {
   return (
     <header className="flex justify-between items-center px-8 py-6 bg-white shadow-md">
       {/* Left Side - Logo */}
-      <div className="text-3xl font-bold">
+      <Link to="/" className="text-3xl font-bold hover:opacity-80 transition-opacity">
         ADAPTI<span className="text-purple-600">Q</span>
-      </div>
+      </Link>
 
       {/* Right Side - Navigation */}
       <div className="flex items-center space-x-6">
