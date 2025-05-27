@@ -18,7 +18,7 @@ import adaptiq from "@/assets/adaptiq.svg";
  * @param {string} title - The title to display at the top of the form
  * @param {string} type - Either "login" or "registration" to determine form behavior
  */
-export default function AuthenticationForm({ title, type }) {
+export default function AuthenticationForm({ title, type, onSubmit }) {
   return (
     <div>
       {/* Logo section */}
@@ -40,7 +40,7 @@ export default function AuthenticationForm({ title, type }) {
           </CardHeader>
 
           <CardContent>
-            <form>
+            <form onSubmit={onSubmit}>
               <div className="grid gap-6">
                 {/* OAuth login buttons */}
                 <div className="flex flex-col gap-4">
@@ -89,7 +89,12 @@ export default function AuthenticationForm({ title, type }) {
                         </a>
                       ) : null}
                     </div>
-                    <Input id="password" type="password" required />
+                    <Input
+                      id="password"
+                      type="password"
+                      required
+                      //minLength={8}
+                    />
                   </div>
                   <Button type="submit" className="w-full">
                     {type === "login" ? "Login" : "Sign up"}

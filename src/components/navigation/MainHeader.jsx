@@ -1,7 +1,11 @@
 import { FaUserCircle } from "react-icons/fa";
 import { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
 
 export default function MainHeader() {
+  const { logout } = useAuth();
+
   const [activeTab, setActiveTab] = useState("Dashboard");
 
   const navItems = ["Dashboard", "Progress", "Calendar", "Go Premium"];
@@ -31,6 +35,7 @@ export default function MainHeader() {
       </div>
 
       {/* Right Side */}
+      <Button onClick={logout}>Logout</Button>
       <button
         onClick={() => setActiveTab("Profile")}
         className={`flex items-center space-x-3 ${
@@ -44,4 +49,4 @@ export default function MainHeader() {
       </button>
     </header>
   );
-} 
+}
