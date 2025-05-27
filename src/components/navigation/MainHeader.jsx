@@ -1,7 +1,7 @@
 import { FaUserCircle } from "react-icons/fa";
 import { useState } from "react";
 
-export default function Header() {
+export default function MainHeader() {
   const [activeTab, setActiveTab] = useState("Dashboard");
 
   const navItems = ["Dashboard", "Progress", "Calendar", "Go Premium"];
