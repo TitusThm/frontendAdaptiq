@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Button } from "../ui/button";
 
 export default function HomeHeader() {
   return (
@@ -10,18 +11,16 @@ export default function HomeHeader() {
 
       {/* Right Side - Navigation */}
       <div className="flex items-center space-x-6">
-        <Link 
-          to="/about"
-          className="text-gray-600 hover:text-gray-800 font-medium transition-colors"
-        >
-          ABOUT US
-        </Link>
-        <Link
-          to="/login"
-          className="bg-purple-600 text-white px-6 py-2 rounded-full font-medium hover:bg-purple-700 transition-colors"
-        >
-          LOGIN
-        </Link>
+        <Button variant="ghost" asChild>
+          <Link to="/about">
+            ABOUT US
+          </Link>
+        </Button>
+        <Button asChild>
+          <Link to="/login">
+            LOGIN
+          </Link>
+        </Button>
       </div>
     </header>
   );
