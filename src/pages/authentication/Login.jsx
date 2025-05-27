@@ -1,10 +1,17 @@
 import { loginUser } from "@/api/auth/auth";
 import AuthenticationForm from "@/components/AuthenticationForm";
 import { useAuth } from "@/contexts/AuthContext";
+import { Navigate } from "react-router-dom";
 import { toast } from "sonner";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { user, login } = useAuth();
+  //const navigate = useNavigate();
+
+  if (user) {
+    console.log("User is already logged in:", user);
+    return <Navigate to="/questionnaire" />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();

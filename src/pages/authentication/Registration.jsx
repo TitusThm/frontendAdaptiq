@@ -1,7 +1,7 @@
 import { registerUser } from "@/api/auth/auth";
 import AuthenticationFrom from "@/components/AuthenticationForm";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 export default function Registration() {
