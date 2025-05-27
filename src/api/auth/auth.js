@@ -26,6 +26,7 @@ export async function loginUser({ email, password }) {
 }
 
 export async function registerUser({ email, password }) {
+  console.log("HANDLE REGISTRATION");
   const response = await fetch(`${API_URL}/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -35,6 +36,7 @@ export async function registerUser({ email, password }) {
   const data = await response.json();
 
   if (!response.ok) {
+    console.log(data);
     const error = new Error(data.error.message || "Registration failed");
     error.code = data.error.code;
     throw error;
