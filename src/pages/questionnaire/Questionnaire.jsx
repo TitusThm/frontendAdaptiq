@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner'; // We'll add toast notifications
 import FitnessQuestion from '../../components/questionnaire/FitnessQuestion';
 import WorkoutFrequencyQuestion from '../../components/questionnaire/WorkoutFrequencyQuestion';
 import SpecialEventQuestion from '../../components/questionnaire/SpecialEventQuestion';
@@ -9,6 +10,7 @@ import HealthIssuesQuestion from '../../components/questionnaire/HealthIssuesQue
 import StravaConnection from '../../components/questionnaire/StravaConnection';
 import CompletionScreen from '../../components/questionnaire/CompletionScreen';
 import MainLayout from '../../components/layouts/MainLayout';
+import questionnaireService from '../../services/questionnaireService';
 
 /**
  * Questionnaire Component
@@ -32,11 +34,13 @@ export default function Questionnaire() {
   // Store all questionnaire answers
   const [answers, setAnswers] = useState({});
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   /**
    * Handles progression to next question and stores answers
    * @param {any} answer - The user's answer to the current question
    */
-  const handleNext = (answer) => {
+  const handleNext = async (answer) => {
     setAnswers(prev => {
       const newAnswers = { ...prev };
       // Store answer based on current step
@@ -68,6 +72,21 @@ export default function Questionnaire() {
       return newAnswers;
     });
     
+    // If this is the last question before completion
+    if (currentStep === 6) {
+      try {
+        setIsSubmitting(true);
+        await questionnaireService.submitAnswers(answers);
+        toast.success('Questionnaire completed successfully!');
+      } catch (error) {
+        console.error('Failed to submit questionnaire:', error);
+        toast.error('Failed to save your answers. Please try again.');
+        return; // Don't proceed to next step if submission failed
+      } finally {
+        setIsSubmitting(false);
+      }
+    }
+
     // Progress to next question if not at the end
     if (currentStep < 7) {
       setCurrentStep(prev => prev + 1);
@@ -121,6 +140,7 @@ export default function Questionnaire() {
           <StravaConnection 
             onNext={handleNext}
             onBack={handleBack}
+            isSubmitting={isSubmitting}
           />
         )}
         {currentStep === 7 && (
