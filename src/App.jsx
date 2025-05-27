@@ -3,7 +3,6 @@ import Home from "./pages/Home";
 import Login from "./pages/authentication/Login";
 import Registration from "./pages/authentication/Registration";
 import HomeLayout from "./components/layouts/HomeLayout";
-import MainLayout from "./components/layouts/MainLayout";
 
 function App() {
   return (
@@ -19,17 +18,17 @@ function App() {
       <Route
         path="/login"
         element={
-          <MainLayout>
+          <HomeLayout>
             <Login />
-          </MainLayout>
+          </HomeLayout>
         }
       />
       <Route
         path="/registration"
         element={
-          <MainLayout>
+          <HomeLayout>
             <Registration />
-          </MainLayout>
+          </HomeLayout>
         }
       />
     </Routes>
