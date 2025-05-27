@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import Login from "./pages/authentication/Login";
 import Registration from "./pages/authentication/Registration";
+import Questionnaire from "./pages/questionnaire/Questionnaire";
 import HomeLayout from "./components/layouts/HomeLayout";
 
 function App() {
@@ -31,6 +32,7 @@ function App() {
           </HomeLayout>
         }
       />
+      <Route path="/questionnaire" element={<Questionnaire />} />
     </Routes>
   );
 }
