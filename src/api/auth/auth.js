@@ -9,6 +9,7 @@ export async function loginUser({ email, password }) {
   });
 
   let data;
+  console.log("RESPONSE", response);
 
   try {
     data = await response.json();
@@ -17,8 +18,8 @@ export async function loginUser({ email, password }) {
   }
 
   if (!response.ok) {
-    const error = new Error(data.error.message || "Login failed");
-    error.code = data.error.code;
+    const error = new Error(data.message || "Login failed");
+    error.code = data.code;
     throw error;
   }
 
