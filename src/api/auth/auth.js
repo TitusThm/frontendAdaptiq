@@ -26,7 +26,7 @@ export async function loginUser({ email, password }) {
 }
 
 export async function registerUser({ email, password }) {
-  console.log("HANDLE REGISTRATION");
+  console.log("HANDLE Password REGISTRATION");
   const response = await fetch(`${API_URL}/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -37,10 +37,16 @@ export async function registerUser({ email, password }) {
 
   if (!response.ok) {
     console.log(data);
-    const error = new Error(data.error.message || "Registration failed");
+    const error = new Error(
+      data.error.message || "Registration with Password failed"
+    );
     error.code = data.error.code;
     throw error;
   }
 
   return data; // Contains token and user info
 }
+
+export const handleGoogle = () => {
+  window.location.href = `http://localhost:3000/auth/google`;
+};

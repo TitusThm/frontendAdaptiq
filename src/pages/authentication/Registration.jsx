@@ -13,7 +13,7 @@ export default function Registration() {
     return <Navigate to="/questionnaire" />;
   }
 
-  const handleSubmit = async (e) => {
+  const handleRegisterWithPassword = async (e) => {
     e.preventDefault();
 
     const email = e.target.email.value;
@@ -37,11 +37,11 @@ export default function Registration() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center h-screen">
+    <div className="flex flex-col items-center justify-center h-full w-full">
       <AuthenticationFrom
         title="Welcome!"
         type="registration"
-        onSubmit={handleSubmit}
+        handlePassword={handleRegisterWithPassword}
       />
     </div>
   );
