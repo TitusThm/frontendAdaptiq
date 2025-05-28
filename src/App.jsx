@@ -38,9 +38,9 @@ function App() {
         <Route
           path="/questionnaire"
           element={
-            <PrivateRoute>
+            //<PrivateRoute>
               <Questionnaire />
-            </PrivateRoute>
+            //</PrivateRoute>
           }
         />
       </Routes>
