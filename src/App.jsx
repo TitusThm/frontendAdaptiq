@@ -3,6 +3,7 @@ import Home from "./pages/Home";
 import Login from "./pages/authentication/Login";
 import Registration from "./pages/authentication/Registration";
 import Questionnaire from "./pages/questionnaire/Questionnaire";
+import Dashboard from "./pages/dashboard/Dashboard";
 import HomeLayout from "./components/layouts/HomeLayout";
 import { AuthProvider } from "./contexts/AuthContext";
 import PrivateRoute from "./routes/PrivateRoute";
@@ -41,6 +42,14 @@ function App() {
             <PrivateRoute>
               <Questionnaire />
             </PrivateRoute>
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+        //    <PrivateRoute>
+              <Dashboard />
+       //     </PrivateRoute>
           }
         />
       </Routes>
