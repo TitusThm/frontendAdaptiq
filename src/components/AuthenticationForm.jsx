@@ -11,9 +11,13 @@ import { Label } from "@/components/ui/label";
 import googleIcon from "@/assets/googleIcon.svg";
 import stravaIcon from "@/assets/stravaIcon.svg";
 import { handleGoogle } from "@/api/auth/auth";
+import { Mail } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 // import adaptiq from "@/assets/adaptiq.svg";
 
 export default function AuthenticationForm({ title, type, handlePassword }) {
+  const navigate = useNavigate();
+
   return (
     <div className="flex flex-col gap-6 h-full justify-center">
       {/* Logo section */}
@@ -58,55 +62,73 @@ export default function AuthenticationForm({ title, type, handlePassword }) {
             {/* Divider */}
             <div className="relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t after:border-border">
               <span className="relative z-10 bg-background px-2 text-muted-foreground">
-                Or continue with
+                {type === "login"
+                  ? "Or continue with"
+                  : "Or continue with your email"}
               </span>
             </div>
 
             {/* Email/Password form */}
-            <form onSubmit={handlePassword} className="grid gap-6">
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  required
-                />
-              </div>
-
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                  {type === "login" && (
-                    <a
-                      href="#"
-                      className="ml-auto text-sm underline-offset-4 hover:underline"
-                    >
-                      Forgot your password?
-                    </a>
-                  )}
+            {type === "login" && (
+              <form onSubmit={handlePassword} className="grid gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder="m@example.com"
+                    required
+                  />
                 </div>
-                <Input id="password" name="password" type="password" required />
-              </div>
 
-              <Button type="submit" className="w-full">
-                {type === "login" ? "Login" : "Sign up"}
+                <div className="grid gap-2">
+                  <div className="flex items-center">
+                    <Label htmlFor="password">Password</Label>
+                    {type === "login" && (
+                      <a
+                        href="#"
+                        className="ml-auto text-sm underline-offset-4 hover:underline"
+                      >
+                        Forgot your password?
+                      </a>
+                    )}
+                  </div>
+                  <Input
+                    id="password"
+                    name="password"
+                    type="password"
+                    required
+                  />
+                </div>
+
+                <Button type="submit" className="w-full">
+                  Login
+                </Button>
+              </form>
+            )}
+            {type === "registration" && (
+              <Button
+                variant="outline"
+                className="w-full flex items-center justify-center gap-x-2"
+                onClick={() => navigate("/signup/details")}
+              >
+                <Mail className="w-4 h-4" />
+                Sign up with Email
               </Button>
-
-              {/* Toggle login/registration */}
-              <div className="text-center text-sm">
-                {type === "login"
-                  ? "Don't have an account? "
-                  : "Already have an account? "}
-                <a
-                  href={type === "login" ? "/registration" : "/login"}
-                  className="underline underline-offset-4"
-                >
-                  {type === "login" ? "Sign up" : "Login"}
-                </a>
-              </div>
-            </form>
+            )}
+            {/* Toggle login/registration */}
+            <div className="text-center text-sm">
+              {type === "login"
+                ? "Don't have an account? "
+                : "Already have an account? "}
+              <a
+                href={type === "login" ? "/signup" : "/login"}
+                className="underline underline-offset-4"
+              >
+                {type === "login" ? "Sign up" : "Login"}
+              </a>
+            </div>
           </div>
         </CardContent>
       </Card>

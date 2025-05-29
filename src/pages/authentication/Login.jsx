@@ -2,8 +2,8 @@ import { loginUser } from "@/api/auth/auth";
 import AuthenticationForm from "@/components/AuthenticationForm";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEffect } from "react";
-import { Navigate } from "react-router-dom";
 import { toast } from "sonner";
+import { Navigate } from "react-router-dom";
 
 export default function Login() {
   const { user, login } = useAuth();
@@ -14,17 +14,20 @@ export default function Login() {
     const token = urlParams.get("token");
     console.log("TOKEN", token);
     if (token) {
-      login(token); // Save token
+      login(token, "/questionnaire"); // Save token
     }
   }, []);
 
   if (user) {
     console.log("User is already logged in:", user);
-    return <Navigate to="/questionnaire" />;
+    return <Navigate to="/dashboard" />;
   }
 
   const handleLoginWithPassword = async (e) => {
     e.preventDefault();
+
+    console.log("HANDLE LOGIN WITH PASSWORD");
+    console.log(e.target.email.value);
 
     const email = e.target.email.value;
     const password = e.target.password.value;
@@ -32,7 +35,7 @@ export default function Login() {
     try {
       const { token } = await loginUser({ email, password });
       console.log("TOKEN", token);
-      login(token);
+      login(token, "/questionnaire");
     } catch (error) {
       switch (error.code) {
         case "USER_NOT_FOUND":
