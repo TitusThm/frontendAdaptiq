@@ -17,6 +17,7 @@ export const AuthProvider = ({ children }) => {
   // State for storing user data and JWT token
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
+  const [loading, setLoading] = useState(true); // Track initial load
   const navigate = useNavigate();
 
   // Check for existing authentication on component mount
@@ -34,6 +35,7 @@ export const AuthProvider = ({ children }) => {
         setUser(decodedToken);
       }
     }
+    setLoading(false);
   }, []);
 
   /**
@@ -42,13 +44,15 @@ export const AuthProvider = ({ children }) => {
    * Redirects to questionnaire page after successful login
    *
    * @param {string} token - JWT token received from authentication
+   * @param {string} redirect - PATH to redirect to
    */
-  const login = (token) => {
+  const login = (token, redirect) => {
     localStorage.setItem("authToken", token);
     setToken(token);
     const decodedToken = jwtDecode(token);
     setUser(decodedToken);
-    navigate("/questionnaire"); // Redirect to questionnaire page
+    console.log("REDIRECT", redirect);
+    navigate(redirect); // Redirect to page
   };
 
   /**
@@ -64,7 +68,7 @@ export const AuthProvider = ({ children }) => {
 
   // Provide authentication context to children components
   return (
-    <AuthContext.Provider value={{ user, token, login, logout }}>
+    <AuthContext.Provider value={{ user, token, login, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

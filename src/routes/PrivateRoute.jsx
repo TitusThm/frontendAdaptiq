@@ -1,20 +1,11 @@
-import React from "react";
-import { Navigate } from "react-router-dom";
+// routes/PrivateRoute.jsx
 import { useAuth } from "@/contexts/AuthContext";
+import { Navigate } from "react-router-dom";
 
-/**
- * PrivateRoute is a wrapper component that checks for user authentication.
- * If authenticated, renders the given component.
- * Otherwise, redirects to the login page.
- */
-const PrivateRoute = ({ children }) => {
-  const { user } = useAuth();
+export default function PrivateRoute({ children }) {
+  const { user, loading } = useAuth();
 
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
+  if (loading) return null; // or a spinner
 
-  return children;
-};
-
-export default PrivateRoute;
+  return user ? children : <Navigate to="/login" replace />;
+}

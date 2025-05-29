@@ -26,12 +26,17 @@ export async function loginUser({ email, password }) {
   return data; // Should contain token and user info
 }
 
-export async function registerUser({ email, password }) {
+export async function registerUser({ email, password, firstName, lastName }) {
   console.log("HANDLE Password REGISTRATION");
   const response = await fetch(`${API_URL}/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({
+      email,
+      password,
+      firstName,
+      lastName,
+    }),
   });
 
   const data = await response.json();
