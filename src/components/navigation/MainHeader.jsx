@@ -1,14 +1,30 @@
-import { FaUserCircle } from "react-icons/fa";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
+import { getUser } from "@/api/user/user";
+import User from "./User";
 
 export default function MainHeader() {
-  const { logout } = useAuth();
-
+  const { logout, user: authUser } = useAuth();
+  const [userData, setUserData] = useState(null);
   const [activeTab, setActiveTab] = useState("Dashboard");
 
   const navItems = ["Dashboard", "Progress", "Calendar", "Go Premium"];
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        const data = await getUser();
+        setUserData(data);
+      } catch (error) {
+        console.error("Failed to fetch user data:", error);
+      }
+    };
+
+    if (authUser) {
+      fetchUserData();
+    }
+  }, [authUser]);
 
   return (
     <header className="flex justify-between items-center px-8 py-6 bg-white shadow-md">
@@ -43,10 +59,8 @@ export default function MainHeader() {
             ? "text-purple-600"
             : "text-gray-600 hover:text-gray-800"
         } transition-colors`}
-      >
-        <span className="text-lg">DORA</span>
-        <FaUserCircle size={28} />
-      </button>
+      ></button>
+      {userData && <User user={userData} />}
     </header>
   );
 }
