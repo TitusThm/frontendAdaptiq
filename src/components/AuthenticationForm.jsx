@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import googleIcon from "@/assets/googleIcon.svg";
 import stravaIcon from "@/assets/stravaIcon.svg";
-import { handleGoogle } from "@/api/auth/auth";
+import { handleGoogle, handleStrava } from "@/api/auth/auth";
 import { Mail } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 // import adaptiq from "@/assets/adaptiq.svg";
@@ -53,6 +53,7 @@ export default function AuthenticationForm({ title, type, handlePassword }) {
               <Button
                 variant="outline"
                 className="w-full flex items-center justify-center gap-x-2"
+                onClick={handleStrava}
               >
                 <img src={stravaIcon} alt="Strava" className="w-4 h-4" />
                 {type === "login" ? "Login with Strava" : "Sign up with Strava"}

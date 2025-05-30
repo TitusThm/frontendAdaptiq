@@ -56,3 +56,7 @@ export async function registerUser({ email, password, firstName, lastName }) {
 export const handleGoogle = () => {
   window.location.href = `http://localhost:3000/auth/google`;
 };
+
+export const handleStrava = () => {
+  window.location.href = `http://localhost:3000/auth/strava`;
+};
