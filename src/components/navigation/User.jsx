@@ -16,9 +16,3 @@ export default function User({ user }) {
     </div>
   );
 }
-
-h5XRhtEpZj
-
-saGA6bubX4
-
-parxed-kotQid-totwi4
