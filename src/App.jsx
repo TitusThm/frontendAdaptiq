@@ -9,6 +9,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import PrivateRoute from "./routes/PrivateRoute";
 import RegistrationDetails from "./pages/authentication/RegistrationDetails";
 import MainLayout from "./components/layouts/MainLayout";
+import Calender from "./pages/calender/calender";
 
 function App() {
   return (
@@ -64,7 +65,17 @@ function App() {
             </PrivateRoute>
           }
         />
-        
+        <Route
+          path="/calender"
+          element={
+            <PrivateRoute>
+              <MainLayout>
+                <Calender />
+              </MainLayout>
+            </PrivateRoute>
+          }
+        />
+  
       </Routes>
     </AuthProvider>
   );
