@@ -1,25 +1,55 @@
 import { useState } from 'react';
 
+/**
+ * FitnessQuestion Component
+ * 
+ * First question in the fitness questionnaire that determines the user's current fitness level.
+ * This information is crucial for:
+ * - Setting appropriate difficulty levels
+ * - Determining workout intensity
+ * - Customizing the training plan progression
+ * 
+ * Options:
+ * - Beginner: New to fitness or returning after a long break
+ * - Intermediate: Regular workouts but needs guidance
+ * - Professional: Experienced, seeking optimization
+ * 
+ * @component
+ * @param {Object} props
+ * @param {Function} props.onNext - Callback function to proceed to next question
+ */
 export default function FitnessQuestion({ onNext }) {
+  // Track selected fitness level
   const [selectedOption, setSelectedOption] = useState(null);
 
+  // Available fitness level options
   const options = [
     {
       id: 'beginner',
-      label: 'Beginner - I am at the beginning of my journey'
+      label: 'Beginner - I am at the beginning of my journey',
+      description: 'Perfect for those new to fitness or returning after a break'
     },
     {
       id: 'intermediate',
-      label: 'Intermediate - I work out a couple of times but missing real guidance'
+      label: 'Intermediate - I work out a couple of times but missing real guidance',
+      description: 'For regular exercisers seeking structure and improvement'
     },
     {
       id: 'professional',
-      label: 'Professional - Looking for a good personalized training plan'
+      label: 'Professional - Looking for a good personalized training plan',
+      description: 'For experienced athletes wanting to optimize their training'
     }
   ];
 
+  /**
+   * Handle option selection
+   * Updates state and automatically proceeds to next question
+   * 
+   * @param {string} optionId - ID of the selected fitness level
+   */
   const handleOptionClick = (optionId) => {
     setSelectedOption(optionId);
+    onNext(optionId);
   };
 
   return (
@@ -47,7 +77,12 @@ export default function FitnessQuestion({ onNext }) {
                 }
               `}
             >
-              {option.label}
+              <div>
+                <h3 className="font-medium">{option.label}</h3>
+                <p className={`mt-1 ${selectedOption === option.id ? 'text-purple-100' : 'text-gray-600'}`}>
+                  {option.description}
+                </p>
+              </div>
             </button>
           ))}
         </div>

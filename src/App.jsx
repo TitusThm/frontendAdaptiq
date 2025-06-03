@@ -7,6 +7,9 @@ import Dashboard from "./pages/dashboard/Dashboard";
 import HomeLayout from "./components/layouts/HomeLayout";
 import { AuthProvider } from "./contexts/AuthContext";
 import PrivateRoute from "./routes/PrivateRoute";
+import RegistrationDetails from "./pages/authentication/RegistrationDetails";
+import Dashboard from "./pages/dashboard/Dashboard";
+import MainLayout from "./components/layouts/MainLayout";
 
 function App() {
   return (
@@ -29,7 +32,7 @@ function App() {
           }
         />
         <Route
-          path="/registration"
+          path="/signup"
           element={
             <HomeLayout>
               <Registration />
@@ -37,10 +40,28 @@ function App() {
           }
         />
         <Route
+          path="/signup/details"
+          element={
+            <HomeLayout>
+              <RegistrationDetails />
+            </HomeLayout>
+          }
+        />
+        <Route
           path="/questionnaire"
           element={
-            <PrivateRoute>
+            //<PrivateRoute>
               <Questionnaire />
+            //</PrivateRoute>
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <PrivateRoute>
+              <MainLayout>
+                <Dashboard />
+              </MainLayout>
             </PrivateRoute>
           }
         />

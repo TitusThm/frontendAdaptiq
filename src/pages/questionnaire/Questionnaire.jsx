@@ -1,27 +1,35 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import FitnessQuestion from '../../components/questionnaire/FitnessQuestion';
 import WorkoutFrequencyQuestion from '../../components/questionnaire/WorkoutFrequencyQuestion';
 import SpecialEventQuestion from '../../components/questionnaire/SpecialEventQuestion';
 import EventDateQuestion from '../../components/questionnaire/EventDateQuestion';
-import SportSelectionQuestion from '../../components/questionnaire/SportSelectionQuestion';
+import SportsQuestion from '../../components/questionnaire/SportsQuestion';
 import HealthIssuesQuestion from '../../components/questionnaire/HealthIssuesQuestion';
-import StravaConnection from '../../components/questionnaire/StravaConnection';
+import StravaQuestion from '../../components/questionnaire/StravaQuestion';
 import CompletionScreen from '../../components/questionnaire/CompletionScreen';
 import MainLayout from '../../components/layouts/MainLayout';
+import questionnaireService from '../../services/questionnaireService';
 
 /**
- * Questionnaire Component
+ * Main Questionnaire Component
  * 
- * Manages the flow of the fitness questionnaire with the following steps:
- * 1. Fitness Status (beginner/intermediate/professional)
- * 2. Workout Frequency (1-2/3-4/5+ workouts)
- * 3. Special Event Selection (marathon/triathlon/etc.)
- * 4a. Event Date Selection (if special event selected)
- * 4b. Sport Selection (if no special event)
- * 5. Health Issues
- * 6. Strava Connection
- * 7. Completion Screen
+ * This component manages the fitness questionnaire flow, which collects user information
+ * to create personalized training plans. It handles:
+ * 1. Question sequence and navigation
+ * 2. Answer state management
+ * 3. Conditional question rendering
+ * 4. Answer submission
+ * 
+ * Question Flow:
+ * 1. Fitness Status (FitnessQuestion)
+ * 2. Workout Frequency (WorkoutFrequencyQuestion)
+ * 3. Special Event (SpecialEventQuestion)
+ * 4a. Event Date (EventDateQuestion) - if special event selected
+ * 4b. Sports to Improve (SportsQuestion) - if no special event
+ * 5. Health Issues (HealthIssuesQuestion)
+ * 6. Strava Connection (StravaQuestion)
  */
 export default function Questionnaire() {
   const navigate = useNavigate();
@@ -32,11 +40,20 @@ export default function Questionnaire() {
   // Store all questionnaire answers
   const [answers, setAnswers] = useState({});
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   /**
    * Handles progression to next question and stores answers
+   * 
+   * This function:
+   * 1. Stores the current question's answer
+   * 2. Determines the next question based on previous answers
+   * 3. Updates the current step
+   * 
    * @param {any} answer - The user's answer to the current question
    */
-  const handleNext = (answer) => {
+  const handleNext = async (answer) => {
+    // Update answers state with new answer
     setAnswers(prev => {
       const newAnswers = { ...prev };
       // Store answer based on current step
@@ -68,66 +85,69 @@ export default function Questionnaire() {
       return newAnswers;
     });
     
-    // Progress to next question if not at the end
-    if (currentStep < 7) {
+    // If this is the last question before completion, submit all answers
+    if (currentStep === 6) {
+      try {
+        setIsSubmitting(true);
+        await questionnaireService.submitAnswers(answers);
+        toast.success('Your answers have been saved successfully!');
+        setCurrentStep(prev => prev + 1); // Move to completion screen
+      } catch (error) {
+        console.error('Failed to submit questionnaire:', error);
+        toast.error('Failed to save your answers. Please try again.');
+      } finally {
+        setIsSubmitting(false);
+      }
+    } else if (currentStep < 7) {
+      // If not the last question, just move to next step
       setCurrentStep(prev => prev + 1);
     }
   };
 
   /**
    * Handles navigation to previous question
+   * Preserves existing answers when going back
    */
   const handleBack = () => {
     setCurrentStep(prev => prev - 1);
   };
 
+  /**
+   * Renders the appropriate question component based on current step
+   * and previous answers
+   * 
+   * @returns {JSX.Element} The question component to render
+   */
+  const renderQuestion = () => {
+    switch (currentStep) {
+      case 1:
+        return <FitnessQuestion onNext={handleNext} />;
+      case 2:
+        return <WorkoutFrequencyQuestion onNext={handleNext} onBack={handleBack} />;
+      case 3:
+        return <SpecialEventQuestion onNext={handleNext} onBack={handleBack} />;
+      case 4:
+        // Conditional rendering based on special event selection
+        return answers.specialEvent !== 'none' ? (
+          <EventDateQuestion onNext={handleNext} onBack={handleBack} />
+        ) : (
+          <SportsQuestion onNext={handleNext} onBack={handleBack} />
+        );
+      case 5:
+        return <HealthIssuesQuestion onNext={handleNext} onBack={handleBack} />;
+      case 6:
+        return <StravaQuestion onNext={handleNext} onBack={handleBack} />;
+      case 7:
+        return <CompletionScreen onBack={handleBack} />;
+      default:
+        return null;
+    }
+  };
+
   return (
     <MainLayout>
       <div className="py-12">
-        {/* Render appropriate question component based on current step */}
-        {currentStep === 1 && <FitnessQuestion onNext={handleNext} />}
-        {currentStep === 2 && (
-          <WorkoutFrequencyQuestion 
-            onNext={handleNext}
-            onBack={handleBack}
-          />
-        )}
-        {currentStep === 3 && (
-          <SpecialEventQuestion 
-            onNext={handleNext}
-            onBack={handleBack}
-          />
-        )}
-        {/* Conditional rendering for step 4 based on special event answer */}
-        {currentStep === 4 && answers.specialEvent !== 'none' && (
-          <EventDateQuestion 
-            onNext={handleNext}
-            onBack={handleBack}
-          />
-        )}
-        {currentStep === 4 && answers.specialEvent === 'none' && (
-          <SportSelectionQuestion 
-            onNext={handleNext}
-            onBack={handleBack}
-          />
-        )}
-        {currentStep === 5 && (
-          <HealthIssuesQuestion 
-            onNext={handleNext}
-            onBack={handleBack}
-          />
-        )}
-        {currentStep === 6 && (
-          <StravaConnection 
-            onNext={handleNext}
-            onBack={handleBack}
-          />
-        )}
-        {currentStep === 7 && (
-          <CompletionScreen 
-            onBack={handleBack}
-          />
-        )}
+        {renderQuestion()}
       </div>
     </MainLayout>
   );

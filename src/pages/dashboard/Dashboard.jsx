@@ -140,3 +140,7 @@ export default function Dashboard() {
     </MainLayout>
   );
 }
+
+export default function Dashboard() {
+  return <div>Dashboard</div>;
+}

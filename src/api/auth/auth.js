@@ -9,6 +9,7 @@ export async function loginUser({ email, password }) {
   });
 
   let data;
+  console.log("RESPONSE", response);
 
   try {
     data = await response.json();
@@ -17,20 +18,25 @@ export async function loginUser({ email, password }) {
   }
 
   if (!response.ok) {
-    const error = new Error(data.error.message || "Login failed");
-    error.code = data.error.code;
+    const error = new Error(data.message || "Login failed");
+    error.code = data.code;
     throw error;
   }
 
   return data; // Should contain token and user info
 }
 
-export async function registerUser({ email, password }) {
+export async function registerUser({ email, password, firstName, lastName }) {
   console.log("HANDLE Password REGISTRATION");
   const response = await fetch(`${API_URL}/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({
+      email,
+      password,
+      firstName,
+      lastName,
+    }),
   });
 
   const data = await response.json();
@@ -49,4 +55,8 @@ export async function registerUser({ email, password }) {
 
 export const handleGoogle = () => {
   window.location.href = `http://localhost:3000/auth/google`;
+};
+
+export const handleStrava = () => {
+  window.location.href = `http://localhost:3000/auth/strava`;
 };
