@@ -3,11 +3,11 @@ import Home from "./pages/Home";
 import Login from "./pages/authentication/Login";
 import Registration from "./pages/authentication/Registration";
 import Questionnaire from "./pages/questionnaire/Questionnaire";
+import Dashboard from "./pages/dashboard/Dashboard";
 import HomeLayout from "./components/layouts/HomeLayout";
 import { AuthProvider } from "./contexts/AuthContext";
 import PrivateRoute from "./routes/PrivateRoute";
 import RegistrationDetails from "./pages/authentication/RegistrationDetails";
-import Dashboard from "./pages/dashboard/Dashboard";
 import MainLayout from "./components/layouts/MainLayout";
 
 function App() {
@@ -64,16 +64,7 @@ function App() {
             </PrivateRoute>
           }
         />
-        <Route
-          path="/calender"
-          element={
-            <PrivateRoute>
-              <MainLayout>
-                <Calender />
-              </MainLayout>
-            </PrivateRoute>
-          }
-        />
+        
       </Routes>
     </AuthProvider>
   );
