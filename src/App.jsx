@@ -8,7 +8,6 @@ import HomeLayout from "./components/layouts/HomeLayout";
 import { AuthProvider } from "./contexts/AuthContext";
 import PrivateRoute from "./routes/PrivateRoute";
 import RegistrationDetails from "./pages/authentication/RegistrationDetails";
-import Dashboard from "./pages/dashboard/Dashboard";
 import MainLayout from "./components/layouts/MainLayout";
 
 function App() {
@@ -65,14 +64,7 @@ function App() {
             </PrivateRoute>
           }
         />
-        <Route
-          path="/dashboard"
-          element={
-        //    <PrivateRoute>
-              <Dashboard />
-       //     </PrivateRoute>
-          }
-        />
+        
       </Routes>
     </AuthProvider>
   );
