@@ -49,9 +49,9 @@ function App() {
         <Route
           path="/questionnaire"
           element={
-            //<PrivateRoute>
+            <PrivateRoute>
               <Questionnaire />
-            //</PrivateRoute>
+            </PrivateRoute>
           }
         />
         <Route
@@ -60,6 +60,16 @@ function App() {
             <PrivateRoute>
               <MainLayout>
                 <Dashboard />
+              </MainLayout>
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/calender"
+          element={
+            <PrivateRoute>
+              <MainLayout>
+                <Calender />
               </MainLayout>
             </PrivateRoute>
           }

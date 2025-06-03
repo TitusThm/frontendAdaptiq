@@ -5,9 +5,9 @@ import FitnessQuestion from '../../components/questionnaire/FitnessQuestion';
 import WorkoutFrequencyQuestion from '../../components/questionnaire/WorkoutFrequencyQuestion';
 import SpecialEventQuestion from '../../components/questionnaire/SpecialEventQuestion';
 import EventDateQuestion from '../../components/questionnaire/EventDateQuestion';
-import SportsQuestion from '../../components/questionnaire/SportsQuestion';
+import SportSelectionQuestion from '../../components/questionnaire/SportSelectionQuestion';
 import HealthIssuesQuestion from '../../components/questionnaire/HealthIssuesQuestion';
-import StravaQuestion from '../../components/questionnaire/StravaQuestion';
+import StravaConnection from '../../components/questionnaire/StravaConnection';
 import CompletionScreen from '../../components/questionnaire/CompletionScreen';
 import MainLayout from '../../components/layouts/MainLayout';
 import questionnaireService from '../../services/questionnaireService';
@@ -131,12 +131,12 @@ export default function Questionnaire() {
         return answers.specialEvent !== 'none' ? (
           <EventDateQuestion onNext={handleNext} onBack={handleBack} />
         ) : (
-          <SportsQuestion onNext={handleNext} onBack={handleBack} />
+          <SportSelectionQuestion onNext={handleNext} onBack={handleBack} />
         );
       case 5:
         return <HealthIssuesQuestion onNext={handleNext} onBack={handleBack} />;
       case 6:
-        return <StravaQuestion onNext={handleNext} onBack={handleBack} />;
+        return <StravaConnection onNext={handleNext} onBack={handleBack} />;
       case 7:
         return <CompletionScreen onBack={handleBack} />;
       default:
