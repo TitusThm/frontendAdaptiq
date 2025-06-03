@@ -17,10 +17,18 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { cn } from "../lib/utils";
+import { createActivity } from '../services/activityService';
 
-export function ActivityForm({ open, onOpenChange }) {
+// Activity type constants to match backend
+const ActivityTypes = {
+    RUNNING: 'RUNNING',
+    CYCLING: 'CYCLING',
+    SWIMMING: 'SWIMMING'
+};
+
+export function ActivityForm({ open, onOpenChange, onSuccess }) {
   const [formData, setFormData] = useState({
-    sport: 'Running',
+    sport: ActivityTypes.RUNNING,
     distance: '',
     distanceUnit: 'Kilometer',
     duration: '',
@@ -28,11 +36,53 @@ export function ActivityForm({ open, onOpenChange }) {
     date: '',
     startTime: '',
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log(formData);
-    onOpenChange(false);
+    setIsSubmitting(true);
+
+    try {
+      // Convert duration from HH:mm:ss to seconds
+      const [hours = 0, minutes = 0, seconds = 0] = formData.duration.split(':').map(Number);
+      const durationInSeconds = (hours * 3600) + (minutes * 60) + seconds;
+
+      // Convert distance to meters
+      const distanceInMeters = formData.distanceUnit === 'Kilometer' 
+        ? formData.distance * 1000 
+        : formData.distance * 1609.34; // Miles to meters
+
+      // Combine date and time with timezone handling
+      const localDateTime = `${formData.date}T${formData.startTime}`;
+      const startDateTime = new Date(localDateTime);
+      
+      // Add timezone offset to keep the local time as entered
+      const timezoneOffset = startDateTime.getTimezoneOffset() * 60000; // Convert minutes to milliseconds
+      const startDateTimeUTC = new Date(startDateTime.getTime() - timezoneOffset);
+      const endDateTimeUTC = new Date(startDateTimeUTC.getTime() + (durationInSeconds * 1000));
+
+      // Calculate average speed in meters per second
+      const averageSpeed = distanceInMeters / durationInSeconds;
+
+      const activityData = {
+        type: formData.sport,
+        startTime: startDateTimeUTC.toISOString(),
+        endTime: endDateTimeUTC.toISOString(),
+        distance: distanceInMeters,
+        duration: durationInSeconds,
+        averageSpeed,
+        name: formData.title,
+      };
+
+      await createActivity(activityData);
+      onSuccess?.();
+      onOpenChange(false);
+    } catch (error) {
+      console.error('Failed to create activity:', error);
+      // Here you might want to show an error message to the user
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleChange = (e) => {
@@ -70,9 +120,9 @@ export function ActivityForm({ open, onOpenChange }) {
                   <SelectValue placeholder="Select a sport" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Running">Running</SelectItem>
-                  <SelectItem value="Cycling">Cycling</SelectItem>
-                  <SelectItem value="Swimming">Swimming</SelectItem>
+                  <SelectItem value={ActivityTypes.RUNNING}>Running</SelectItem>
+                  <SelectItem value={ActivityTypes.CYCLING}>Cycling</SelectItem>
+                  <SelectItem value={ActivityTypes.SWIMMING}>Swimming</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -182,14 +232,16 @@ export function ActivityForm({ open, onOpenChange }) {
               variant="outline"
               onClick={() => onOpenChange(false)}
               className="border-purple-200 text-purple-700 hover:bg-purple-50"
+              disabled={isSubmitting}
             >
               Cancel
             </Button>
             <Button 
               type="submit"
               className="bg-purple-600 text-white hover:bg-purple-700"
+              disabled={isSubmitting}
             >
-              Save
+              {isSubmitting ? 'Saving...' : 'Save'}
             </Button>
           </DialogFooter>
         </form>
