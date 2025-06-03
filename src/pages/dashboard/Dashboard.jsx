@@ -2,8 +2,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../..
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
 import { Info, Plus } from "lucide-react";
+import { useState } from "react";
+import { ActivityForm } from "../../components/ActivityForm";
 
 export default function Dashboard() {
+  const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
+
   return (
     <div className="container mx-auto p-6 max-w-7xl">
       <h1 className="text-4xl font-bold text-purple-600 mb-6">Your Training Overview</h1>
@@ -65,7 +69,11 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
 
-              <Button className="w-full" variant="secondary">
+              <Button 
+                className="w-full" 
+                variant="secondary"
+                onClick={() => setIsAddActivityOpen(true)}
+              >
                 <Plus className="mr-2" size={20} />
                 Add Activity
               </Button>
@@ -134,6 +142,11 @@ export default function Dashboard() {
           </Card>
         </div>
       </div>
+
+      <ActivityForm
+        open={isAddActivityOpen}
+        onOpenChange={setIsAddActivityOpen}
+      />
     </div>
   );
 }
