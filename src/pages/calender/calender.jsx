@@ -342,7 +342,12 @@ export default function Calender() {
                     
                     <div className="grid grid-cols-7 gap-4">
                         {Array.from({ length: 35 }, (_, i) => {
-                            const d = new Date(date.getFullYear(), date.getMonth(), i - date.getDay() + 1);
+                            // Get the first day of the current month
+                            const firstDayOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+                            // Calculate the day offset to start the calendar grid
+                            const startOffset = firstDayOfMonth.getDay();
+                            // Calculate the actual date for this grid position
+                            const d = new Date(date.getFullYear(), date.getMonth(), i - startOffset + 1);
                             const dateStr = d.toLocaleDateString('en-CA'); // Use consistent date formatting
                             const isCurrentMonth = d.getMonth() === date.getMonth();
                             const isSelected = d.toDateString() === date.toDateString();
