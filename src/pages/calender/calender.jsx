@@ -58,13 +58,16 @@ export default function Calender() {
                 // Convert array of training plans to object indexed by date
                 const plansObject = {};
                 response.data.forEach(plan => {
-                    // Convert to local date and format as YYYY-MM-DD
-                    const localDate = new Date(plan.scheduledDate);
-                    const dateStr = localDate.toLocaleDateString('en-CA'); // This formats as YYYY-MM-DD in local timezone
-                    plansObject[dateStr] = {
-                        type: plan.description,
-                        color: getColorForType(plan.type)
-                    };
+                    // Process each training session in the plan
+                    plan.trainingSessions.forEach(session => {
+                        // Convert to local date and format as YYYY-MM-DD
+                        const localDate = new Date(session.scheduledDate);
+                        const dateStr = localDate.toLocaleDateString('en-CA'); // This formats as YYYY-MM-DD in local timezone
+                        plansObject[dateStr] = {
+                            type: session.description,
+                            color: getColorForType(session.type)
+                        };
+                    });
                 });
                 setTrainingPlans(plansObject);
 
@@ -110,11 +113,12 @@ export default function Calender() {
                 }
 
                 console.log('Adding mock training plan...');
-                const mockDate = new Date('2025-06-10T12:00:00'); // Set to noon to avoid timezone issues
+                const mockDate = new Date('2025-06-20T12:00:00'); // Set to noon to avoid timezone issues
+                
+                // Create training plan with a single training session
                 await axiosInstance.post('/api/training-plans', {
-                    type: 'RUNNING',
-                    scheduledDate: mockDate.toISOString(), // Send as ISO string with timezone info
-                    description: 'Easy Run'
+                    scheduledDate: mockDate.toISOString(),
+                    description: 'Weekly Training Plan'
                 });
                 
                 console.log('Mock data added successfully');
@@ -220,6 +224,38 @@ export default function Calender() {
             }
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleExport = async () => {
+        try {
+            const response = await axios.get('http://localhost:3000/api/training-plans/export', {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/csv'
+                },
+                responseType: 'blob',
+                withCredentials: true
+            });
+
+            // Create a blob URL and trigger download
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', 'training-plan.csv');
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('Error exporting training plan:', error);
+            setChatHistory(prev => [...prev, 
+                { 
+                    type: 'error', 
+                    content: 'Failed to export training plan. Please try again.'
+                }
+            ]);
         }
     };
 
@@ -338,8 +374,7 @@ export default function Calender() {
                 </div>
 
                 <div className="flex justify-end mt-4">
-                    <Button variant="outline" className="mr-2">Regenerate</Button>
-                    <Button variant="outline">Export</Button>
+                    <Button variant="outline" onClick={handleExport}>Export</Button>
                 </div>
             </div>
         </div>
