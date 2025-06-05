@@ -12,27 +12,156 @@ export default function Calender() {
     const [chatHistory, setChatHistory] = useState([]);
     const [loading, setLoading] = useState(false);
     const [date, setDate] = useState(new Date());
+    const [trainingPlans, setTrainingPlans] = useState({});
     const navigate = useNavigate();
-    const { token } = useAuth();
+    const { token, user } = useAuth();
 
-    // Training plan data (mock data - replace with actual data from your backend)
-    const trainingPlan = {
-        "2025-07-01": { type: "Easy Run", color: "bg-green-100 text-green-800" },
-        "2025-07-03": { type: "Intervals", color: "bg-red-100 text-red-800" },
-        "2025-07-04": { type: "Stretching", color: "bg-green-100 text-green-800" },
-        "2025-07-07": { type: "Long Run", color: "bg-purple-100 text-purple-800" },
-        "2025-07-11": { type: "Easy Run", color: "bg-green-100 text-green-800" },
-        "2025-07-12": { type: "Steady Run", color: "bg-blue-100 text-blue-800" },
-        "2025-07-14": { type: "Taper", color: "bg-gray-100 text-gray-800" },
-        "2025-07-17": { type: "Half Marathon", color: "bg-purple-500 text-white" }
-    };
-
-    // Check authentication on component mount
+    // Check authentication
     useEffect(() => {
-        if (!token) {
+        console.log('Auth check - Token:', token ? 'present' : 'missing');
+        console.log('Auth check - User:', user ? 'present' : 'missing');
+        console.log('Local Storage Token:', localStorage.getItem('authToken') ? 'present' : 'missing');
+        
+        if (!token || !user) {
+            console.log('Redirecting to login due to missing auth');
             navigate('/login');
+            return;
         }
-    }, [navigate, token]);
+    }, [token, user, navigate]);
+
+    // Fetch training plans from backend
+    useEffect(() => {
+        const fetchTrainingPlans = async () => {
+            try {
+                if (!token || !user) {
+                    console.log('No token or user available, skipping fetch');
+                    return;
+                }
+
+                const authHeader = `Bearer ${token}`;
+                console.log('Auth header:', authHeader.substring(0, 50) + '...');
+                
+                // Create axios instance with default config
+                const axiosInstance = axios.create({
+                    baseURL: 'http://localhost:3000',
+                    headers: {
+                        'Authorization': authHeader,
+                        'Content-Type': 'application/json'
+                    },
+                    withCredentials: true
+                });
+
+                console.log('Fetching training plans...');
+                const response = await axiosInstance.get('/api/training-plans');
+
+                console.log('Training plans fetch successful:', response.data);
+                // Convert array of training plans to object indexed by date
+                const plansObject = {};
+                response.data.forEach(plan => {
+                    // Convert to local date and format as YYYY-MM-DD
+                    const localDate = new Date(plan.scheduledDate);
+                    const dateStr = localDate.toLocaleDateString('en-CA'); // This formats as YYYY-MM-DD in local timezone
+                    plansObject[dateStr] = {
+                        type: plan.description,
+                        color: getColorForType(plan.type)
+                    };
+                });
+                setTrainingPlans(plansObject);
+
+                // Only add mock data if we successfully fetched and have no plans
+                if (Object.keys(plansObject).length === 0) {
+                    console.log('No existing plans found, adding mock data...');
+                    await addMockData(axiosInstance);
+                }
+            } catch (error) {
+                console.error('Error fetching training plans:', error);
+                console.error('Error response:', error.response);
+                console.error('Request headers:', error.config?.headers);
+                
+                if (error.response?.status === 401) {
+                    const storedToken = localStorage.getItem('authToken');
+                    console.log('401 error - Stored token:', storedToken ? storedToken.substring(0, 50) + '...' : 'missing');
+                    console.log('401 error - Context token:', token ? token.substring(0, 50) + '...' : 'missing');
+                    
+                    if (!storedToken) {
+                        console.log('No token in localStorage, redirecting to login...');
+                        navigate('/login');
+                        return;
+                    }
+
+                    if (storedToken !== token) {
+                        console.log('Token mismatch detected, reloading page...');
+                        window.location.reload();
+                        return;
+                    }
+                    
+                    console.log('Token invalid, redirecting to login...');
+                    navigate('/login');
+                }
+            }
+        };
+
+        // Add mock data for June 10, 2025
+        const addMockData = async (axiosInstance) => {
+            try {
+                if (!token || !user) {
+                    console.log('No token or user available, skipping mock data');
+                    return;
+                }
+
+                console.log('Adding mock training plan...');
+                const mockDate = new Date('2025-06-10T12:00:00'); // Set to noon to avoid timezone issues
+                await axiosInstance.post('/api/training-plans', {
+                    type: 'RUNNING',
+                    scheduledDate: mockDate.toISOString(), // Send as ISO string with timezone info
+                    description: 'Easy Run'
+                });
+                
+                console.log('Mock data added successfully');
+                fetchTrainingPlans(); // Refresh the plans after adding mock data
+            } catch (error) {
+                console.error('Error adding mock data:', error);
+                console.error('Error response:', error.response);
+                console.error('Request headers:', error.config?.headers);
+                
+                if (error.response?.status === 401) {
+                    const storedToken = localStorage.getItem('authToken');
+                    console.log('401 error in mock data - Stored token:', storedToken ? storedToken.substring(0, 50) + '...' : 'missing');
+                    console.log('401 error in mock data - Context token:', token ? token.substring(0, 50) + '...' : 'missing');
+                    return;
+                } else if (error.response?.data?.details) {
+                    console.error('Error details:', error.response.data.details);
+                    setChatHistory(prev => [...prev, 
+                        { 
+                            type: 'error', 
+                            content: `Failed to add training plan: ${error.response.data.details}`
+                        }
+                    ]);
+                }
+            }
+        };
+
+        // Only fetch if we have authentication
+        if (token && user) {
+            console.log('Starting fetch with token:', token.substring(0, 50) + '...');
+            fetchTrainingPlans();
+        } else {
+            console.log('Skipping fetch - no token or user');
+        }
+    }, [token, user, navigate]);
+
+    const getColorForType = (type) => {
+        switch (type) {
+            case 'RUNNING':
+                return 'bg-green-100 text-green-800';
+            case 'CYCLING':
+                return 'bg-blue-100 text-blue-800';
+            case 'SWIMMING':
+                return 'bg-purple-100 text-purple-800';
+            default:
+                return 'bg-gray-100 text-gray-800';
+        }
+    };
 
     const sendMessage = async () => {
         if (!input.trim()) return;
@@ -99,8 +228,8 @@ export default function Calender() {
             {/* Left side - Chat Interface */}
             <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6">
                 <h2 className="text-2xl font-bold mb-6 text-center">
-                <span className="text-black">ASK </span>
-                <span className="text-purple-600">Q</span>
+                    <span className="text-black">ASK </span>
+                    <span className="text-purple-600">Q</span>
                 </h2>
                 <div className="flex-1 overflow-auto mb-6 space-y-4">
                     {chatHistory.map((message, index) => (
@@ -143,69 +272,75 @@ export default function Calender() {
             <div className="flex-1 bg-white rounded-lg shadow-lg p-6">
                 <div className="flex justify-between items-center mb-6">
                     <h2 className="text-2xl font-bold">Training Calendar</h2>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-4">
                         <Button 
                             variant="outline" 
                             size="icon"
-                            className="h-8 w-8 border-none"
+                            className="h-10 w-10 rounded-full border-none"
                             onClick={() => setDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1))}
                         >
-                            <ChevronLeft className="h-4 w-4" />
+                            <ChevronLeft className="h-6 w-6" />
                         </Button>
+                        <span className="text-lg font-medium">
+                            {date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                        </span>
                         <Button 
                             variant="outline" 
                             size="icon"
-                            className="h-8 w-8 border-none"
+                            className="h-10 w-10 rounded-full border-none"
                             onClick={() => setDate(prev => new Date(prev.getFullYear(), prev.getMonth() + 1))}
                         >
-                            <ChevronRight className="h-4 w-4" />
+                            <ChevronRight className="h-6 w-6" />
                         </Button>
                     </div>
                 </div>
                 
-                <Calendar
-                    mode="single"
-                    selected={date}
-                    onSelect={setDate}
-                    className="rounded-md"
-                    classNames={{
-                        months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
-                        month: "space-y-4",
-                        caption: "flex justify-center pt-1 relative items-center",
-                        caption_label: "text-sm font-medium",
-                        nav: "space-x-1 flex items-center",
-                        nav_button: "h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100",
-                        nav_button_previous: "absolute left-1",
-                        nav_button_next: "absolute right-1",
-                        table: "w-full border-collapse space-y-1",
-                        head_row: "flex",
-                        head_cell: "text-muted-foreground rounded-md w-8 font-normal text-[0.8rem]",
-                        row: "flex w-full mt-2",
-                        cell: "relative p-0 text-center text-sm focus-within:relative focus-within:z-20 [&:has([aria-selected])]:bg-accent",
-                        day: "h-8 w-8 p-0 font-normal aria-selected:opacity-100",
-                        day_range_end: "day-range-end",
-                        day_selected: "bg-purple-600 text-white hover:bg-purple-600 hover:text-white focus:bg-purple-600 focus:text-white",
-                        day_today: "bg-accent text-accent-foreground",
-                        day_outside: "text-muted-foreground opacity-50",
-                        day_disabled: "text-muted-foreground opacity-50",
-                        day_hidden: "invisible"
-                    }}
-                />
-
-                {/* Training details for selected date */}
-                {date && (
-                    <div className="mt-6">
-                        <h3 className="text-lg font-semibold mb-2">
-                            {date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-                        </h3>
-                        <p className="text-gray-500">
-                            {trainingPlan[date.toISOString().split('T')[0]] 
-                                ? trainingPlan[date.toISOString().split('T')[0]].type
-                                : 'No training scheduled for this day'
-                            }
-                        </p>
+                <div className="calendar-wrapper">
+                    <div className="grid grid-cols-7 gap-4 mb-4">
+                        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
+                            <div key={day} className="text-center font-medium text-gray-500">
+                                {day}
+                            </div>
+                        ))}
                     </div>
-                )}
+                    
+                    <div className="grid grid-cols-7 gap-4">
+                        {Array.from({ length: 35 }, (_, i) => {
+                            const d = new Date(date.getFullYear(), date.getMonth(), i - date.getDay() + 1);
+                            const dateStr = d.toLocaleDateString('en-CA'); // Use consistent date formatting
+                            const isCurrentMonth = d.getMonth() === date.getMonth();
+                            const isSelected = d.toDateString() === date.toDateString();
+                            const hasTraining = dateStr in trainingPlans;
+
+                            return (
+                                <div
+                                    key={i}
+                                    className={`
+                                        min-h-[100px] p-2 rounded-lg relative cursor-pointer
+                                        ${!isCurrentMonth ? 'text-gray-300' : ''}
+                                        ${isSelected ? 'ring-2 ring-purple-600' : ''}
+                                        ${hasTraining ? trainingPlans[dateStr].color : 'hover:bg-gray-50'}
+                                    `}
+                                    onClick={() => setDate(new Date(d))}
+                                >
+                                    <span className="absolute top-2 left-2 font-medium">
+                                        {d.getDate()}
+                                    </span>
+                                    {hasTraining && (
+                                        <div className="mt-6 text-sm">
+                                            {trainingPlans[dateStr].type}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                <div className="flex justify-end mt-4">
+                    <Button variant="outline" className="mr-2">Regenerate</Button>
+                    <Button variant="outline">Export</Button>
+                </div>
             </div>
         </div>
     );
