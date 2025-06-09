@@ -1,30 +1,18 @@
-import { useState, useEffect } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { getUser } from "@/api/user/user";
+import { useState } from "react";
 import User from "./User";
+import { useNavigate } from "react-router-dom";
+import { useUser } from "@/contexts/UserContext";
 
 export default function MainHeader() {
-  const { logout, user: authUser } = useAuth();
-  const [userData, setUserData] = useState(null);
+  const { user: userData } = useUser();
   const [activeTab, setActiveTab] = useState("Dashboard");
-
+  const navigate = useNavigate();
   const navItems = ["Dashboard", "Progress", "Calendar", "Go Premium"];
 
-  useEffect(() => {
-    const fetchUserData = async () => {
-      try {
-        const data = await getUser();
-        setUserData(data);
-      } catch (error) {
-        console.error("Failed to fetch user data:", error);
-      }
-    };
-
-    if (authUser) {
-      fetchUserData();
-    }
-  }, [authUser]);
+  const handleClick = (item) => {
+    setActiveTab(item);
+    navigate(`/${item.toLowerCase()}`);
+  };
 
   return (
     <header className="flex justify-between items-center px-8 py-6 bg-white shadow-md">
@@ -37,12 +25,12 @@ export default function MainHeader() {
           {navItems.map((item) => (
             <button
               key={item}
-              onClick={() => setActiveTab(item)}
+              onClick={() => handleClick(item)}
               className={`${
                 activeTab === item
                   ? "text-purple-600 underline"
                   : "text-gray-600 hover:text-gray-800"
-              } font-medium transition-colors`}
+              } font-medium transition-colors cursor-pointer`}
             >
               {item}
             </button>
@@ -51,15 +39,6 @@ export default function MainHeader() {
       </div>
 
       {/* Right Side */}
-      <Button onClick={logout}>Logout</Button>
-      <button
-        onClick={() => setActiveTab("Profile")}
-        className={`flex items-center space-x-3 ${
-          activeTab === "Profile"
-            ? "text-purple-600"
-            : "text-gray-600 hover:text-gray-800"
-        } transition-colors`}
-      ></button>
       {userData && <User user={userData} />}
     </header>
   );

@@ -9,63 +9,76 @@ import { AuthProvider } from "./contexts/AuthContext";
 import PrivateRoute from "./routes/PrivateRoute";
 import RegistrationDetails from "./pages/authentication/RegistrationDetails";
 import MainLayout from "./components/layouts/MainLayout";
+import Profile from "./pages/Profile";
+import { UserProvider } from "./contexts/UserContext";
 
 function App() {
   return (
     <AuthProvider>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <HomeLayout>
-              <Home />
-            </HomeLayout>
-          }
-        />
-        <Route
-          path="/login"
-          element={
-            <HomeLayout>
-              <Login />
-            </HomeLayout>
-          }
-        />
-        <Route
-          path="/signup"
-          element={
-            <HomeLayout>
-              <Registration />
-            </HomeLayout>
-          }
-        />
-        <Route
-          path="/signup/details"
-          element={
-            <HomeLayout>
-              <RegistrationDetails />
-            </HomeLayout>
-          }
-        />
-        <Route
-          path="/questionnaire"
-          element={
-            <PrivateRoute>
-              <Questionnaire />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/dashboard"
-          element={
-            <PrivateRoute>
-              <MainLayout>
-                <Dashboard />
-              </MainLayout>
-            </PrivateRoute>
-          }
-        />
-        
-      </Routes>
+      <UserProvider>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <HomeLayout>
+                <Home />
+              </HomeLayout>
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              <HomeLayout>
+                <Login />
+              </HomeLayout>
+            }
+          />
+          <Route
+            path="/signup"
+            element={
+              <HomeLayout>
+                <Registration />
+              </HomeLayout>
+            }
+          />
+          <Route
+            path="/signup/details"
+            element={
+              <HomeLayout>
+                <RegistrationDetails />
+              </HomeLayout>
+            }
+          />
+          <Route
+            path="/questionnaire"
+            element={
+              <PrivateRoute>
+                <Questionnaire />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/dashboard"
+            element={
+              <PrivateRoute>
+                <MainLayout>
+                  <Dashboard />
+                </MainLayout>
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <PrivateRoute>
+                <MainLayout>
+                  <Profile />
+                </MainLayout>
+              </PrivateRoute>
+            }
+          />
+        </Routes>
+      </UserProvider>
     </AuthProvider>
   );
 }

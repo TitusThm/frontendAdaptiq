@@ -1,15 +1,22 @@
-import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
+import { useState } from "react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "../ui/card";
 import { Button } from "../ui/button";
+import stravaIcon from "@/assets/connect-with-strava.svg";
 
 /**
  * StravaConnection Component
- * 
+ *
  * Provides interface for connecting user's Strava account to the application.
  * Users can either:
  * - Connect their Strava account (OAuth flow to be implemented)
  * - Skip the connection if they don't want to share their data
- * 
+ *
  * @param {Object} props
  * @param {Function} props.onNext - Callback function to proceed to next question
  * @param {Function} props.onBack - Callback function to return to previous question
@@ -43,12 +50,15 @@ export default function StravaConnection({ onNext, onBack }) {
   return (
     <Card className="max-w-3xl mx-auto">
       <CardHeader>
-        <CardTitle className="text-3xl text-center">Personal fitness questions</CardTitle>
+        <CardTitle className="text-3xl text-center">
+          Personal fitness questions
+        </CardTitle>
         <CardDescription className="text-2xl text-center mt-8">
           6. Have you connected to Strava yet?
         </CardDescription>
         <CardDescription className="text-center mt-2">
-          Please connect to Strava via the link or skip if you don't want to include your personal data.
+          Please connect to Strava via the link or skip if you don't want to
+          include your personal data.
         </CardDescription>
       </CardHeader>
 
@@ -58,15 +68,12 @@ export default function StravaConnection({ onNext, onBack }) {
           <Button
             onClick={handleConnect}
             disabled={isConnecting}
-            variant="default"
-            className="w-full"
+            variant="outline"
+            className="w-full hover:bg-transparent hover:border-primary"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M15 19l-7-7 7-7" />
-            </svg>
-            {isConnecting ? "Connecting..." : "Connect with Strava"}
+            <img src={stravaIcon} alt="Strava" className="h-8" />
           </Button>
-          
+
           {/* Skip option */}
           <Button
             onClick={handleSkip}
@@ -79,14 +86,11 @@ export default function StravaConnection({ onNext, onBack }) {
 
         {/* Navigation */}
         <div className="flex justify-start mt-8">
-          <Button
-            onClick={onBack}
-            variant="outline"
-          >
+          <Button onClick={onBack} variant="outline">
             Back
           </Button>
         </div>
       </CardContent>
     </Card>
   );
-} 
+}
