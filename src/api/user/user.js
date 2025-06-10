@@ -2,10 +2,10 @@ import { toast } from "sonner";
 
 const API_URL = import.meta.env.VITE_BACKEND_BASE_URL;
 
-const token = localStorage.getItem("authToken");
-
 export async function getUser() {
   console.log("HANDLE GET USER");
+
+  const token = localStorage.getItem("authToken");
 
   if (!token) {
     throw new Error("No authentication token found");
@@ -39,6 +39,8 @@ export async function getUser() {
 
 // Handle file upload
 export const handleFileUpload = async (file) => {
+  const token = localStorage.getItem("authToken");
+
   if (!token) {
     toast.error("No authentication token found");
     throw new Error("No authentication token found");
@@ -216,6 +218,8 @@ export const getProxiedImageUrl = (url) => {
 export const deleteProfilePicture = async () => {
   console.log("HANDLE DELETE PROFILE PICTURE");
 
+  const token = localStorage.getItem("authToken");
+
   if (!token) {
     toast.error("No authentication token found");
     throw new Error("No authentication token found");
@@ -259,6 +263,41 @@ export const deleteProfilePicture = async () => {
       toast.error("Failed to delete profile picture. Please try again.");
     }
 
+    throw error;
+  }
+};
+
+export const deleteAccount = async () => {
+  console.log("HANDLE DELETE ACCOUNT");
+
+  const token = localStorage.getItem("authToken");
+
+  if (!token) {
+    toast.error("No authentication token found");
+    throw new Error("No authentication token found");
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/user/delete`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      const error = new Error("Delete account failed");
+      error.code = response.code;
+      throw error;
+    }
+
+    return {
+      success: true,
+      message: "Account deleted successfully! You will be logged out.",
+    };
+  } catch (error) {
+    console.error("Delete failed:", error);
     throw error;
   }
 };

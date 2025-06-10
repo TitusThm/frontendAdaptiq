@@ -1,10 +1,17 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardFooter,
+} from "@/components/ui/card";
 import { useEffect, useState } from "react";
 import {
   getProxiedImageUrl,
   getUser,
   handleFileUpload,
   deleteProfilePicture,
+  deleteAccount,
 } from "@/api/user/user";
 import { useAuth } from "@/contexts/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,6 +24,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Camera,
   Trophy,
@@ -41,12 +56,14 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 
 export default function Profile() {
-  const { user: authUser } = useAuth();
+  const { user: authUser, logout } = useAuth();
   const [userData, setUserData] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const fetchUserData = async () => {
     try {
@@ -97,11 +114,30 @@ export default function Profile() {
 
       // Refresh user data to remove the profile picture
       await fetchUserData();
+      setShowDeleteModal(false); // Close modal after successful deletion
     } catch (error) {
       console.error("Delete failed:", error);
     } finally {
       setIsUploading(false);
     }
+  };
+
+  const handleDeleteAccount = async () => {
+    try {
+      await deleteAccount();
+      toast.success("Account deleted successfully! You will be logged out.");
+      logout();
+    } catch (error) {
+      console.error("Delete failed:", error);
+    }
+  };
+
+  const handleDeleteClick = () => {
+    setShowDeleteModal(true);
+  };
+
+  const handleCancelDelete = () => {
+    setShowDeleteModal(false);
   };
 
   // Mock data for demonstration
@@ -178,6 +214,8 @@ export default function Profile() {
         return "bg-gray-400";
     }
   };
+
+  console.log(userData);
 
   return (
     <div>
@@ -317,6 +355,9 @@ export default function Profile() {
                     />
                   </div>
                 </CardContent>
+                <CardFooter>
+                  <Button className="w-full">Update</Button>
+                </CardFooter>
               </Card>
             </div>
 
@@ -361,7 +402,9 @@ export default function Profile() {
                         </h1>
                       </div>
                       {/* Settings dropdown for password users */}
-                      {userData?.password_hash && (
+                      {userData?.authProviders?.some(
+                        (auth) => auth.provider === "PASSWORD"
+                      ) && (
                         <div className="mt-2">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -397,7 +440,7 @@ export default function Profile() {
 
                               {userData?.profilePicture?.filepath && (
                                 <DropdownMenuItem
-                                  onClick={handleDeleteProfilePicture}
+                                  onClick={handleDeleteClick}
                                   disabled={isUploading}
                                   variant="destructive"
                                   className="cursor-pointer"
@@ -426,19 +469,6 @@ export default function Profile() {
                           />
                         </div>
                       )}
-
-                      {/* Show account type indicator for non-password users */}
-                      {!userData?.password_hash && (
-                        <div className="flex items-center gap-2 text-sm text-blue-600 bg-blue-50 px-3 py-1 rounded-lg mt-2">
-                          <Shield className="w-4 h-4" />
-                          <span>
-                            Secured with{" "}
-                            {authUser?.provider === "google"
-                              ? "Google"
-                              : "OAuth"}
-                          </span>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -462,12 +492,23 @@ export default function Profile() {
                   <CardTitle>Connected Apps</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex items-center justify-between p-4 border rounded-lg">
-                    <div className="font-bold text-lg">STRAVA</div>
-                    <Button variant="outline" size="sm">
-                      Connect to Strava
-                    </Button>
-                  </div>
+                  {userData?.authProviders?.some(
+                    (auth) => auth.provider === "STRAVA"
+                  ) ? (
+                    <div className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="font-bold text-lg">STRAVA</div>
+                      <Button variant="outline" size="sm">
+                        Disconnect from Strava
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="font-bold text-lg">STRAVA</div>
+                      <Button variant="outline" size="sm">
+                        Connect to Strava
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -506,13 +547,56 @@ export default function Profile() {
               </Card>
 
               {/* Delete Account */}
-              <Button variant="destructive" className="w-full">
+              <Button
+                variant="destructive"
+                className="w-full"
+                onClick={handleDeleteClick}
+              >
                 <Trash2 className="w-4 h-4 mr-2" />
                 Delete Account
               </Button>
             </div>
           </div>
         </div>
+      )}
+
+      {showDeleteModal && (
+        <Dialog open={showDeleteModal} onOpenChange={handleCancelDelete}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Trash2 className="w-5 h-5 text-red-500" />
+                Delete Account
+              </DialogTitle>
+              <DialogDescription>
+                Are you sure you want to delete your account? This action cannot
+                be undone.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={handleCancelDelete}>
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDeleteAccount}
+                disabled={isUploading}
+              >
+                {isUploading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Delete
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

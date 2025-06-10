@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import User from "./User";
-import { useNavigate } from "react-router-dom";
-import { useUser } from "@/contexts/UserContext";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { getUser } from "@/api/user/user";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function MainHeader() {
-  const { logout, user: authUser } = useAuth();
+  const { user: authUser } = useAuth();
   const [userData, setUserData] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -19,16 +21,31 @@ export default function MainHeader() {
 
   useEffect(() => {
     const fetchUserData = async () => {
+      console.log(
+        "MainHeader: Attempting to fetch user data, authUser:",
+        authUser
+      );
       try {
         const data = await getUser();
+        console.log("MainHeader: Successfully fetched user data:", data);
         setUserData(data);
       } catch (error) {
-        console.error("Failed to fetch user data:", error);
+        console.error("MainHeader: Failed to fetch user data:", error);
+        // If the error is auth-related, we might want to clear authUser
+        if (
+          error.message.includes("No authentication token") ||
+          error.message.includes("401")
+        ) {
+          console.warn("MainHeader: Auth token issue detected");
+        }
       }
     };
 
     if (authUser) {
       fetchUserData();
+    } else {
+      console.log("MainHeader: No authUser, clearing userData");
+      setUserData(null);
     }
   }, [authUser]);
 
@@ -65,8 +82,11 @@ export default function MainHeader() {
 
       {/* Right Side */}
       <div className="flex items-center gap-4">
-        <Button onClick={logout}>Logout</Button>
-        {userData && <User user={userData} />}
+        {userData ? (
+          <User user={userData} />
+        ) : (
+          <Skeleton className="w-10 h-10" />
+        )}
       </div>
     </header>
   );

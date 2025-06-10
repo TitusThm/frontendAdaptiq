@@ -20,6 +20,17 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true); // Track initial load
   const navigate = useNavigate();
 
+  /**
+   * Logout function
+   * Clears authentication data and redirects to home page
+   */
+  const logout = () => {
+    localStorage.removeItem("authToken");
+    setToken(null);
+    setUser(null);
+    navigate("/"); // Redirect to home page
+  };
+
   // Check for existing authentication on component mount
   useEffect(() => {
     const storedToken = localStorage.getItem("authToken");
@@ -53,17 +64,6 @@ export const AuthProvider = ({ children }) => {
     setUser(decodedToken);
     console.log("REDIRECT", redirect);
     navigate(redirect); // Redirect to page
-  };
-
-  /**
-   * Logout function
-   * Clears authentication data and redirects to home page
-   */
-  const logout = () => {
-    localStorage.removeItem("authToken");
-    setToken(null);
-    setUser(null);
-    navigate("/"); // Redirect to home page
   };
 
   // Provide authentication context to children components
