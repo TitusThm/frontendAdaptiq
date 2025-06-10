@@ -9,7 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import googleIcon from "@/assets/googleIcon.svg";
-import stravaIcon from "@/assets/stravaIcon.svg";
+import stravaIcon from "@/assets/connect-with-strava.svg";
 import { handleGoogle, handleStrava } from "@/api/auth/auth";
 import { Mail } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -43,20 +43,21 @@ export default function AuthenticationForm({ title, type, handlePassword }) {
             <div className="flex flex-col gap-4">
               <Button
                 variant="outline"
-                className="w-full flex items-center justify-center gap-x-2"
+                className="w-full flex items-center justify-center gap-x-2 hover:bg-transparent hover:border-primary"
                 onClick={handleGoogle}
               >
                 <img src={googleIcon} alt="Google" className="w-4 h-4" />
-                {type === "login" ? "Login with Google" : "Sign up with Google"}
+                {type === "login"
+                  ? "Connect with Google"
+                  : "Connect with Google"}
               </Button>
 
               <Button
                 variant="outline"
-                className="w-full flex items-center justify-center gap-x-2"
+                className="w-full flex items-center justify-center hover:bg-transparent hover:border-primary"
                 onClick={handleStrava}
               >
-                <img src={stravaIcon} alt="Strava" className="w-4 h-4" />
-                {type === "login" ? "Login with Strava" : "Sign up with Strava"}
+                <img src={stravaIcon} alt="Strava" className="h-8" />
               </Button>
             </div>
 
