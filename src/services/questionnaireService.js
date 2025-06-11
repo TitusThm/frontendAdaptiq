@@ -41,7 +41,7 @@ const formatAnswerValue = (value) => {
  */
 const checkServerAvailability = async () => {
   try {
-    const response = await fetch(`${API_BASE_URL}/`);
+    const response = await fetch('http://localhost:3000/');
     return response.ok;
   } catch (error) {
     return false;
@@ -95,6 +95,7 @@ const questionnaireService = {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
         },
         body: JSON.stringify({ answers: formattedAnswers }),
         credentials: 'include',
@@ -136,6 +137,10 @@ const questionnaireService = {
       }
 
       const response = await fetch(`${API_BASE_URL}/answers?trainingPlanId=${MOCK_TRAINING_PLAN_ID}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+        },
         credentials: 'include',
         mode: 'cors'
       });

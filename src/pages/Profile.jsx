@@ -57,13 +57,57 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
+
+// Add this function at the top level, outside the component
+const formatQuestionText = (questionId) => {
+  const questionMap = {
+    fitnessStatus: "What is your current fitness status?",
+    workoutFrequency: "How often do you train per week?",
+    specialEvent: "What is your fitness goal?",
+    sportsToImprove: "Which sports do you want to improve?",
+    healthIssues: "Do you have any health issues or injuries we should consider?",
+    stravaConnection: "Would you like to connect with Strava?"
+  };
+  return questionMap[questionId] || questionId;
+};
+
+const formatAnswer = (question, answer) => {
+  if (question === 'sportsToImprove') {
+    try {
+      return JSON.parse(answer);
+    } catch {
+      return [answer];
+    }
+  }
+  return answer;
+};
 
 export default function Profile() {
   const { user: authUser, logout } = useAuth();
   const [userData, setUserData] = useState(null);
+  const [userAnswers, setUserAnswers] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const navigate = useNavigate();
+
+  const fetchUserAnswers = async () => {
+    try {
+      const response = await fetch('http://localhost:3000/api/answers/user', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+        },
+      });
+      const data = await response.json();
+      if (data.success) {
+        setUserAnswers(data.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch user answers:', error);
+      toast.error('Failed to load your questionnaire answers');
+    }
+  };
 
   const fetchUserData = async () => {
     try {
@@ -71,6 +115,7 @@ export default function Profile() {
       console.log("User data:", data);
       console.log("Profile picture URL:", data?.profilePicture?.filepath);
       setUserData(data);
+      await fetchUserAnswers(); // Fetch answers after user data is loaded
     } catch (error) {
       console.error("Failed to fetch user data:", error);
     } finally {
@@ -157,28 +202,13 @@ export default function Profile() {
     { day: "S", activities: [] },
   ];
 
-  const personalQuestions = [
-    {
-      question: "What is your current fitness status?",
-      answer: "Beginner - I am at the beginning of my journey",
-      color: "bg-purple-600",
-    },
-    {
-      question: "How often do you train per week?",
-      answer: "1-2 workouts",
-      color: "bg-purple-600",
-    },
-    {
-      question: "What is your fitness goal?",
-      answer: "No, only for my general fitness",
-      color: "bg-purple-600",
-    },
-    {
-      question: "Which sports do you want to improve?",
-      answers: ["Swimming", "Cycling", "Running"],
-      color: "bg-purple-600",
-    },
-  ];
+  // Transform answers into the format needed for display
+  const personalQuestions = userAnswers.map(answer => ({
+    question: formatQuestionText(answer.question),
+    answer: answer.answer,
+    answers: answer.question === 'sportsToImprove' ? formatAnswer(answer.question, answer.answer) : null,
+    color: "bg-purple-600"
+  }));
 
   const awards = [
     { icon: Trophy, color: "text-yellow-500", name: "Achievement" },
@@ -342,21 +372,14 @@ export default function Profile() {
                       )}
                     </div>
                   ))}
-
-                  <div className="mt-6">
-                    <p className="font-medium mb-2">
-                      5. Do you have any health issues or injuries we should
-                      consider when creating your training plan?
-                    </p>
-                    <textarea
-                      className="w-full p-3 border rounded-lg resize-none bg-gray-50"
-                      rows={4}
-                      defaultValue="Only a little pain during running sometimes"
-                    />
-                  </div>
                 </CardContent>
                 <CardFooter>
-                  <Button className="w-full">Update</Button>
+                  <Button 
+                    className="w-full"
+                    onClick={() => navigate('/questionnaire')}
+                  >
+                    Update Answers
+                  </Button>
                 </CardFooter>
               </Card>
             </div>
