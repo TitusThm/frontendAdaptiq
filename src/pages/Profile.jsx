@@ -12,6 +12,7 @@ import {
   handleFileUpload,
   deleteProfilePicture,
   deleteAccount,
+  changePassword,
 } from "@/api/user/user";
 import { useAuth } from "@/contexts/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -54,8 +55,11 @@ import {
   Upload,
   MoreVertical,
   ChevronDown,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
@@ -66,14 +70,15 @@ const formatQuestionText = (questionId) => {
     workoutFrequency: "How often do you train per week?",
     specialEvent: "What is your fitness goal?",
     sportsToImprove: "Which sports do you want to improve?",
-    healthIssues: "Do you have any health issues or injuries we should consider?",
-    stravaConnection: "Would you like to connect with Strava?"
+    healthIssues:
+      "Do you have any health issues or injuries we should consider?",
+    stravaConnection: "Would you like to connect with Strava?",
   };
   return questionMap[questionId] || questionId;
 };
 
 const formatAnswer = (question, answer) => {
-  if (question === 'sportsToImprove') {
+  if (question === "sportsToImprove") {
     try {
       return JSON.parse(answer);
     } catch {
@@ -90,13 +95,22 @@ export default function Profile() {
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [passwordData, setPasswordData] = useState({
+    oldPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
   const navigate = useNavigate();
 
   const fetchUserAnswers = async () => {
     try {
-      const response = await fetch('http://localhost:3000/api/answers/user', {
+      const response = await fetch("http://localhost:3000/api/answers/user", {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
         },
       });
       const data = await response.json();
@@ -104,8 +118,8 @@ export default function Profile() {
         setUserAnswers(data.data);
       }
     } catch (error) {
-      console.error('Failed to fetch user answers:', error);
-      toast.error('Failed to load your questionnaire answers');
+      console.error("Failed to fetch user answers:", error);
+      toast.error("Failed to load your questionnaire answers");
     }
   };
 
@@ -177,12 +191,100 @@ export default function Profile() {
     }
   };
 
-  const handleDeleteClick = () => {
+  const handleDeleteProfilePictureClick = () => {
+    handleDeleteProfilePicture();
+  };
+
+  const handleDeleteAccountClick = () => {
     setShowDeleteModal(true);
   };
 
   const handleCancelDelete = () => {
     setShowDeleteModal(false);
+  };
+
+  const handlePasswordChange = () => {
+    setShowPasswordModal(true);
+    setPasswordData({
+      oldPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    });
+  };
+
+  const handleCancelPasswordChange = () => {
+    setShowPasswordModal(false);
+    setPasswordData({
+      oldPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    });
+    setShowOldPassword(false);
+    setShowNewPassword(false);
+  };
+
+  const handlePasswordInputChange = (field, value) => {
+    setPasswordData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  const validatePassword = (password) => {
+    if (password.length < 8) {
+      return "Password must be at least 8 characters long";
+    }
+    if (!/(?=.*[a-z])/.test(password)) {
+      return "Password must contain at least one lowercase letter";
+    }
+    if (!/(?=.*[A-Z])/.test(password)) {
+      return "Password must contain at least one uppercase letter";
+    }
+    if (!/(?=.*\d)/.test(password)) {
+      return "Password must contain at least one number";
+    }
+    return null;
+  };
+
+  const handleSubmitPasswordChange = async (e) => {
+    e.preventDefault();
+
+    if (
+      !passwordData.oldPassword ||
+      !passwordData.newPassword ||
+      !passwordData.confirmPassword
+    ) {
+      toast.error("Please fill in all fields");
+      return;
+    }
+
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      toast.error("New passwords do not match");
+      return;
+    }
+
+    const passwordError = validatePassword(passwordData.newPassword);
+    if (passwordError) {
+      toast.error(passwordError);
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      await changePassword(passwordData.oldPassword, passwordData.newPassword);
+      setShowPasswordModal(false);
+      setPasswordData({
+        oldPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+      setShowOldPassword(false);
+      setShowNewPassword(false);
+    } catch (error) {
+      console.error("Password change failed:", error);
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   // Mock data for demonstration
@@ -203,11 +305,14 @@ export default function Profile() {
   ];
 
   // Transform answers into the format needed for display
-  const personalQuestions = userAnswers.map(answer => ({
+  const personalQuestions = userAnswers.map((answer) => ({
     question: formatQuestionText(answer.question),
     answer: answer.answer,
-    answers: answer.question === 'sportsToImprove' ? formatAnswer(answer.question, answer.answer) : null,
-    color: "bg-purple-600"
+    answers:
+      answer.question === "sportsToImprove"
+        ? formatAnswer(answer.question, answer.answer)
+        : null,
+    color: "bg-purple-600",
   }));
 
   const awards = [
@@ -374,9 +479,9 @@ export default function Profile() {
                   ))}
                 </CardContent>
                 <CardFooter>
-                  <Button 
+                  <Button
                     className="w-full"
-                    onClick={() => navigate('/questionnaire')}
+                    onClick={() => navigate("/questionnaire")}
                   >
                     Update Answers
                   </Button>
@@ -463,7 +568,7 @@ export default function Profile() {
 
                               {userData?.profilePicture?.filepath && (
                                 <DropdownMenuItem
-                                  onClick={handleDeleteClick}
+                                  onClick={handleDeleteProfilePictureClick}
                                   disabled={isUploading}
                                   variant="destructive"
                                   className="cursor-pointer"
@@ -475,7 +580,10 @@ export default function Profile() {
 
                               <DropdownMenuSeparator />
 
-                              <DropdownMenuItem className="cursor-pointer">
+                              <DropdownMenuItem
+                                onClick={handlePasswordChange}
+                                className="cursor-pointer"
+                              >
                                 <Edit className="w-4 h-4 mr-2" />
                                 Change password
                               </DropdownMenuItem>
@@ -573,7 +681,7 @@ export default function Profile() {
               <Button
                 variant="destructive"
                 className="w-full"
-                onClick={handleDeleteClick}
+                onClick={handleDeleteAccountClick}
               >
                 <Trash2 className="w-4 h-4 mr-2" />
                 Delete Account
@@ -583,6 +691,7 @@ export default function Profile() {
         </div>
       )}
 
+      {/* Delete Account Modal */}
       {showDeleteModal && (
         <Dialog open={showDeleteModal} onOpenChange={handleCancelDelete}>
           <DialogContent className="sm:max-w-md">
@@ -618,6 +727,129 @@ export default function Profile() {
                 )}
               </Button>
             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Change Password Modal */}
+      {showPasswordModal && (
+        <Dialog
+          open={showPasswordModal}
+          onOpenChange={handleCancelPasswordChange}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Shield className="w-5 h-5 text-blue-500" />
+                Change Password
+              </DialogTitle>
+              <DialogDescription>
+                Enter your current password and choose a new one.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSubmitPasswordChange} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="oldPassword">Current Password</Label>
+                <div className="relative">
+                  <Input
+                    id="oldPassword"
+                    type={showOldPassword ? "text" : "password"}
+                    value={passwordData.oldPassword}
+                    onChange={(e) =>
+                      handlePasswordInputChange("oldPassword", e.target.value)
+                    }
+                    placeholder="Enter current password"
+                    required
+                    className="pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowOldPassword(!showOldPassword)}
+                  >
+                    {showOldPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="newPassword">New Password</Label>
+                <div className="relative">
+                  <Input
+                    id="newPassword"
+                    type={showNewPassword ? "text" : "password"}
+                    value={passwordData.newPassword}
+                    onChange={(e) =>
+                      handlePasswordInputChange("newPassword", e.target.value)
+                    }
+                    placeholder="Enter new password"
+                    required
+                    className="pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowNewPassword(!showNewPassword)}
+                  >
+                    {showNewPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+                <p className="text-xs text-gray-500">
+                  Password must be at least 8 characters long and contain
+                  uppercase, lowercase, and numeric characters.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  value={passwordData.confirmPassword}
+                  onChange={(e) =>
+                    handlePasswordInputChange("confirmPassword", e.target.value)
+                  }
+                  placeholder="Confirm new password"
+                  required
+                />
+              </div>
+
+              <DialogFooter className="gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleCancelPasswordChange}
+                  disabled={isChangingPassword}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isChangingPassword}>
+                  {isChangingPassword ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Changing...
+                    </>
+                  ) : (
+                    <>
+                      <Shield className="w-4 h-4 mr-2" />
+                      Change Password
+                    </>
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
       )}

@@ -301,3 +301,64 @@ export const deleteAccount = async () => {
     throw error;
   }
 };
+
+// Change password
+export const changePassword = async (oldPassword, newPassword) => {
+  console.log("HANDLE CHANGE PASSWORD");
+
+  const token = localStorage.getItem("authToken");
+
+  if (!token) {
+    toast.error("No authentication token found");
+    throw new Error("No authentication token found");
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/user/change-password`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        oldPassword,
+        newPassword,
+      }),
+    });
+
+    let data;
+    try {
+      data = await response.json();
+    } catch (err) {
+      throw new Error("Invalid JSON response from server", err);
+    }
+
+    if (!response.ok) {
+      const error = new Error(data.message || "Change password failed");
+      error.code = data.code;
+      throw error;
+    }
+
+    toast.success("Password changed successfully!");
+    console.log("Password change successful:", data);
+
+    return data;
+  } catch (error) {
+    console.error("Password change failed:", error);
+
+    // More specific error messages
+    if (error.message.includes("Failed to fetch")) {
+      toast.error("Network error. Please check your connection.");
+    } else if (error.message.includes("401")) {
+      toast.error("Current password is incorrect.");
+    } else if (error.message.includes("400")) {
+      toast.error("Invalid password format. Please check your input.");
+    } else {
+      toast.error(
+        error.message || "Failed to change password. Please try again."
+      );
+    }
+
+    throw error;
+  }
+};

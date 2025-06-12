@@ -1,27 +1,25 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
-import FitnessQuestion from '../../components/questionnaire/FitnessQuestion';
-import WorkoutFrequencyQuestion from '../../components/questionnaire/WorkoutFrequencyQuestion';
-import SpecialEventQuestion from '../../components/questionnaire/SpecialEventQuestion';
-import EventDateQuestion from '../../components/questionnaire/EventDateQuestion';
-import SportSelectionQuestion from '../../components/questionnaire/SportSelectionQuestion';
-import HealthIssuesQuestion from '../../components/questionnaire/HealthIssuesQuestion';
-import StravaConnection from '../../components/questionnaire/StravaConnection';
-import CompletionScreen from '../../components/questionnaire/CompletionScreen';
-import MainLayout from '../../components/layouts/MainLayout';
-import questionnaireService from '../../services/questionnaireService';
+import { useState } from "react";
+import { toast } from "sonner";
+import FitnessQuestion from "../../components/questionnaire/FitnessQuestion";
+import WorkoutFrequencyQuestion from "../../components/questionnaire/WorkoutFrequencyQuestion";
+import SpecialEventQuestion from "../../components/questionnaire/SpecialEventQuestion";
+import EventDateQuestion from "../../components/questionnaire/EventDateQuestion";
+import SportSelectionQuestion from "../../components/questionnaire/SportSelectionQuestion";
+import HealthIssuesQuestion from "../../components/questionnaire/HealthIssuesQuestion";
+import StravaConnection from "../../components/questionnaire/StravaConnection";
+import CompletionScreen from "../../components/questionnaire/CompletionScreen";
+import questionnaireService from "../../services/questionnaireService";
 
 /**
  * Main Questionnaire Component
- * 
+ *
  * This component manages the fitness questionnaire flow, which collects user information
  * to create personalized training plans. It handles:
  * 1. Question sequence and navigation
  * 2. Answer state management
  * 3. Conditional question rendering
  * 4. Answer submission
- * 
+ *
  * Question Flow:
  * 1. Fitness Status (FitnessQuestion)
  * 2. Workout Frequency (WorkoutFrequencyQuestion)
@@ -32,29 +30,25 @@ import questionnaireService from '../../services/questionnaireService';
  * 6. Strava Connection (StravaQuestion)
  */
 export default function Questionnaire() {
-  const navigate = useNavigate();
-  
   // Track current question number
   const [currentStep, setCurrentStep] = useState(1);
-  
+
   // Store all questionnaire answers
   const [answers, setAnswers] = useState({});
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
   /**
    * Handles progression to next question and stores answers
-   * 
+   *
    * This function:
    * 1. Stores the current question's answer
    * 2. Determines the next question based on previous answers
    * 3. Updates the current step
-   * 
+   *
    * @param {any} answer - The user's answer to the current question
    */
   const handleNext = async (answer) => {
     // Update answers state with new answer
-    setAnswers(prev => {
+    setAnswers((prev) => {
       const newAnswers = { ...prev };
       // Store answer based on current step
       switch (currentStep) {
@@ -69,7 +63,7 @@ export default function Questionnaire() {
           break;
         case 4:
           // Conditional storage based on special event selection
-          if (answers.specialEvent !== 'none') {
+          if (answers.specialEvent !== "none") {
             newAnswers.eventDate = answer;
           } else {
             newAnswers.sportsToImprove = answer;
@@ -84,23 +78,20 @@ export default function Questionnaire() {
       }
       return newAnswers;
     });
-    
+
     // If this is the last question before completion, submit all answers
     if (currentStep === 6) {
       try {
-        setIsSubmitting(true);
         await questionnaireService.submitAnswers(answers);
-        toast.success('Your answers have been saved successfully!');
-        setCurrentStep(prev => prev + 1); // Move to completion screen
+        toast.success("Your answers have been saved successfully!");
+        setCurrentStep((prev) => prev + 1); // Move to completion screen
       } catch (error) {
-        console.error('Failed to submit questionnaire:', error);
-        toast.error('Failed to save your answers. Please try again.');
-      } finally {
-        setIsSubmitting(false);
+        console.error("Failed to submit questionnaire:", error);
+        toast.error("Failed to save your answers. Please try again.");
       }
     } else if (currentStep < 7) {
       // If not the last question, just move to next step
-      setCurrentStep(prev => prev + 1);
+      setCurrentStep((prev) => prev + 1);
     }
   };
 
@@ -109,13 +100,13 @@ export default function Questionnaire() {
    * Preserves existing answers when going back
    */
   const handleBack = () => {
-    setCurrentStep(prev => prev - 1);
+    setCurrentStep((prev) => prev - 1);
   };
 
   /**
    * Renders the appropriate question component based on current step
    * and previous answers
-   * 
+   *
    * @returns {JSX.Element} The question component to render
    */
   const renderQuestion = () => {
@@ -123,12 +114,14 @@ export default function Questionnaire() {
       case 1:
         return <FitnessQuestion onNext={handleNext} />;
       case 2:
-        return <WorkoutFrequencyQuestion onNext={handleNext} onBack={handleBack} />;
+        return (
+          <WorkoutFrequencyQuestion onNext={handleNext} onBack={handleBack} />
+        );
       case 3:
         return <SpecialEventQuestion onNext={handleNext} onBack={handleBack} />;
       case 4:
         // Conditional rendering based on special event selection
-        return answers.specialEvent !== 'none' ? (
+        return answers.specialEvent !== "none" ? (
           <EventDateQuestion onNext={handleNext} onBack={handleBack} />
         ) : (
           <SportSelectionQuestion onNext={handleNext} onBack={handleBack} />
@@ -144,11 +137,5 @@ export default function Questionnaire() {
     }
   };
 
-  return (
-    <MainLayout>
-      <div className="py-12">
-        {renderQuestion()}
-      </div>
-    </MainLayout>
-  );
-} 
+  return <div className="py-12">{renderQuestion()}</div>;
+}

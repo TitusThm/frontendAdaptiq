@@ -18,89 +18,6 @@ import PremiumSuccess from "./pages/premium/Success";
 function App() {
   return (
     <AuthProvider>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <HomeLayout>
-              <Home />
-            </HomeLayout>
-          }
-        />
-        <Route
-          path="/login"
-          element={
-            <HomeLayout>
-              <Login />
-            </HomeLayout>
-          }
-        />
-        <Route
-          path="/signup"
-          element={
-            <HomeLayout>
-              <Registration />
-            </HomeLayout>
-          }
-        />
-        <Route
-          path="/signup/details"
-          element={
-            <HomeLayout>
-              <RegistrationDetails />
-            </HomeLayout>
-          }
-        />
-        <Route
-          path="/questionnaire"
-          element={
-            <PrivateRoute>
-              <Questionnaire />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/dashboard"
-          element={
-            <PrivateRoute>
-              <MainLayout>
-                <Dashboard />
-              </MainLayout>
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/premium"
-          element={
-            <MainLayout>
-              <Premium />
-            </MainLayout>
-          }
-        />
-        <Route
-          path="/premium/success"
-          element={
-            <PrivateRoute>
-              <PremiumSuccess />
-            </PrivateRoute>
-          }
-        />
-        {/* Redirect from Stripe success URL to our premium success page */}
-        <Route
-          path="/success"
-          element={<Navigate to="/premium/success" replace />}
-        />
-        <Route
-          path="/calender"
-          element={
-            <PrivateRoute>
-              <MainLayout>
-                <Calender />
-              </MainLayout>
-            </PrivateRoute>
-          }
-        />
-      </Routes>
       <UserProvider>
         <Routes>
           <Route
@@ -139,7 +56,9 @@ function App() {
             path="/questionnaire"
             element={
               <PrivateRoute>
-                <Questionnaire />
+                <MainLayout>
+                  <Questionnaire />
+                </MainLayout>
               </PrivateRoute>
             }
           />
@@ -149,6 +68,37 @@ function App() {
               <PrivateRoute>
                 <MainLayout>
                   <Dashboard />
+                </MainLayout>
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/premium"
+            element={
+              <MainLayout>
+                <Premium />
+              </MainLayout>
+            }
+          />
+          <Route
+            path="/premium/success"
+            element={
+              <PrivateRoute>
+                <PremiumSuccess />
+              </PrivateRoute>
+            }
+          />
+          {/* Redirect from Stripe success URL to our premium success page */}
+          <Route
+            path="/success"
+            element={<Navigate to="/premium/success" replace />}
+          />
+          <Route
+            path="/calender"
+            element={
+              <PrivateRoute>
+                <MainLayout>
+                  <Calender />
                 </MainLayout>
               </PrivateRoute>
             }
