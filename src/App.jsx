@@ -143,16 +143,7 @@ function App() {
               </PrivateRoute>
             }
           />
-          <Route
-            path="/dashboard"
-            element={
-              <PrivateRoute>
-                <MainLayout>
-                  <Dashboard />
-                </MainLayout>
-              </PrivateRoute>
-            }
-          />
+
           <Route
             path="/profile"
             element={
