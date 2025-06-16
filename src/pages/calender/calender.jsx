@@ -29,122 +29,123 @@ export default function Calender() {
         }
     }, [token, user, navigate]);
 
-    // Fetch training plans from backend
-    useEffect(() => {
-        const fetchTrainingPlans = async () => {
-            try {
-                if (!token || !user) {
-                    console.log('No token or user available, skipping fetch');
-                    return;
-                }
+    // Fetch training plans function
+    const fetchTrainingPlans = async () => {
+        try {
+            if (!token || !user) {
+                console.log('No token or user available, skipping fetch');
+                return;
+            }
 
-                const authHeader = `Bearer ${token}`;
-                console.log('Auth header:', authHeader.substring(0, 50) + '...');
-                
-                // Create axios instance with default config
-                const axiosInstance = axios.create({
-                    baseURL: 'http://localhost:3000',
-                    headers: {
-                        'Authorization': authHeader,
-                        'Content-Type': 'application/json'
-                    },
-                    withCredentials: true
+            const authHeader = `Bearer ${token}`;
+            console.log('Auth header:', authHeader.substring(0, 50) + '...');
+            
+            // Create axios instance with default config
+            const axiosInstance = axios.create({
+                baseURL: 'http://localhost:3000',
+                headers: {
+                    'Authorization': authHeader,
+                    'Content-Type': 'application/json'
+                },
+                withCredentials: true
+            });
+
+            console.log('Fetching training plans...');
+            const response = await axiosInstance.get('/api/training-plans');
+
+            console.log('Training plans fetch successful:', response.data);
+            // Convert array of training plans to object indexed by date
+            const plansObject = {};
+            response.data.forEach(plan => {
+                // Process each training session in the plan
+                plan.trainingSessions.forEach(session => {
+                    // Convert to local date and format as YYYY-MM-DD
+                    const localDate = new Date(session.scheduledDate);
+                    const dateStr = localDate.toLocaleDateString('en-CA'); // This formats as YYYY-MM-DD in local timezone
+                    plansObject[dateStr] = {
+                        type: session.type, // Use activity type instead of description
+                        color: getColorForType(session.type)
+                    };
                 });
+            });
+            setTrainingPlans(plansObject);
 
-                console.log('Fetching training plans...');
-                const response = await axiosInstance.get('/api/training-plans');
-
-                console.log('Training plans fetch successful:', response.data);
-                // Convert array of training plans to object indexed by date
-                const plansObject = {};
-                response.data.forEach(plan => {
-                    // Process each training session in the plan
-                    plan.trainingSessions.forEach(session => {
-                        // Convert to local date and format as YYYY-MM-DD
-                        const localDate = new Date(session.scheduledDate);
-                        const dateStr = localDate.toLocaleDateString('en-CA'); // This formats as YYYY-MM-DD in local timezone
-                        plansObject[dateStr] = {
-                            type: session.description,
-                            color: getColorForType(session.type)
-                        };
-                    });
-                });
-                setTrainingPlans(plansObject);
-
-                // Only add mock data if we successfully fetched and have no plans
-                if (Object.keys(plansObject).length === 0) {
-                    console.log('No existing plans found, adding mock data...');
-                    await addMockData(axiosInstance);
-                }
-            } catch (error) {
-                console.error('Error fetching training plans:', error);
-                console.error('Error response:', error.response);
-                console.error('Request headers:', error.config?.headers);
+            // Only add mock data if we successfully fetched and have no plans
+            if (Object.keys(plansObject).length === 0) {
+                console.log('No existing plans found, adding mock data...');
+                await addMockData(axiosInstance);
+            }
+        } catch (error) {
+            console.error('Error fetching training plans:', error);
+            console.error('Error response:', error.response);
+            console.error('Request headers:', error.config?.headers);
+            
+            if (error.response?.status === 401) {
+                const storedToken = localStorage.getItem('authToken');
+                console.log('401 error - Stored token:', storedToken ? storedToken.substring(0, 50) + '...' : 'missing');
+                console.log('401 error - Context token:', token ? token.substring(0, 50) + '...' : 'missing');
                 
-                if (error.response?.status === 401) {
-                    const storedToken = localStorage.getItem('authToken');
-                    console.log('401 error - Stored token:', storedToken ? storedToken.substring(0, 50) + '...' : 'missing');
-                    console.log('401 error - Context token:', token ? token.substring(0, 50) + '...' : 'missing');
-                    
-                    if (!storedToken) {
-                        console.log('No token in localStorage, redirecting to login...');
-                        navigate('/login');
-                        return;
-                    }
-
-                    if (storedToken !== token) {
-                        console.log('Token mismatch detected, reloading page...');
-                        window.location.reload();
-                        return;
-                    }
-                    
-                    console.log('Token invalid, redirecting to login...');
+                if (!storedToken) {
+                    console.log('No token in localStorage, redirecting to login...');
                     navigate('/login');
-                }
-            }
-        };
-
-        // Add mock data for June 10, 2025
-        const addMockData = async (axiosInstance) => {
-            try {
-                if (!token || !user) {
-                    console.log('No token or user available, skipping mock data');
                     return;
                 }
 
-                console.log('Adding mock training plan...');
-                const mockDate = new Date('2025-06-20T12:00:00'); // Set to noon to avoid timezone issues
-                
-                // Create training plan with a single training session
-                await axiosInstance.post('/api/training-plans', {
-                    scheduledDate: mockDate.toISOString(),
-                    description: 'Weekly Training Plan'
-                });
-                
-                console.log('Mock data added successfully');
-                fetchTrainingPlans(); // Refresh the plans after adding mock data
-            } catch (error) {
-                console.error('Error adding mock data:', error);
-                console.error('Error response:', error.response);
-                console.error('Request headers:', error.config?.headers);
-                
-                if (error.response?.status === 401) {
-                    const storedToken = localStorage.getItem('authToken');
-                    console.log('401 error in mock data - Stored token:', storedToken ? storedToken.substring(0, 50) + '...' : 'missing');
-                    console.log('401 error in mock data - Context token:', token ? token.substring(0, 50) + '...' : 'missing');
+                if (storedToken !== token) {
+                    console.log('Token mismatch detected, reloading page...');
+                    window.location.reload();
                     return;
-                } else if (error.response?.data?.details) {
-                    console.error('Error details:', error.response.data.details);
-                    setChatHistory(prev => [...prev, 
-                        { 
-                            type: 'error', 
-                            content: `Failed to add training plan: ${error.response.data.details}`
-                        }
-                    ]);
                 }
+                
+                console.log('Token invalid, redirecting to login...');
+                navigate('/login');
             }
-        };
+        }
+    };
 
+    // Add mock data for June 10, 2025
+    const addMockData = async (axiosInstance) => {
+        try {
+            if (!token || !user) {
+                console.log('No token or user available, skipping mock data');
+                return;
+            }
+
+            console.log('Adding mock training plan...');
+            const mockDate = new Date('2025-06-20T12:00:00'); // Set to noon to avoid timezone issues
+            
+            // Create training plan with a single training session
+            await axiosInstance.post('/api/training-plans', {
+                scheduledDate: mockDate.toISOString(),
+                description: 'Weekly Training Plan'
+            });
+            
+            console.log('Mock data added successfully');
+            fetchTrainingPlans(); // Refresh the plans after adding mock data
+        } catch (error) {
+            console.error('Error adding mock data:', error);
+            console.error('Error response:', error.response);
+            console.error('Request headers:', error.config?.headers);
+            
+            if (error.response?.status === 401) {
+                const storedToken = localStorage.getItem('authToken');
+                console.log('401 error in mock data - Stored token:', storedToken ? storedToken.substring(0, 50) + '...' : 'missing');
+                console.log('401 error in mock data - Context token:', token ? token.substring(0, 50) + '...' : 'missing');
+                return;
+            } else if (error.response?.data?.details) {
+                console.error('Error details:', error.response.data.details);
+                setChatHistory(prev => [...prev, 
+                    { 
+                        type: 'error', 
+                        content: `Failed to add training plan: ${error.response.data.details}`
+                    }
+                ]);
+            }
+        }
+    };
+
+    // Initial fetch of training plans
+    useEffect(() => {
         // Only fetch if we have authentication
         if (token && user) {
             console.log('Starting fetch with token:', token.substring(0, 50) + '...');
@@ -259,6 +260,251 @@ export default function Calender() {
         }
     };
 
+    const handleImport = async () => {
+        try {
+            // Use user data from auth context instead of making an API call
+            if (!user) {
+                throw new Error('User data not available');
+            }
+
+            // Fetch user's questionnaire answers
+            const answersResponse = await axios.get('http://localhost:3000/api/answers/user', {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                withCredentials: true
+            });
+
+            if (!answersResponse.data || !answersResponse.data.data) {
+                throw new Error('Failed to fetch questionnaire answers');
+            }
+
+            // Extract user data and answers
+            const userData = user; // Use user from auth context
+            const answers = Array.isArray(answersResponse.data.data) ? answersResponse.data.data : [];
+
+            // Helper function to safely get answer value
+            const getAnswerValue = (questionKey, defaultValue = '') => {
+                const answer = answers.find(a => a.question === questionKey);
+                if (!answer) return defaultValue;
+                
+                // Handle special case for sportsToImprove which is stored as a JSON string
+                if (questionKey === 'sportsToImprove') {
+                    try {
+                        return JSON.parse(answer.answer);
+                    } catch {
+                        return defaultValue;
+                    }
+                }
+                
+                // Handle special case for eventDate to ensure it's in 2025
+                if (questionKey === 'eventDate' && answer.answer) {
+                    try {
+                        const date = new Date(answer.answer);
+                        // Set the year to 2025
+                        date.setFullYear(2025);
+                        return date.toISOString();
+                    } catch {
+                        return defaultValue;
+                    }
+                }
+                
+                return answer.answer;
+            };
+
+            // Log all the values we're using in the prompt
+            const userAnswers = {
+                fitnessStatus: getAnswerValue('fitnessStatus', 'beginner'),
+                workoutFrequency: getAnswerValue('workoutFrequency', '3-4'),
+                specialEvent: getAnswerValue('specialEvent', 'none'),
+                eventDate: getAnswerValue('eventDate', ''),
+                sportsToImprove: getAnswerValue('sportsToImprove', []),
+                healthIssues: getAnswerValue('healthIssues', 'none')
+            };
+
+            console.log('Values being used in prompt:', userAnswers);
+
+            // Create the prompt for ChatGPT with user's specific answers
+            const prompt = `As an AI fitness expert, create a personalized training plan based on the following user profile and questionnaire responses:
+
+User Profile:
+- Fitness Status: ${userAnswers.fitnessStatus}
+- Training Frequency: ${userAnswers.workoutFrequency} times per week
+- Special Event: ${userAnswers.specialEvent}
+- Special Event Date: ${userAnswers.eventDate}
+- Sports to Improve: ${JSON.stringify(userAnswers.sportsToImprove)}
+- Health Issues: ${userAnswers.healthIssues}
+
+Please generate a structured training plan that matches our database schema in the following JSON format:
+
+{
+  "trainingPlan": {
+    "scheduledDate": string, // ISO date for the plan start (should be today)
+    "description": string, // Should mention the target event if one exists
+    "goal": {
+      "type": string, // Must be one of: "DISTANCE", "SESSION", "DURATION"
+      "targetValue": number,
+      "startDate": string, // ISO date (today)
+      "endDate": string, // ISO date (should match the special event date if exists, otherwise 4 weeks)
+      "targetTime": number // optional, relevant for events like marathons
+    },
+    "trainingSessions": [
+      {
+        "type": string, // Must be one of: "RUNNING", "CYCLING", "SWIMMING"
+        "duration": number, // in minutes (minimum 1)
+        "distance": number, // in kilometers (minimum 0.1)
+        "scheduledDate": string, // ISO date (should be in the current month)
+        "intensity": string, // Must be one of: "ZONE1", "ZONE2", "ZONE3", "ZONE4", "ZONE5"
+        "description": string,
+        "completed": boolean
+      }
+    ]
+  }
+}
+
+Important Requirements:
+1. For an intermediate athlete (${userAnswers.fitnessStatus}), the plan should be challenging but achievable
+2. Training frequency should be ${userAnswers.workoutFrequency} times per week
+3. If special event is specified (${userAnswers.specialEvent}), focus the plan on that event
+4. Include all three sports (running, cycling, swimming) in the plan
+5. All dates must be in the current month and year
+6. Use the current date as the starting point
+7. For a 4-week plan, schedule sessions within the next 28 days
+8. All dates should be in ISO format with time set to 12:00:00 UTC
+9. Ensure dates are properly spaced according to the user's preferred frequency
+
+Heart Rate Zone Guidelines:
+- ZONE1: Very light intensity, 50-60% of max heart rate, for recovery and warm-up
+- ZONE2: Light intensity, 60-70% of max heart rate, for endurance building
+- ZONE3: Moderate intensity, 70-80% of max heart rate, for aerobic capacity
+- ZONE4: Hard intensity, 80-90% of max heart rate, for anaerobic threshold
+- ZONE5: Maximum intensity, 90-100% of max heart rate, for peak performance
+
+Plan Duration Rules:
+1. If user has selected a special event (${userAnswers.specialEvent}):
+   - Plan should start from today and end on the event date (${userAnswers.eventDate})
+   - Training intensity should progressively increase towards the event
+   - Include tapering period in the last 1-2 weeks before the event
+   - Goal type should match the event type (e.g., DISTANCE for marathon)
+
+Requirements for the training plan:
+1. Each training session must include all required fields as specified in the schema
+2. Activity types must be one of: "RUNNING", "CYCLING", "SWIMMING"
+3. Training sessions should be appropriately spaced based on user's preferred frequency (${userAnswers.workoutFrequency} times per week)
+4. Account for user's fitness level (${userAnswers.fitnessStatus}) and health issues (${userAnswers.healthIssues})
+5. Include proper warm-up and cool-down in session descriptions
+6. Progressive overload should be implemented throughout the plan
+7. For rest days, use a very light activity (ZONE1) with minimum duration (1 minute) and distance (0.1 km)
+8. For event-specific training, include specialized workouts relevant to the event type
+
+Please ensure:
+1. All dates are in ISO format with time set to 12:00:00 UTC
+2. All required fields are included
+3. Enums match exactly with the database schema
+4. The JSON is valid and properly formatted
+5. Values are realistic and appropriate for the user's level (${userAnswers.fitnessStatus})
+6. The plan duration and progression align with the event date (if any)
+7. Intensity values must be exactly one of: "ZONE1", "ZONE2", "ZONE3", "ZONE4", "ZONE5"
+8. Duration must be at least 1 minute
+9. Distance must be at least 0.1 kilometers`;
+
+            // Get the training plan from ChatGPT
+            const chatResponse = await axios.post('http://localhost:3000/api/chat/generate', 
+                { message: prompt },
+                {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    withCredentials: true
+                }
+            );
+
+            if (!chatResponse.data || !chatResponse.data.response) {
+                throw new Error('Failed to generate training plan from ChatGPT');
+            }
+
+            // Extract JSON from the response
+            const responseText = chatResponse.data.response;
+            let trainingPlanData;
+            
+            try {
+                // Try to find JSON in the response
+                const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+                if (!jsonMatch) {
+                    throw new Error('No JSON found in the response');
+                }
+                
+                // Clean the JSON string by removing comments and trailing commas
+                const cleanedJson = jsonMatch[0]
+                    .replace(/\/\/.*$/gm, '') // Remove single-line comments
+                    .replace(/,\s*([}\]])/g, '$1') // Remove trailing commas
+                    .replace(/\s+/g, ' '); // Normalize whitespace
+                
+                // Parse the cleaned JSON
+                trainingPlanData = JSON.parse(cleanedJson);
+                
+                // Validate the structure
+                if (!trainingPlanData.trainingPlan) {
+                    throw new Error('Invalid training plan structure');
+                }
+
+                // Force scheduledDate to today
+                trainingPlanData.trainingPlan.scheduledDate = new Date().toISOString();
+                // Also force goal.startDate to match scheduledDate (today)
+                if (trainingPlanData.trainingPlan.goal) {
+                    trainingPlanData.trainingPlan.goal.startDate = trainingPlanData.trainingPlan.scheduledDate;
+                }
+            } catch (error) {
+                console.error('Error parsing training plan:', error);
+                console.error('Raw response:', responseText);
+                throw new Error('Failed to parse training plan from ChatGPT response');
+            }
+
+            // Import the training plan
+            const importResponse = await axios.post('http://localhost:3000/api/training-plans/import-from-json', 
+                trainingPlanData,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    withCredentials: true
+                }
+            );
+
+            // Add success message to chat history
+            setChatHistory(prev => [...prev, 
+                { 
+                    type: 'ai', 
+                    content: 'Training plan successfully generated and imported!'
+                }
+            ]);
+
+            // Refresh the training plans
+            fetchTrainingPlans();
+        } catch (error) {
+            console.error('Error importing training plan:', error);
+            let errorMessage = 'Failed to import training plan. ';
+            
+            if (error.response) {
+                errorMessage += error.response.data?.message || error.response.data?.error || 'Server error occurred.';
+            } else if (error.request) {
+                errorMessage += 'No response from server. Please check if the backend is running.';
+            } else {
+                errorMessage += error.message || 'Unknown error occurred.';
+            }
+
+            setChatHistory(prev => [...prev, 
+                { 
+                    type: 'error', 
+                    content: errorMessage
+                }
+            ]);
+        }
+    };
+
     return (
         <div className="flex h-[calc(100vh-4rem)] gap-6 p-6">
             {/* Left side - Chat Interface */}
@@ -351,6 +597,7 @@ export default function Calender() {
                             const dateStr = d.toLocaleDateString('en-CA'); // Use consistent date formatting
                             const isCurrentMonth = d.getMonth() === date.getMonth();
                             const isSelected = d.toDateString() === date.toDateString();
+                            const isToday = d.toDateString() === new Date().toDateString();
                             const hasTraining = dateStr in trainingPlans;
 
                             return (
@@ -360,6 +607,7 @@ export default function Calender() {
                                         min-h-[100px] p-2 rounded-lg relative cursor-pointer
                                         ${!isCurrentMonth ? 'text-gray-300' : ''}
                                         ${isSelected ? 'ring-2 ring-purple-600' : ''}
+                                        ${isToday ? 'bg-orange-50 ring-2 ring-orange-400' : ''}
                                         ${hasTraining ? trainingPlans[dateStr].color : 'hover:bg-gray-50'}
                                     `}
                                     onClick={() => setDate(new Date(d))}
@@ -378,7 +626,8 @@ export default function Calender() {
                     </div>
                 </div>
 
-                <div className="flex justify-end mt-4">
+                <div className="flex justify-end gap-4 mt-4">
+                    <Button variant="outline" onClick={handleImport}>Import from JSON</Button>
                     <Button variant="outline" onClick={handleExport}>Export</Button>
                 </div>
             </div>
