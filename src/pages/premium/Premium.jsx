@@ -24,7 +24,14 @@ export default function Premium() {
 
   const handleStripeCheckout = async () => {
     try {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("authToken");
+      console.log("Token in Premium.jsx:", token); // for debugging
+
+      if (!token || token === "undefined") {
+        toast.error("Please log in to upgrade to Premium.");
+        return;
+      }
+
       const response = await fetch(
         `${import.meta.env.VITE_BACKEND_BASE_URL}/api/payment/create-checkout-session`,
         {
