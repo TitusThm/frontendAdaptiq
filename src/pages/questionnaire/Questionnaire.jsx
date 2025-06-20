@@ -11,6 +11,8 @@ import StravaConnection from '../../components/questionnaire/StravaConnection';
 import CompletionScreen from '../../components/questionnaire/CompletionScreen';
 import MainLayout from '../../components/layouts/MainLayout';
 import questionnaireService from '../../services/questionnaireService';
+import { useAuth } from '../../contexts/AuthContext';
+import { generateAndStoreTrainingPlan } from '../../services/trainingPlanService';
 
 /**
  * Main Questionnaire Component
@@ -33,6 +35,7 @@ import questionnaireService from '../../services/questionnaireService';
  */
 export default function Questionnaire() {
   const navigate = useNavigate();
+  const { token, user } = useAuth();
   
   // Track current question number
   const [currentStep, setCurrentStep] = useState(1);
@@ -53,10 +56,8 @@ export default function Questionnaire() {
    * @param {any} answer - The user's answer to the current question
    */
   const handleNext = async (answer) => {
-    // Update answers state with new answer
     setAnswers(prev => {
       const newAnswers = { ...prev };
-      // Store answer based on current step
       switch (currentStep) {
         case 1:
           newAnswers.fitnessStatus = answer;
@@ -68,7 +69,6 @@ export default function Questionnaire() {
           newAnswers.specialEvent = answer;
           break;
         case 4:
-          // Conditional storage based on special event selection
           if (answers.specialEvent !== 'none') {
             newAnswers.eventDate = answer;
           } else {
@@ -84,13 +84,37 @@ export default function Questionnaire() {
       }
       return newAnswers;
     });
-    
+
+    // Handle skip for now on event date (step 4, specialEvent !== 'none' and answer is null)
+    if (currentStep === 4 && answers.specialEvent !== 'none' && answer === null) {
+      try {
+        setIsSubmitting(true);
+        await questionnaireService.submitAnswers({ ...answers, eventDate: null });
+        toast.success('Your answers have been saved successfully!');
+        // Start plan creation in the background (don't await)
+        generateAndStoreTrainingPlan(user, token)
+          .then(() => toast.success('Your personalized training plan has been created!'))
+          .catch((error) => console.error('Plan creation failed:', error));
+        setCurrentStep(prev => prev + 1); // Continue as normal
+      } catch (error) {
+        console.error('Failed to submit questionnaire:', error);
+        toast.error('Failed to save your answers. Please try again.');
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
     // If this is the last question before completion, submit all answers
     if (currentStep === 6) {
       try {
         setIsSubmitting(true);
         await questionnaireService.submitAnswers(answers);
         toast.success('Your answers have been saved successfully!');
+        // Start plan creation in the background (don't await)
+        generateAndStoreTrainingPlan(user, token)
+          .then(() => toast.success('Your personalized training plan has been created!'))
+          .catch((error) => console.error('Plan creation failed:', error));
         setCurrentStep(prev => prev + 1); // Move to completion screen
       } catch (error) {
         console.error('Failed to submit questionnaire:', error);
@@ -99,7 +123,6 @@ export default function Questionnaire() {
         setIsSubmitting(false);
       }
     } else if (currentStep < 7) {
-      // If not the last question, just move to next step
       setCurrentStep(prev => prev + 1);
     }
   };

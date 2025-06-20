@@ -325,6 +325,8 @@ export default function Calender() {
 
             console.log('Values being used in prompt:', userAnswers);
 
+            const today = new Date().toISOString();
+
             // Create the prompt for ChatGPT with user's specific answers
             const prompt = `As an AI fitness expert, create a personalized training plan based on the following user profile and questionnaire responses:
 
@@ -340,12 +342,12 @@ Please generate a structured training plan that matches our database schema in t
 
 {
   "trainingPlan": {
-    "scheduledDate": string, // ISO date for the plan start (should be today)
+    "scheduledDate": string, // ISO date for the plan start (should be ${today})
     "description": string, // Should mention the target event if one exists
     "goal": {
       "type": string, // Must be one of: "DISTANCE", "SESSION", "DURATION"
       "targetValue": number,
-      "startDate": string, // ISO date (today)
+      "startDate": string, // ISO date (should be ${today})
       "endDate": string, // ISO date (should match the special event date if exists, otherwise 4 weeks)
       "targetTime": number // optional, relevant for events like marathons
     },
@@ -354,7 +356,7 @@ Please generate a structured training plan that matches our database schema in t
         "type": string, // Must be one of: "RUNNING", "CYCLING", "SWIMMING"
         "duration": number, // in minutes (minimum 1)
         "distance": number, // in kilometers (minimum 0.1)
-        "scheduledDate": string, // ISO date (should be in the current month)
+        "scheduledDate": string, // ISO date (should be in the trainingsplan session)
         "intensity": string, // Must be one of: "ZONE1", "ZONE2", "ZONE3", "ZONE4", "ZONE5"
         "description": string,
         "completed": boolean
@@ -364,15 +366,17 @@ Please generate a structured training plan that matches our database schema in t
 }
 
 Important Requirements:
-1. For an intermediate athlete (${userAnswers.fitnessStatus}), the plan should be challenging but achievable
-2. Training frequency should be ${userAnswers.workoutFrequency} times per week
+1. For a ${userAnswers.fitnessStatus} athlete, the plan should be challenging but achievable
+2. The plan must contain ${userAnswers.workoutFrequency} training sessions per week (with rare exceptions for taper weeks).
 3. If special event is specified (${userAnswers.specialEvent}), focus the plan on that event
-4. Include all three sports (running, cycling, swimming) in the plan
-5. All dates must be in the current month and year
-6. Use the current date as the starting point
-7. For a 4-week plan, schedule sessions within the next 28 days
-8. All dates should be in ISO format with time set to 12:00:00 UTC
-9. Ensure dates are properly spaced according to the user's preferred frequency
+5. Use the current date as the plan start date (${today})
+6. The plan must end on the triathlon event date: ${userAnswers.eventDate}
+7. All training sessions must fall within the start and end dates
+8. Space sessions evenly across the week based on the chosen frequency
+9. Include warm-up and cool-down in every session's description
+10. Progressive overload must be implemented across the plan
+11. For rest days, add a ZONE1 recovery session with minimum duration (1 min) and distance (0.1 km)
+12. Each session must contain all required fields and use only allowed enum values
 
 Heart Rate Zone Guidelines:
 - ZONE1: Very light intensity, 50-60% of max heart rate, for recovery and warm-up
@@ -381,33 +385,9 @@ Heart Rate Zone Guidelines:
 - ZONE4: Hard intensity, 80-90% of max heart rate, for anaerobic threshold
 - ZONE5: Maximum intensity, 90-100% of max heart rate, for peak performance
 
-Plan Duration Rules:
-1. If user has selected a special event (${userAnswers.specialEvent}):
-   - Plan should start from today and end on the event date (${userAnswers.eventDate})
-   - Training intensity should progressively increase towards the event
-   - Include tapering period in the last 1-2 weeks before the event
-   - Goal type should match the event type (e.g., DISTANCE for marathon)
+Please generate the complete training plan from ${today} through the event date as one valid JSON object, ready to be stored in a database. Output only the JSON — no extra explanation or markdown formatting.`;
 
-Requirements for the training plan:
-1. Each training session must include all required fields as specified in the schema
-2. Activity types must be one of: "RUNNING", "CYCLING", "SWIMMING"
-3. Training sessions should be appropriately spaced based on user's preferred frequency (${userAnswers.workoutFrequency} times per week)
-4. Account for user's fitness level (${userAnswers.fitnessStatus}) and health issues (${userAnswers.healthIssues})
-5. Include proper warm-up and cool-down in session descriptions
-6. Progressive overload should be implemented throughout the plan
-7. For rest days, use a very light activity (ZONE1) with minimum duration (1 minute) and distance (0.1 km)
-8. For event-specific training, include specialized workouts relevant to the event type
-
-Please ensure:
-1. All dates are in ISO format with time set to 12:00:00 UTC
-2. All required fields are included
-3. Enums match exactly with the database schema
-4. The JSON is valid and properly formatted
-5. Values are realistic and appropriate for the user's level (${userAnswers.fitnessStatus})
-6. The plan duration and progression align with the event date (if any)
-7. Intensity values must be exactly one of: "ZONE1", "ZONE2", "ZONE3", "ZONE4", "ZONE5"
-8. Duration must be at least 1 minute
-9. Distance must be at least 0.1 kilometers`;
+            console.log('Prompt:', prompt);
 
             // Get the training plan from ChatGPT
             const chatResponse = await axios.post('http://localhost:3000/api/chat/generate', 
@@ -627,7 +607,7 @@ Please ensure:
                 </div>
 
                 <div className="flex justify-end gap-4 mt-4">
-                    <Button variant="outline" onClick={handleImport}>Import from JSON</Button>
+                    <Button variant="outline" onClick={handleImport}>Create new plan</Button>
                     <Button variant="outline" onClick={handleExport}>Export</Button>
                 </div>
             </div>
