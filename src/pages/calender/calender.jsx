@@ -6,6 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { Calendar } from "../../components/ui/calendar";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Dialog } from "../../components/ui/dialog";
+import { DialogContent, DialogTitle } from "../../components/ui/dialog";
 
 export default function Calender() {
     const [input, setInput] = useState('');
@@ -13,6 +15,8 @@ export default function Calender() {
     const [loading, setLoading] = useState(false);
     const [date, setDate] = useState(new Date());
     const [trainingPlans, setTrainingPlans] = useState({});
+    const [selectedSession, setSelectedSession] = useState(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
     const navigate = useNavigate();
     const { token, user } = useAuth();
 
@@ -57,13 +61,11 @@ export default function Calender() {
             // Convert array of training plans to object indexed by date
             const plansObject = {};
             response.data.forEach(plan => {
-                // Process each training session in the plan
                 plan.trainingSessions.forEach(session => {
-                    // Convert to local date and format as YYYY-MM-DD
                     const localDate = new Date(session.scheduledDate);
-                    const dateStr = localDate.toLocaleDateString('en-CA'); // This formats as YYYY-MM-DD in local timezone
+                    const dateStr = localDate.toLocaleDateString('en-CA');
                     plansObject[dateStr] = {
-                        type: session.type, // Use activity type instead of description
+                        ...session, // Store the full session object!
                         color: getColorForType(session.type)
                     };
                 });
@@ -590,7 +592,15 @@ Please generate the complete training plan from ${today} through the event date 
                                         ${isToday ? 'bg-orange-50 ring-2 ring-orange-400' : ''}
                                         ${hasTraining ? trainingPlans[dateStr].color : 'hover:bg-gray-50'}
                                     `}
-                                    onClick={() => setDate(new Date(d))}
+                                    onClick={() => {
+                                        if (hasTraining) {
+                                            const session = { ...trainingPlans[dateStr], scheduledDate: d.toISOString() };
+                                            setSelectedSession(session);
+                                            setIsModalOpen(true);
+                                        } else {
+                                            setDate(new Date(d));
+                                        }
+                                    }}
                                 >
                                     <span className="absolute top-2 left-2 font-medium">
                                         {d.getDate()}
@@ -611,6 +621,44 @@ Please generate the complete training plan from ${today} through the event date 
                     <Button variant="outline" onClick={handleExport}>Export</Button>
                 </div>
             </div>
+
+            <TrainingSessionModal
+                session={selectedSession}
+                open={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+            />
         </div>
+    );
+}
+
+// Modal component
+function TrainingSessionModal({ session, open, onClose }) {
+    if (!session) return null;
+    return (
+        <Dialog open={open} onOpenChange={onClose}>
+            <DialogContent>
+                <DialogTitle>Training Session Details</DialogTitle>
+                <button onClick={onClose} className="absolute top-4 right-4 text-4xl"></button>
+                <div className="mt-4 space-y-4">
+                    <div>
+                        <span className="block text-lg font-bold text-purple-700 mb-2">{session.type}</span>
+                        <span className="block text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</span>
+                    </div>
+                    <div>
+                        <b>Description:</b>
+                        <div className="mt-1">{session.description || "No description provided."}</div>
+                    </div>
+                    <div>
+                        <b>Distance:</b> {session.distance ? `${session.distance} km` : "—"}
+                    </div>
+                    <div>
+                        <b>Time:</b> {session.duration ? `${session.duration} min` : "—"}
+                    </div>
+                </div>
+                <div className="flex justify-center mt-6">
+                    <button className="px-4 py-2 bg-gray-100 rounded">Reschedule</button>
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 }
