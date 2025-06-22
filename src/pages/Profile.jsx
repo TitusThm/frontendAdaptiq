@@ -505,6 +505,11 @@ export default function Profile() {
                 <CardContent>
                   <p className="text-gray-600 mb-4">
                     {userData?.subscription?.type === 'PREMIUM' ? '🏆 ADAPTIQ Premium' : '🆓 ADAPTIQ Free'}
+                    {userData?.subscription?.type === 'PREMIUM' && userData?.subscription?.endDate && (
+                      <span className="block text-sm mt-1 text-yellow-600">
+                        Your premium subscription will end on {new Date(userData.subscription.endDate).toLocaleDateString()}
+                      </span>
+                    )}
                   </p>
                   <Button 
                     variant={userData?.subscription?.type === 'PREMIUM' ? 'outline' : 'default'}
@@ -518,8 +523,7 @@ export default function Profile() {
                           toast.error('Failed to open subscription management');
                         }
                       } else {
-                        // TODO: Add upgrade to premium URL here
-                        console.log('Upgrade to premium');
+                        navigate('/premium');
                       }
                     }}
                   >
