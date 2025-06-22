@@ -12,6 +12,7 @@ import {
   handleFileUpload,
   deleteProfilePicture,
   deleteAccount,
+  createPortalSession,
 } from "@/api/user/user";
 import { useAuth } from "@/contexts/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -502,9 +503,27 @@ export default function Profile() {
                   <CardTitle>Subscription plan</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-gray-600 mb-4">Free version</p>
-                  <Button className="w-full bg-purple-600 hover:bg-purple-700">
-                    Upgrade to Premium
+                  <p className="text-gray-600 mb-4">
+                    {userData?.subscription?.type === 'PREMIUM' ? '🏆 ADAPTIQ Premium' : '🆓 ADAPTIQ Free'}
+                  </p>
+                  <Button 
+                    variant={userData?.subscription?.type === 'PREMIUM' ? 'outline' : 'default'}
+                    className="w-full"
+                    onClick={async () => {
+                      if (userData?.subscription?.type === 'PREMIUM') {
+                        try {
+                          const url = await createPortalSession();
+                          window.location.href = url;
+                        } catch (error) {
+                          toast.error('Failed to open subscription management');
+                        }
+                      } else {
+                        // TODO: Add upgrade to premium URL here
+                        console.log('Upgrade to premium');
+                      }
+                    }}
+                  >
+                    {userData?.subscription?.type === 'PREMIUM' ? 'Manage subscription' : 'Upgrade to Premium'}
                   </Button>
                 </CardContent>
               </Card>

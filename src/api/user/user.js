@@ -301,3 +301,24 @@ export const deleteAccount = async () => {
     throw error;
   }
 };
+
+export const createPortalSession = async () => {
+  try {
+    const response = await fetch('http://localhost:3000/api/payment/create-portal-session', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to create portal session');
+    }
+
+    const data = await response.json();
+    return data.url;
+  } catch (error) {
+    console.error('Error creating portal session:', error);
+    throw error;
+  }
+};
