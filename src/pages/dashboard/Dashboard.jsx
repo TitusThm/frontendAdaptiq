@@ -6,7 +6,15 @@ import { Info, Plus } from "lucide-react";
 export default function Dashboard() {
   return (
     <div className="container mx-auto p-6 max-w-7xl">
-      <h1 className="text-4xl font-bold text-purple-600 mb-6">Your Training Overview</h1>
+    <div className="flex justify-between items-center mb-6">
+      <h1 className="text-4xl font-bold text-purple-600">Your Training Overview</h1>
+      <a href="https://www.strava.com/oauth/authorize?client_id=161844&response_type=code&redirect_uri=http://localhost:3000/strava/callback&approval_prompt=auto&scope=activity:read_all">
+        <Button className="hidden bg-orange-500 sm:flex">
+          <Plus className="mr-2" size={20} />
+          Get Strava Data
+        </Button>
+      </a>
+    </div>
       
       {/* Main grid container with 2 columns */}
       <div className="grid grid-cols-1 md:[grid-template-columns:1.5fr_1fr] gap-6">
