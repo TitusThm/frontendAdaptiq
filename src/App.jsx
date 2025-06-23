@@ -5,6 +5,7 @@ import Registration from "./pages/authentication/Registration";
 import Questionnaire from "./pages/questionnaire/Questionnaire";
 import Dashboard from "./pages/dashboard/Dashboard";
 import HomeLayout from "./components/layouts/HomeLayout";
+import Analytics from "./pages/analytics/Analytics";
 import { AuthProvider } from "./contexts/AuthContext";
 import PrivateRoute from "./routes/PrivateRoute";
 import RegistrationDetails from "./pages/authentication/RegistrationDetails";
@@ -64,7 +65,16 @@ function App() {
             </PrivateRoute>
           }
         />
-        
+        <Route
+          path="/analytics"
+          element={
+            <PrivateRoute>
+              <MainLayout>
+                <Analytics />
+              </MainLayout>
+            </PrivateRoute>
+          }
+        />
       </Routes>
     </AuthProvider>
   );
