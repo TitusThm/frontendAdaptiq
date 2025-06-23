@@ -10,7 +10,7 @@ export default function RegistrationDetails() {
 
   if (user) {
     console.log("User is already logged in:", user);
-    return <Navigate to="/dashboard" />;
+    return <Navigate to="/questionnaire" />;
   }
 
   const handleRegisterWithPassword = async (e) => {
@@ -29,7 +29,7 @@ export default function RegistrationDetails() {
         lastName,
       });
       console.log("SIGNUP AND REDIRECT TO DETAILS");
-      login(token, "/dashboard");
+      login(token, "/questionnaire");
     } catch (err) {
       if (err.code === "USER_ALREADY_EXISTS") {
         toast.error("A user with this email already exists.", {

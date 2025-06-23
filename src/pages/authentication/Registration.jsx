@@ -7,7 +7,7 @@ export default function Registration() {
 
   if (user) {
     console.log("User is already logged in:", user);
-    return <Navigate to="/dashboard" />;
+    return <Navigate to="/questionnaire" />;
   }
 
   return (
