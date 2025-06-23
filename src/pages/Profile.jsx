@@ -55,6 +55,8 @@ import {
   Upload,
   MoreVertical,
   ChevronDown,
+  Crown,
+  Badge,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -503,14 +505,41 @@ export default function Profile() {
                   <CardTitle>Subscription plan</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-gray-600 mb-4">
-                    {userData?.subscription?.type === 'PREMIUM' ? '🏆 ADAPTIQ Premium' : '🆓 ADAPTIQ Free'}
-                    {userData?.subscription?.type === 'PREMIUM' && userData?.subscription?.endDate && (
-                      <span className="block text-sm mt-1 text-yellow-600">
-                        Your premium subscription will end on {new Date(userData.subscription.endDate).toLocaleDateString()}
-                      </span>
+                  <div className="flex items-center gap-2 mb-4">
+                    <span className="text-lg font-medium">
+                      {userData?.subscription?.type === 'PREMIUM' ? (
+                        <div className="flex items-center gap-2">
+                          <Crown className="w-5 h-5 text-yellow-500" />
+                          <span>ADAPTIQ Premium</span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <Badge className="w-5 h-5 text-purple-600" />
+                          <span>ADAPTIQ Free</span>
+                        </div>
+                      )}
+                    </span>
+                    {userData?.subscription?.type === 'PREMIUM' && (
+                      userData?.subscription?.endDate ? (
+                        <div className="flex items-center gap-2">
+                          <span className="bg-yellow-100 text-yellow-700 text-xs px-2 py-0.5 rounded-full whitespace-nowrap">
+                            Ends {new Date(userData.subscription.endDate).toLocaleDateString()}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full">
+                          Active
+                        </span>
+                      )
                     )}
-                  </p>
+                  </div>
+
+                  {userData?.subscription?.type === 'PREMIUM' && userData?.subscription?.endDate && (
+                    <p className="text-sm text-gray-500 mb-4">
+                      You'll retain Premium access until the end of your billing period.
+                    </p>
+                  )}
+
                   <Button 
                     variant={userData?.subscription?.type === 'PREMIUM' ? 'outline' : 'default'}
                     className="w-full"
