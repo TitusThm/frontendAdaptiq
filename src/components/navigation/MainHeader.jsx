@@ -12,12 +12,16 @@ export default function MainHeader() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const navItems = [
+  const baseNavItems = [
     { name: "Dashboard", path: "/dashboard" },
     { name: "Progress", path: "/progress" },
     { name: "Calendar", path: "/calender" },
-    { name: "Go Premium", path: "/premium" },
   ];
+
+  // Only show "Go Premium" for non-premium users
+  const navItems = userData?.subscription?.type !== 'PREMIUM' 
+    ? [...baseNavItems, { name: "Go Premium", path: "/premium" }]
+    : baseNavItems;
 
   useEffect(() => {
     const fetchUserData = async () => {
