@@ -79,6 +79,16 @@ function App() {
               </PrivateRoute>
             }
           />
+          <Route
+            path="/dashboard"
+            element={
+              <PrivateRoute>
+                <MainLayout>
+                  <Dashboard />
+                </MainLayout>
+              </PrivateRoute>
+            }
+          />
           {/* Redirect from Stripe success URL to our premium success page */}
           <Route
             path="/success"
