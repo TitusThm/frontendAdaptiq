@@ -11,7 +11,7 @@ export default function MainHeader() {
   const [activeTab, setActiveTab] = useState("Dashboard");
   const navigate = useNavigate();
 
-  const navItems = ["Dashboard", "Progress", "analytics", "Calendar", "Go Premium"];  
+  const navItems = ["Dashboard", "Progress", "Analytics", "Calendar", "Go Premium"];  
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -33,7 +33,7 @@ export default function MainHeader() {
     if (item === "analytics") {
       navigate("/analytics");
     } else {
-      navigate(item.toLowerCase());
+      navigate("/" + item.toLowerCase());
     }
   };
 
