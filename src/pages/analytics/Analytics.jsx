@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "../../contexts/AuthContext";
 import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
 
 export default function Analytics() {
+  const { user } = useAuth();
   const [trainingPlans, setTrainingPlans] = useState([]);
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -12,7 +14,6 @@ export default function Analytics() {
       try {
         setLoading(true);
         
-        // Fetch both training plans and activities
         const [plans, acts] = await Promise.all([
           getTrainingPlans(),
           getActivities()
@@ -31,6 +32,34 @@ export default function Analytics() {
 
     fetchData();
   }, []);
+
+  // Calculate planned distance for this week
+  const getTotalPlannedDistance = () => {
+
+    let totalPlannedDistance = 0;
+    let weeklySessions = [];
+
+    trainingPlans.forEach(plan => {
+      const planDate = new Date(plan.scheduledDate);
+      
+      // Check if this plan is for this week
+        plan.trainingSessions.forEach(session => {
+          const sessionDate = new Date(session.scheduledDate);
+
+            totalPlannedDistance += session.distance || 0;
+            weeklySessions.push({
+              ...session,
+              planDate: plan.scheduledDate,
+              planDescription: plan.description
+            });
+          
+        });
+    });
+
+    return { totalPlannedDistance, weeklySessions };
+  };
+
+  const { totalPlannedDistance, weeklySessions } = getTotalPlannedDistance();
 
   if (loading) {
     return (
@@ -54,9 +83,14 @@ export default function Analytics() {
     <div className="container mx-auto p-6 max-w-4xl">
       <h1 className="text-3xl font-bold mb-6 text-purple-600">Training Analytics</h1>
       
+      {/* User Info */}
+      <div className="mb-6 p-4 bg-gray-100 rounded-lg">
+        <p className="text-sm text-gray-600">User ID: <span className="font-mono font-bold">{user?.id || user?.sub || 'Not available'}</span></p>
+      </div>
+      
       <div className="space-y-8">
-        {/* Overview Section */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Overview Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="bg-white p-6 rounded-lg shadow">
             <h2 className="text-xl font-semibold mb-4 text-purple-600">Training Plans</h2>
             <p className="text-3xl font-bold">{trainingPlans.length}</p>
@@ -68,9 +102,57 @@ export default function Analytics() {
             <p className="text-3xl font-bold">{activities.length}</p>
             <p className="text-gray-600">Total activities</p>
           </div>
+
+          <div className="bg-white p-6 rounded-lg shadow">
+            <h2 className="text-xl font-semibold mb-4 text-purple-600">Total Planned Distance</h2>
+            <p className="text-3xl font-bold">{totalPlannedDistance} km</p>
+            <p className="text-gray-600">Planned distance</p>
+          </div>
         </div>
 
-        {/* Training Plans Data */}
+        {/* This Week's Planned Distance Visualization */}
+        <div className="bg-white p-6 rounded-lg shadow">
+          <h2 className="text-xl font-semibold mb-4 text-purple-600">This Week's Training Plan</h2>
+          
+          {weeklySessions.length > 0 ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-4 bg-purple-50 rounded-lg">
+                <div>
+                  <p className="text-lg font-semibold">Total Planned Distance</p>
+                  <p className="text-2xl font-bold text-purple-600">{totalPlannedDistance} km</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm text-gray-600">Sessions</p>
+                  <p className="text-lg font-semibold">{weeklySessions.length}</p>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-medium mb-3">Training Sessions This Week</h3>
+                <div className="space-y-3">
+                  {weeklySessions.map((session, index) => (
+                    <div key={session._id || index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                      <div>
+                        <p className="font-medium">{session.description}</p>
+                        <p className="text-sm text-gray-600">
+                          {new Date(session.scheduledDate).toLocaleDateString()} • {session.type} • {session.intensity}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold">{session.distance} km</p>
+                        <p className="text-sm text-gray-600">{session.duration} min</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="text-gray-500">No training sessions planned for this week.</p>
+          )}
+        </div>
+
+        {/* Raw Data (for debugging) */}
         <div>
           <h3 className="text-lg font-medium mb-2">Training Plans Data</h3>
           <pre className="bg-gray-100 p-4 rounded text-sm overflow-auto max-h-96">
@@ -78,7 +160,6 @@ export default function Analytics() {
           </pre>
         </div>
 
-        {/* Activities Data */}
         <div>
           <h3 className="text-lg font-medium mb-2">Activities Data</h3>
           <pre className="bg-gray-100 p-4 rounded text-sm overflow-auto max-h-96">
