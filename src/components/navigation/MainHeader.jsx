@@ -1,4 +1,8 @@
 import { useState, useEffect } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
+import { getUser } from "@/api/user/user";
+import { useNavigate } from "react-router-dom";
 import User from "./User";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,19 +13,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function MainHeader() {
   const { user: authUser } = useAuth();
   const [userData, setUserData] = useState(null);
+  const [activeTab, setActiveTab] = useState("Dashboard");
   const navigate = useNavigate();
-  const location = useLocation();
 
-  const baseNavItems = [
-    { name: "Dashboard", path: "/dashboard" },
-    { name: "Progress", path: "/progress" },
-    { name: "Calendar", path: "/calender" },
-  ];
-
-  // Only show "Go Premium" for non-premium users
-  const navItems = userData?.subscription?.type !== 'PREMIUM' 
-    ? [...baseNavItems, { name: "Go Premium", path: "/premium" }]
-    : baseNavItems;
+  const navItems = ["Dashboard", "Progress", "Analytics", "Calendar", "Go Premium"];  
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -53,8 +48,13 @@ export default function MainHeader() {
     }
   }, [authUser]);
 
-  const handleNavigation = (path) => {
-    navigate(path);
+  const handleNavItemClick = (item) => {
+    setActiveTab(item);
+    if (item === "analytics") {
+      navigate("/analytics");
+    } else {
+      navigate("/" + item.toLowerCase());
+    }
   };
 
   return (
@@ -70,8 +70,8 @@ export default function MainHeader() {
         <nav className="flex space-x-8 text-base">
           {navItems.map((item) => (
             <button
-              key={item.name}
-              onClick={() => handleNavigation(item.path)}
+              key={item}
+              onClick={() => handleNavItemClick(item)}
               className={`${
                 location.pathname === item.path
                   ? "text-purple-600 underline"

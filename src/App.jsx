@@ -5,6 +5,7 @@ import Registration from "./pages/authentication/Registration";
 import Questionnaire from "./pages/questionnaire/Questionnaire";
 import Dashboard from "./pages/dashboard/Dashboard";
 import HomeLayout from "./components/layouts/HomeLayout";
+import Analytics from "./pages/analytics/Analytics";
 import { AuthProvider } from "./contexts/AuthContext";
 import PrivateRoute from "./routes/PrivateRoute";
 import RegistrationDetails from "./pages/authentication/RegistrationDetails";
@@ -70,32 +71,11 @@ function App() {
           }
         />
         <Route
-          path="/premium"
-          element={
-            <MainLayout>
-              <Premium />
-            </MainLayout>
-          }
-        />
-        <Route
-          path="/premium/success"
-          element={
-            <PrivateRoute>
-              <PremiumSuccess />
-            </PrivateRoute>
-          }
-        />
-        {/* Redirect from Stripe success URL to our premium success page */}
-        <Route
-          path="/success"
-          element={<Navigate to="/premium/success" replace />}
-        />
-        <Route
-          path="/calender"
+          path="/analytics"
           element={
             <PrivateRoute>
               <MainLayout>
-                <Calender />
+                <Analytics />
               </MainLayout>
             </PrivateRoute>
           }
