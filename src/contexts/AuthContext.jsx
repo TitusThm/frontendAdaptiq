@@ -20,39 +20,32 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true); // Track initial load
   const navigate = useNavigate();
 
-  // Check for existing authentication on component mount
-  useEffect(() => {
-    const storedToken = localStorage.getItem("authToken");
-    if (storedToken) {
-      setToken(storedToken);
-      const decodedToken = jwtDecode(storedToken);
-      const isExpired = decodedToken.exp < Date.now() / 1000;
-
-      if (isExpired) {
-        // If token is expired, logout the user
-        logout();
-      } else {
-        setUser(decodedToken);
-      }
-    }
-    setLoading(false);
-  }, []);
-
   /**
-   * Login function
-   * Stores the JWT token, decodes it, and updates user state
-   * Redirects to questionnaire page after successful login
-   *
-   * @param {string} token - JWT token received from authentication
-   * @param {string} redirect - PATH to redirect to
+   * Check if user has completed questionnaire by checking for answers in database
+   * @returns {Promise<boolean>}
    */
-  const login = (token, redirect) => {
-    localStorage.setItem("authToken", token);
-    setToken(token);
-    const decodedToken = jwtDecode(token);
-    setUser(decodedToken);
-    console.log("REDIRECT", redirect);
-    navigate(redirect); // Redirect to page
+  const checkQuestionnaireCompletion = async (currentToken) => {
+    try {
+      const response = await fetch('http://localhost:3000/api/answers/check-completion', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${currentToken}`,
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        mode: 'cors'
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to check questionnaire completion');
+      }
+
+      const data = await response.json();
+      return data.hasAnswers;
+    } catch (error) {
+      console.error('Error checking questionnaire completion:', error);
+      return false;
+    }
   };
 
   /**
@@ -64,6 +57,57 @@ export const AuthProvider = ({ children }) => {
     setToken(null);
     setUser(null);
     navigate("/"); // Redirect to home page
+  };
+
+  // Check for existing authentication on component mount
+  useEffect(() => {
+    const init = async () => {
+      const storedToken = localStorage.getItem("authToken");
+      if (storedToken) {
+        setToken(storedToken);
+        const decodedToken = jwtDecode(storedToken);
+        const isExpired = decodedToken.exp < Date.now() / 1000;
+
+        if (isExpired) {
+          // If token is expired, logout the user
+          logout();
+        } else {
+          setUser(decodedToken);
+          // Check actual questionnaire completion in database
+          const hasAnswers = await checkQuestionnaireCompletion(storedToken);
+          if (!hasAnswers && window.location.pathname !== '/questionnaire') {
+            navigate("/questionnaire");
+          } else if (hasAnswers && window.location.pathname === '/questionnaire') {
+            navigate("/dashboard");
+          }
+        }
+      }
+      setLoading(false);
+    };
+
+    init();
+  }, []);
+
+  /**
+   * Login function
+   * Stores the JWT token, decodes it, and updates user state
+   * Redirects to questionnaire for new users, dashboard for returning users
+   *
+   * @param {string} token - JWT token received from authentication
+   */
+  const login = async (token) => {
+    localStorage.setItem("authToken", token);
+    setToken(token);
+    const decodedToken = jwtDecode(token);
+    setUser(decodedToken);
+    
+    // Check actual questionnaire completion in database
+    const hasAnswers = await checkQuestionnaireCompletion(token);
+    if (!hasAnswers) {
+      navigate("/questionnaire");
+    } else {
+      navigate("/dashboard");
+    }
   };
 
   // Provide authentication context to children components

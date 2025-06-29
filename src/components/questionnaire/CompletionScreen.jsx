@@ -38,8 +38,11 @@ export default function CompletionScreen({ onBack }) {
       <CardContent className="space-y-8 text-center">
         <div className="space-y-4">
           <h2 className="text-2xl font-semibold">
-            Thank you for your time. You've completed now the personal fit.
+            Thank you for your time. You've completed the personal fit.
           </h2>
+          <p className="text-gray-600">
+            You can now proceed to your personalized dashboard.
+          </p>
         </div>
 
         <Button
@@ -47,7 +50,7 @@ export default function CompletionScreen({ onBack }) {
           variant="default"
           className="w-full"
         >
-          Click here for your personal dashboard!
+          Proceed to Dashboard
         </Button>
 
         <div className="flex justify-start">
