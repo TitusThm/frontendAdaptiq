@@ -1,8 +1,4 @@
 import { useState, useEffect } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { getUser } from "@/api/user/user";
-import { useNavigate } from "react-router-dom";
 import User from "./User";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,10 +9,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function MainHeader() {
   const { user: authUser } = useAuth();
   const [userData, setUserData] = useState(null);
-  const [activeTab, setActiveTab] = useState("Dashboard");
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const navItems = ["Dashboard", "Progress", "Analytics", "Calendar", "Go Premium"];  
+  const navItems = [
+    { name: "Dashboard", path: "/dashboard" },
+    { name: "Progress", path: "/progress" },
+    { name: "Analytics", path: "/analytics" },
+    { name: "Calendar", path: "/calendar" },
+    { name: "Go Premium", path: "/go-premium" },
+  ];
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -48,13 +50,8 @@ export default function MainHeader() {
     }
   }, [authUser]);
 
-  const handleNavItemClick = (item) => {
-    setActiveTab(item);
-    if (item === "analytics") {
-      navigate("/analytics");
-    } else {
-      navigate("/" + item.toLowerCase());
-    }
+  const handleNavItemClick = (path) => {
+    navigate(path);
   };
 
   return (
@@ -63,15 +60,15 @@ export default function MainHeader() {
       <div className="flex items-center space-x-10">
         <div
           className="text-3xl font-bold cursor-pointer"
-          onClick={() => handleNavigation("/dashboard")}
+          onClick={() => navigate("/dashboard")}
         >
           ADAPTI<span className="text-purple-600">Q</span>
         </div>
         <nav className="flex space-x-8 text-base">
           {navItems.map((item) => (
             <button
-              key={item}
-              onClick={() => handleNavItemClick(item)}
+              key={item.name}
+              onClick={() => handleNavItemClick(item.path)}
               className={`${
                 location.pathname === item.path
                   ? "text-purple-600 underline"
