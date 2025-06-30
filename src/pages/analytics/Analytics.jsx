@@ -1,6 +1,83 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
+import { AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
+
+// Helper function
+const filterSessionsByDateRange = (sessions, daysBack) => {
+  const now = new Date(sessions[sessions.length - 1].scheduledDate);
+  const startDate = new Date(now); // clone the date
+  startDate.setDate(now.getDate() - daysBack);
+  return sessions.filter(session => {
+    const sessionDate = new Date(session.scheduledDate);
+
+    return sessionDate >= startDate && sessionDate <= now;
+  });
+};
+
+// Chart component
+const PlannedDistanceChart = ({ sessions }) => {
+  const [range, setRange] = useState("week");
+
+  const getFilteredSessions = () => {
+    switch (range) {
+      case "week":
+        return filterSessionsByDateRange(sessions, 7);
+      case "month":
+        return filterSessionsByDateRange(sessions, 30);
+      case "threeMonths":
+        return filterSessionsByDateRange(sessions, 90);
+      default:
+        return sessions;
+    }
+  };
+  const filteredSessions = getFilteredSessions();
+
+  
+  const chartData = filteredSessions.map(session => ({
+    date: new Date(session.scheduledDate).toLocaleDateString(),
+    distance: session.distance || 0
+  }));
+
+  return (
+    <div className="mb-8">
+      <div className="flex justify-between items-center mb-3">
+        <h3 className="text-lg font-medium">Planned Distance per Day</h3>
+        <select
+          className="border border-gray-300 rounded px-2 py-1 text-sm"
+          value={range}
+          onChange={e => setRange(e.target.value)}
+        >
+          <option value="week">This Week</option>
+          <option value="month">Last Month</option>
+          <option value="threeMonths">Last 3 Months</option>
+        </select>
+      </div>
+
+      <ResponsiveContainer width="100%" height={250}>
+        <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="colorDistance" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#a78bfa" stopOpacity={0.8} />
+              <stop offset="95%" stopColor="#a78bfa" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <XAxis dataKey="date" />
+          <YAxis />
+          <CartesianGrid strokeDasharray="3 3" />
+          <Tooltip />
+          <Area
+            type="monotone"
+            dataKey="distance"
+            stroke="#7c3aed"
+            fillOpacity={1}
+            fill="url(#colorDistance)"
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
 
 export default function Analytics() {
   const { user } = useAuth();
@@ -125,6 +202,13 @@ export default function Analytics() {
                   <p className="text-sm text-gray-600">Sessions</p>
                   <p className="text-lg font-semibold">{weeklySessions.length}</p>
                 </div>
+              </div>
+
+              <div className="mb-8">
+                <h3 className="text-lg font-medium mb-3">Planned Distance per Day (This Week)</h3>
+                <ResponsiveContainer width="100%" height={250}>
+                  <PlannedDistanceChart sessions={weeklySessions} />
+                </ResponsiveContainer>
               </div>
 
               <div>
