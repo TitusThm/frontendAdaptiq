@@ -71,6 +71,37 @@ function App() {
           }
         />
         <Route
+          path="/premium"
+          element={
+            <MainLayout>
+              <Premium />
+            </MainLayout>
+          }
+        />
+        <Route
+          path="/premium/success"
+          element={
+            <PrivateRoute>
+              <PremiumSuccess />
+            </PrivateRoute>
+          }
+        />
+        {/* Redirect from Stripe success URL to our premium success page */}
+        <Route
+          path="/success"
+          element={<Navigate to="/premium/success" replace />}
+        />
+        <Route
+          path="/calender"
+          element={
+            <PrivateRoute>
+              <MainLayout>
+                <Calender />
+              </MainLayout>
+            </PrivateRoute>
+          }
+        />
+        <Route
           path="/analytics"
           element={
             <PrivateRoute>

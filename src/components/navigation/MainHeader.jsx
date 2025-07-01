@@ -12,13 +12,17 @@ export default function MainHeader() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const navItems = [
+  const baseNavItems = [
     { name: "Dashboard", path: "/dashboard" },
     { name: "Progress", path: "/progress" },
-    { name: "Analytics", path: "/analytics" },
-    { name: "Calendar", path: "/calendar" },
-    { name: "Go Premium", path: "/go-premium" },
+    { name: "Calendar", path: "/calender" },
+    { name: "Analytics", path: "/analytics" }
   ];
+
+  // Only show "Go Premium" for non-premium users
+  const navItems = userData?.subscription?.type !== 'PREMIUM' 
+    ? [...baseNavItems, { name: "Go Premium", path: "/premium" }]
+    : baseNavItems;
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -50,7 +54,7 @@ export default function MainHeader() {
     }
   }, [authUser]);
 
-  const handleNavItemClick = (path) => {
+  const handleNavigation = (path) => {
     navigate(path);
   };
 
@@ -60,7 +64,7 @@ export default function MainHeader() {
       <div className="flex items-center space-x-10">
         <div
           className="text-3xl font-bold cursor-pointer"
-          onClick={() => navigate("/dashboard")}
+          onClick={() => handleNavigation("/dashboard")}
         >
           ADAPTI<span className="text-purple-600">Q</span>
         </div>
@@ -68,7 +72,7 @@ export default function MainHeader() {
           {navItems.map((item) => (
             <button
               key={item.name}
-              onClick={() => handleNavItemClick(item.path)}
+              onClick={() => handleNavigation(item.path)}
               className={`${
                 location.pathname === item.path
                   ? "text-purple-600 underline"
