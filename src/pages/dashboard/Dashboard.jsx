@@ -1,16 +1,27 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
-import { Info, Plus } from "lucide-react";
+import { Info, Plus, Bike, Waves, Footprints } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ActivityForm } from "../../components/ActivityForm";
 import { getUserActivities } from "../../services/activityService";
 import { format } from "date-fns";
+import { useAuth } from "../../contexts/AuthContext";
+import { getNextTrainingSession, getTrainingPlans } from "../../services/trainingPlanService";
 
 export default function Dashboard() {
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
   const [activities, setActivities] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { token } = useAuth();
+  const [nextSession, setNextSession] = useState(null);
+  const [isNextSessionLoading, setIsNextSessionLoading] = useState(true);
+  const [nextSessionError, setNextSessionError] = useState(null);
+  const [trainingPlan, setTrainingPlan] = useState(null);
+  const [goal, setGoal] = useState(null);
+  const [goalProgress, setGoalProgress] = useState(0);
+  const [daysLeft, setDaysLeft] = useState(null);
+  const [weekDistance, setWeekDistance] = useState(0);
 
   const fetchActivities = async () => {
     try {
@@ -23,23 +34,164 @@ export default function Dashboard() {
     }
   };
 
+  const fetchNextSession = async () => {
+    if (!token) return;
+    setIsNextSessionLoading(true);
+    setNextSessionError(null);
+    try {
+      const session = await getNextTrainingSession(token);
+      setNextSession(session);
+    } catch (error) {
+      setNextSessionError(error.response?.data?.error || 'Failed to fetch next session');
+      setNextSession(null);
+    } finally {
+      setIsNextSessionLoading(false);
+    }
+  };
+
+  const fetchTrainingPlan = async () => {
+    if (!token) return;
+    try {
+      const plans = await getTrainingPlans(token);
+      if (plans && plans.length > 0) {
+        setTrainingPlan(plans[0]);
+        setGoal(plans[0].goal);
+        // Calculate progress
+        if (plans[0].goal && plans[0].trainingSessions) {
+          let progress = 0;
+          if (plans[0].goal.type === 'DISTANCE') {
+            // Sum completed session distances
+            const completedDistance = plans[0].trainingSessions.filter(s => s.completed).reduce((sum, s) => sum + (s.distance || 0), 0);
+            progress = (completedDistance / plans[0].goal.targetValue) * 100;
+          } else if (plans[0].goal.type === 'SESSION') {
+            // Count completed sessions
+            const completedSessions = plans[0].trainingSessions.filter(s => s.completed).length;
+            progress = (completedSessions / plans[0].goal.targetValue) * 100;
+          } else if (plans[0].goal.type === 'DURATION') {
+            // Sum completed session durations
+            const completedDuration = plans[0].trainingSessions.filter(s => s.completed).reduce((sum, s) => sum + (s.duration || 0), 0);
+            progress = (completedDuration / plans[0].goal.targetValue) * 100;
+          }
+          setGoalProgress(Math.min(progress, 100));
+        }
+        // Calculate days left
+        if (plans[0].goal && plans[0].goal.endDate) {
+          const today = new Date();
+          const end = new Date(plans[0].goal.endDate);
+          const diff = Math.ceil((end - today) / (1000 * 60 * 60 * 24));
+          setDaysLeft(diff > 0 ? diff : 0);
+        }
+      }
+    } catch (error) {
+      setTrainingPlan(null);
+      setGoal(null);
+      setGoalProgress(0);
+      setDaysLeft(null);
+    }
+  };
+
+  // Helper to get start and end of current week (Monday to Sunday)
+  const getWeekRange = () => {
+    const now = new Date();
+    const day = now.getDay();
+    const diffToMonday = (day === 0 ? -6 : 1) - day; // Sunday is 0
+    const monday = new Date(now);
+    monday.setHours(0, 0, 0, 0);
+    monday.setDate(now.getDate() + diffToMonday);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    sunday.setHours(23, 59, 59, 999);
+    return { start: monday, end: sunday };
+  };
+
+  // Calculate total distance for this week from activities
+  useEffect(() => {
+    if (!activities || activities.length === 0) {
+      setWeekDistance(0);
+      return;
+    }
+    const { start, end } = getWeekRange();
+    const total = activities
+      .filter(a => {
+        const d = new Date(a.startTime);
+        return d >= start && d <= end;
+      })
+      .reduce((sum, a) => sum + (a.distance || 0), 0);
+    setWeekDistance((total / 1000).toFixed(2).replace('.', ',')); // One decimal, comma as separator
+  }, [activities]);
+
   useEffect(() => {
     fetchActivities();
-  }, []);
+    fetchNextSession();
+    fetchTrainingPlan();
+    // eslint-disable-next-line
+  }, [token]);
 
   // Format pace from m/s to min/km
   const formatPace = (speedMps) => {
-    const pacePerKm = (1000 / speedMps) / 60; // Convert to minutes per km
+    if (!speedMps) return '—';
+    const pacePerKm = (1000 / speedMps) / 60;
     const minutes = Math.floor(pacePerKm);
     const seconds = Math.round((pacePerKm - minutes) * 60);
     return `${minutes}:${seconds.toString().padStart(2, '0')}/km`;
   };
 
-  // Format duration from seconds to MM:SS
-  const formatDuration = (seconds) => {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${minutes}min ${remainingSeconds}s`;
+  // Format duration from seconds or minutes
+  const formatDuration = (secondsOrMinutes) => {
+    if (secondsOrMinutes == null) return '—';
+    // If less than 1000, assume minutes; if more, assume seconds
+    if (secondsOrMinutes > 1000) {
+      const minutes = Math.floor(secondsOrMinutes / 60);
+      const remainingSeconds = secondsOrMinutes % 60;
+      return `${minutes}min ${remainingSeconds}s`;
+    }
+    return `${secondsOrMinutes} min`;
+  };
+
+  // Helper to format pace based on activity type
+  const formatPlannedPace = (type, duration, distance) => {
+    if (!duration || !distance) return '—';
+    if (type === 'RUNNING') {
+      // min/km as M:SS
+      const total = duration / distance;
+      const min = Math.floor(total);
+      const sec = Math.round((total - min) * 60);
+      return `${min}:${sec.toString().padStart(2, '0')} min/km`;
+    } else if (type === 'CYCLING') {
+      // km/h
+      return `${((distance / duration) * 60).toFixed(2)} km/h`;
+    } else if (type === 'SWIMMING') {
+      // min/100m as M:SS
+      const total = duration / (distance * 10);
+      const min = Math.floor(total);
+      const sec = Math.round((total - min) * 60);
+      return `${min}:${sec.toString().padStart(2, '0')} min/100m`;
+    } else {
+      return '—';
+    }
+  };
+
+  // Helper to format activity pace by type
+  const formatActivityPace = (activity) => {
+    if (activity.type === 'RUNNING') {
+      // min/km
+      if (!activity.averageSpeed) return '—';
+      const pace = 1000 / activity.averageSpeed / 60;
+      const min = Math.floor(pace);
+      const sec = Math.round((pace - min) * 60);
+      return `${min}:${sec.toString().padStart(2, '0')} min/km`;
+    } else if (activity.type === 'CYCLING') {
+      // km/h
+      return activity.averageSpeed ? (activity.averageSpeed * 3.6).toFixed(1) + ' km/h' : '—';
+    } else if (activity.type === 'SWIMMING') {
+      // min/100m
+      if (!activity.distance || !activity.duration) return '—';
+      const minPer100m = (activity.duration / 60) / (activity.distance / 100);
+      const min = Math.floor(minPer100m);
+      const sec = Math.round((minPer100m - min) * 60);
+      return `${min}:${sec.toString().padStart(2, '0')} /100m`;
+    }
+    return '—';
   };
 
   return (
@@ -60,13 +212,13 @@ export default function Dashboard() {
         <div className="space-y-6">
           {/* Training Overview Section */}
           <div className="grid md:[grid-template-columns:1fr_2fr] gap-6">
-            {/* Week Progress */}
+            {/* This Week */}
             <Card>
               <CardHeader>
-                <CardTitle>Week Progress</CardTitle>
+                <CardTitle>This Week</CardTitle>
               </CardHeader>
               <CardContent className="text-center">
-                <div className="text-4xl font-bold">50 km</div>
+                <div className="text-4xl font-bold">{weekDistance} km</div>
                 <CardDescription>Total Distance</CardDescription>
               </CardContent>
             </Card>
@@ -106,8 +258,11 @@ export default function Dashboard() {
                       <div className="flex justify-between items-center">
                         <div>
                           <h3 className="font-semibold">{activity.name}</h3>
-                          <p className="text-sm text-muted-foreground">
-                            {format(new Date(activity.startTime), "MMM d, yyyy 'at' h:mm a")}
+                          <p className="text-sm text-muted-foreground flex items-center">
+                            {activity.type === 'RUNNING' && <Footprints className="inline mr-2 text-purple-600 w-4 h-4" />}
+                            {activity.type === 'CYCLING' && <Bike className="inline mr-2 text-blue-600 w-4 h-4" />}
+                            {activity.type === 'SWIMMING' && <Waves className="inline mr-2 text-cyan-600 w-4 h-4" />}
+                            {format(new Date(activity.startTime), "MMM d, yyyy 'at' HH:mm")}
                           </p>
                           <div className="grid grid-cols-3 gap-4 mt-2">
                             <div>
@@ -116,7 +271,7 @@ export default function Dashboard() {
                             </div>
                             <div>
                               <p className="text-sm text-muted-foreground">PACE</p>
-                              <p className="font-semibold">{formatPace(activity.averageSpeed)}</p>
+                              <p className="font-semibold">{formatActivityPace(activity)}</p>
                             </div>
                             <div>
                               <p className="text-sm text-muted-foreground">TIME</p>
@@ -150,12 +305,62 @@ export default function Dashboard() {
               <CardTitle>Current Goal</CardTitle>
             </CardHeader>
             <CardContent>
-              <h3 className="text-2xl font-bold text-purple-600 mb-2">Marathon</h3>
-              <Progress value={74} className="mb-4" />
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-2xl font-bold text-purple-600">
+                  {goal ? (goal.description || goal.type) : '—'}
+                </span>
+                {goal && goal.endDate && (
+                  <span className="text-base font-normal text-gray-500 text-right">{new Date(goal.endDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                )}
+              </div>
+              {/* Timeline Progress Bar */}
+              {goal && trainingPlan && trainingPlan.trainingSessions && goal.startDate && goal.endDate ? (
+                <div className="relative w-full h-6 mb-4 flex items-center">
+                  {/* Bar background */}
+                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-2 bg-gray-200 rounded-full" />
+                  {/* Bar fill up to today */}
+                  {(() => {
+                    const start = new Date(goal.startDate);
+                    const end = new Date(goal.endDate);
+                    const today = new Date();
+                    const total = end - start;
+                    const elapsed = Math.min(today - start, total);
+                    const percent = total > 0 ? Math.max(0, Math.min(100, (elapsed / total) * 100)) : 0;
+                    return (
+                      <div
+                        className="absolute left-0 top-1/2 -translate-y-1/2 h-2 bg-purple-500 rounded-full"
+                        style={{ width: `${percent}%` }}
+                      />
+                    );
+                  })()}
+                  {/* Dots for sessions */}
+                  {trainingPlan.trainingSessions.map((session) => {
+                    const start = new Date(goal.startDate);
+                    const end = new Date(goal.endDate);
+                    const sessionDate = new Date(session.scheduledDate);
+                    const total = end - start;
+                    const offset = sessionDate - start;
+                    const left = total > 0 ? Math.max(0, Math.min(100, (offset / total) * 100)) : 0;
+                    const isCompleted = session.completed;
+                    return (
+                      <div
+                        key={session._id}
+                        className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center ${isCompleted ? 'z-20' : 'z-10'}`}
+                        style={{ left: `calc(${left}% - 8px)` }}
+                        title={`${session.type} on ${sessionDate.toLocaleDateString()}${isCompleted ? ' (completed)' : ''}`}
+                      >
+                        <div className={`w-3 h-3 rounded-full border-2 ${isCompleted ? 'bg-purple-500 border-purple-700' : 'bg-white border-purple-400'}`} />
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <Progress value={goalProgress} className="mb-4" />
+              )}
               <div className="flex justify-between items-center">
                 <div>
                   <p className="text-sm text-muted-foreground">Days Left</p>
-                  <p className="text-2xl font-bold">23</p>
+                  <p className="text-2xl font-bold">{daysLeft !== null ? daysLeft : '—'}</p>
                 </div>
                 <div className="bg-purple-100 p-4 rounded-lg">
                   <p className="text-sm text-purple-600">Streak</p>
@@ -172,32 +377,48 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                <div>
-                  <h3 className="text-xl font-semibold text-purple-600">Recovery Run</h3>
-                  <p className="text-muted-foreground">01.06.2025</p>
-                </div>
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground">DISTANCE</p>
-                    <p className="font-semibold">6 km</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">PACE</p>
-                    <p className="font-semibold">6:40 min/km</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">INTENSITY</p>
-                    <p className="font-semibold">Zone 2</p>
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  This easy-paced run helps your body recover while maintaining cardiovascular fitness. Keep a comfortable pace where conversation is possible.
-                </p>
-                <div className="flex gap-4 mt-4">
-                  <Button variant="outline" className="flex-1">Skip</Button>
-                  <Button variant="outline" className="flex-1">Reschedule</Button>
-                  <Button className="flex-1">Open</Button>
-                </div>
+                {isNextSessionLoading ? (
+                  <p>Loading next session...</p>
+                ) : nextSessionError ? (
+                  <p className="text-red-500">{nextSessionError}</p>
+                ) : nextSession ? (
+                  <>
+                    <div>
+                      <h3 className="text-xl font-semibold text-purple-600">{nextSession.type || '—'}</h3>
+                      <p className="text-muted-foreground">{nextSession.scheduledDate ? new Date(nextSession.scheduledDate).toLocaleDateString() : '—'}</p>
+                    </div>
+                    <div className="grid grid-cols-3 gap-4">
+                      <div>
+                        <p className="text-sm text-muted-foreground">DISTANCE</p>
+                        <p className="font-semibold">{nextSession.distance ? `${nextSession.distance} km` : '—'}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">DURATION</p>
+                        <p className="font-semibold">{nextSession.duration ? `${nextSession.duration} min` : '—'}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">PACE</p>
+                        <p className="font-semibold">{formatPlannedPace(nextSession.type, nextSession.duration, nextSession.distance)}</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4">
+                      <div>
+                        <p className="text-sm text-muted-foreground">INTENSITY</p>
+                        <p className="font-semibold">{nextSession.intensity ? nextSession.intensity.replace('ZONE', 'Zone ') : '—'}</p>
+                      </div>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {nextSession.description || 'No description provided.'}
+                    </p>
+                    <div className="flex gap-4 mt-4">
+                      <Button variant="outline" className="flex-1">Skip</Button>
+                      <Button variant="outline" className="flex-1">Reschedule</Button>
+                      <Button className="flex-1">Open</Button>
+                    </div>
+                  </>
+                ) : (
+                  <p>No upcoming training session found.</p>
+                )}
               </div>
             </CardContent>
           </Card>

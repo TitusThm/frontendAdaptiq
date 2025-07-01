@@ -138,4 +138,26 @@ Please generate the complete training plan from ${today} through the event date 
       withCredentials: true
     }
   );
+}
+
+export async function getNextTrainingSession(token) {
+  const response = await axios.get('http://localhost:3000/api/training-plans/next-session', {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    withCredentials: true
+  });
+  return response.data;
+}
+
+export async function getTrainingPlans(token) {
+  const response = await axios.get('http://localhost:3000/api/training-plans/', {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    withCredentials: true
+  });
+  return response.data;
 } 
