@@ -387,7 +387,7 @@ Heart Rate Zone Guidelines:
 - ZONE4: Hard intensity, 80-90% of max heart rate, for anaerobic threshold
 - ZONE5: Maximum intensity, 90-100% of max heart rate, for peak performance
 
-Please generate the complete training plan from ${today} through the event date as one valid JSON object, ready to be stored in a database. Output only the JSON — no extra explanation or markdown formatting.`;
+Please generate the complete training plan from ${today-3} through the event date as one valid JSON object, ready to be stored in a database. Output only the JSON — no extra explanation or markdown formatting.`;
 
             console.log('Prompt:', prompt);
 
@@ -486,6 +486,67 @@ Please generate the complete training plan from ${today} through the event date 
             ]);
         }
     };
+
+    // Remove a session from the training plan (skip)
+    const handleSkipSession = async (session) => {
+        const dateStr = new Date(session.scheduledDate).toLocaleDateString('en-CA');
+        try {
+            // Update backend
+            await axios.put(
+              `http://localhost:3000/api/training-sessions/${session._id}`,
+              { completed: false, skipped: true },
+              {
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                  'Content-Type': 'application/json'
+                },
+                withCredentials: true
+              }
+            );
+            setTrainingPlans(prev => {
+                const updated = { ...prev };
+                if (updated[dateStr]) {
+                  updated[dateStr] = { ...updated[dateStr], skipped: true, completed: false };
+                }
+                return updated;
+              });
+            } catch (error) {
+              alert("Failed to update session: " + (error.response?.data?.error || error.message));
+            }
+            setSelectedSession(null);
+            setIsModalOpen(false);
+    };
+
+    // Mark a session as completed
+    const handleCompleteSession = async (session) => {
+        const dateStr = new Date(session.scheduledDate).toLocaleDateString('en-CA');
+        try {
+          // Update backend
+          await axios.put(
+            `http://localhost:3000/api/training-sessions/${session._id}`,
+            { completed: true, skipped: false },
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json'
+              },
+              withCredentials: true
+            }
+          );
+          // Update frontend state
+          setTrainingPlans(prev => {
+            const updated = { ...prev };
+            if (updated[dateStr]) {
+              updated[dateStr] = { ...updated[dateStr], completed: true, skipped: false };
+            }
+            return updated;
+          });
+        } catch (error) {
+          alert("Failed to update session: " + (error.response?.data?.error || error.message));
+        }
+        setSelectedSession(null);
+        setIsModalOpen(false);
+      };
 
     return (
         <div className="flex h-[calc(100vh-4rem)] gap-6 p-6">
@@ -626,13 +687,15 @@ Please generate the complete training plan from ${today} through the event date 
                 session={selectedSession}
                 open={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
+                onSkip={handleSkipSession}
+                onComplete={handleCompleteSession}
             />
         </div>
     );
 }
 
 // Modal component
-function TrainingSessionModal({ session, open, onClose }) {
+function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
     if (!session) return null;
     return (
         <Dialog open={open} onOpenChange={onClose}>
@@ -654,9 +717,28 @@ function TrainingSessionModal({ session, open, onClose }) {
                     <div>
                         <b>Time:</b> {session.duration ? `${session.duration} min` : "—"}
                     </div>
+                    <div>
+                        <b>Status:</b> {session.skipped ? <span className="text-red-600 font-semibold">Skipped</span> : session.completed ? <span className="text-green-600 font-semibold">Completed</span> : <span className="text-yellow-600 font-semibold">Planned</span>}
+                    </div>
                 </div>
-                <div className="flex justify-center mt-6">
-                    <button className="px-4 py-2 bg-gray-100 rounded">Reschedule</button>
+                <div className="flex justify-center mt-6 gap-4">
+                    <Button
+                        variant="destructive"
+                        onClick={() => onSkip(session)}
+                        className="flex items-center gap-2 bg-red-100 text-red-700 hover:bg-red-200 border border-red-300"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                        Skip
+                    </Button>
+                    <Button
+                        variant="success"
+                        onClick={() => onComplete(session)}
+                        className="flex items-center gap-2 bg-green-100 text-green-700 hover:bg-green-200 border border-green-300"
+                        disabled={session.completed}
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                        {session.completed ? 'Completed' : 'Complete'}
+                    </Button>
                 </div>
             </DialogContent>
         </Dialog>
