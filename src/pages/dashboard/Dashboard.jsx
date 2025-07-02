@@ -1,14 +1,15 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
-import { Info, Plus, Bike, Waves, Footprints, CheckCircle } from "lucide-react";
+import { Info, Plus, Bike, Waves, Footprints, CheckCircle, Pencil, Trash2, MoreVertical } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ActivityForm } from "../../components/ActivityForm";
-import { getUserActivities } from "../../services/activityService";
+import { getUserActivities, deleteActivity } from "../../services/activityService";
 import { format } from "date-fns";
 import { useAuth } from "../../contexts/AuthContext";
 import { getNextTrainingSession, getTrainingPlans } from "../../services/trainingPlanService";
 import { useNavigate } from "react-router-dom";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "../../components/ui/dropdown-menu";
 
 export default function Dashboard() {
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
@@ -24,6 +25,7 @@ export default function Dashboard() {
   const [daysLeft, setDaysLeft] = useState(null);
   const [weekDistance, setWeekDistance] = useState(0);
   const navigate = useNavigate();
+  const [editActivity, setEditActivity] = useState(null);
 
   const fetchActivities = async () => {
     try {
@@ -256,6 +258,17 @@ export default function Dashboard() {
     }
   };
 
+  // Handler for deleting an activity
+  const handleDeleteActivity = async (activityId) => {
+    if (!window.confirm("Are you sure you want to delete this activity?")) return;
+    try {
+      await deleteActivity(activityId);
+      fetchActivities();
+    } catch (error) {
+      alert("Failed to delete activity: " + error.message);
+    }
+  };
+
   return (
     <div className="container mx-auto p-6 max-w-7xl">
     <div className="flex justify-between items-center mb-6">
@@ -340,18 +353,35 @@ export default function Dashboard() {
                     badge = 'bg-cyan-100 text-cyan-700';
                   }
                   return (
-                    <div key={activity._id} className="relative flex">
-                      {/* Vertical accent bar */}
-                      <div className={`w-1 rounded-l-lg ${accent} h-full absolute left-0 top-0 bottom-0`} />
-                      <Card className="flex-1 ml-1 shadow-md rounded-lg bg-white">
-                        <CardContent className="pt-3 pb-3 px-3">
-                          <div className="flex justify-between items-center mb-1">
-                            {/* Activity type badge */}
+                    <div key={activity._id} className="flex">
+                      <Card className="flex-1 shadow-md rounded-lg bg-white">
+                        <CardContent className="pt-0 pb-3 px-3">
+                          <div className="flex items-center justify-between mb-1 w-full">
+                            {/* Sports badge on the left */}
                             <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase ${badge}`}>{icon}{activity.type}</span>
-                            {/* Date badge */}
-                            <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full text-[10px] font-medium">
-                              {format(new Date(activity.startTime), "MMM d, yyyy")}
-                            </span>
+                            {/* Date badge and three-dot menu on the right */}
+                            <div className="flex items-center gap-1">
+                              <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full text-[10px] font-medium">
+                                {format(new Date(activity.startTime), "MMM d, yyyy")}
+                              </span>
+                              {activity.dataSource === 'MANUALLY' && (
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <button className="p-1 rounded hover:bg-gray-100 focus:outline-none">
+                                      <MoreVertical className="w-4 h-4 text-gray-500" />
+                                    </button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end" className="w-32">
+                                    <DropdownMenuItem onClick={() => setEditActivity(activity)} className="text-purple-700">
+                                      <Pencil className="w-4 h-4 mr-2" /> Edit
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleDeleteActivity(activity._id)} className="text-red-600">
+                                      <Trash2 className="w-4 h-4 mr-2" /> Delete
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              )}
+                            </div>
                           </div>
                           <h3 className="font-semibold text-base mb-0.5 truncate">{activity.name}</h3>
                           <div className="grid grid-cols-3 gap-2 mt-1">
@@ -586,9 +616,16 @@ export default function Dashboard() {
       </div>
 
       <ActivityForm
-        open={isAddActivityOpen}
-        onOpenChange={setIsAddActivityOpen}
-        onSuccess={fetchActivities}
+        open={isAddActivityOpen || !!editActivity}
+        onOpenChange={val => {
+          setIsAddActivityOpen(val);
+          if (!val) setEditActivity(null);
+        }}
+        onSuccess={() => {
+          fetchActivities();
+          setEditActivity(null);
+        }}
+        activity={editActivity}
       />
     </div>
   );

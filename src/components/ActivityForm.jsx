@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -17,7 +17,8 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { cn } from "../lib/utils";
-import { createActivity } from '../services/activityService';
+import { createActivity, updateActivity } from '../services/activityService';
+import React from 'react';
 
 // Activity type constants to match backend
 const ActivityTypes = {
@@ -26,7 +27,7 @@ const ActivityTypes = {
     SWIMMING: 'SWIMMING'
 };
 
-export function ActivityForm({ open, onOpenChange, onSuccess }) {
+export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
   const [formData, setFormData] = useState({
     sport: ActivityTypes.RUNNING,
     distance: '',
@@ -38,11 +39,44 @@ export function ActivityForm({ open, onOpenChange, onSuccess }) {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Prefill form fields if editing
+  useEffect(() => {
+    if (activity) {
+      // Convert backend fields to form fields
+      const distanceKm = activity.distance ? (activity.distance / 1000).toString() : '';
+      const durationSec = activity.duration || 0;
+      // Convert seconds to HH:mm:ss
+      const hours = Math.floor(durationSec / 3600).toString().padStart(2, '0');
+      const minutes = Math.floor((durationSec % 3600) / 60).toString().padStart(2, '0');
+      const seconds = (durationSec % 60).toString().padStart(2, '0');
+      const durationStr = `${hours}:${minutes}:${seconds}`;
+      // Parse date and time from startTime
+      let date = '', startTime = '';
+      if (activity.startTime) {
+        const d = new Date(activity.startTime);
+        date = d.toISOString().slice(0, 10);
+        startTime = d.toTimeString().slice(0, 8);
+      }
+      setFormData({
+        sport: activity.type || ActivityTypes.RUNNING,
+        distance: distanceKm,
+        distanceUnit: 'Kilometer', // Assume km for now
+        duration: durationStr,
+        title: activity.name || '',
+        date,
+        startTime,
+      });
+    }
+  }, [activity]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
+      console.log('Form data:', formData);
+      console.log('Editing activity:', activity); // Log the activity being edited
+
       // Convert duration from HH:mm:ss to seconds
       const [hours = 0, minutes = 0, seconds = 0] = formData.duration.split(':').map(Number);
       const durationInSeconds = (hours * 3600) + (minutes * 60) + seconds;
@@ -74,11 +108,24 @@ export function ActivityForm({ open, onOpenChange, onSuccess }) {
         name: formData.title,
       };
 
-      await createActivity(activityData);
+      console.log('Prepared activity data:', activityData);
+
+      if (activity) {
+        // Update existing activity
+        console.log('Updating activity with ID:', activity._id);
+        const updatedActivity = await updateActivity(activity._id, activityData);
+        console.log('Activity updated:', updatedActivity);
+      } else {
+        // Create new activity
+        console.log('Creating new activity');
+        const newActivity = await createActivity(activityData);
+        console.log('Activity created:', newActivity);
+      }
+      
       onSuccess?.();
       onOpenChange(false);
     } catch (error) {
-      console.error('Failed to create activity:', error);
+      console.error('Failed to save activity:', error);
       // Here you might want to show an error message to the user
     } finally {
       setIsSubmitting(false);
