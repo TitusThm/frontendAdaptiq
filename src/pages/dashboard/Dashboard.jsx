@@ -39,7 +39,7 @@ export default function Dashboard() {
                   <Info size={24} />
                   <h3 className="text-xl font-semibold">AI Coach Update</h3>
                 </div>
-                <p>Your plan has been adjusted based on your recent performance. You're making great progress!</p>
+                <p>Your "plan" has been adjusted based on your recent performance. You're making great progress!</p>
               </CardContent>
             </Card>
           </div>
