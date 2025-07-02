@@ -2,7 +2,7 @@ import { Input } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { Calendar } from "../../components/ui/calendar";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -18,6 +18,7 @@ export default function Calender() {
     const [selectedSession, setSelectedSession] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const navigate = useNavigate();
+    const location = useLocation();
     const { token, user } = useAuth();
 
     // Check authentication
@@ -156,6 +157,20 @@ export default function Calender() {
             console.log('Skipping fetch - no token or user');
         }
     }, [token, user, navigate]);
+
+    // Effect: Open session modal if session query param is present
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        const sessionId = params.get('session');
+        if (sessionId && trainingPlans && Object.values(trainingPlans).length > 0) {
+            // Find the session by _id
+            const session = Object.values(trainingPlans).find(s => s._id === sessionId);
+            if (session) {
+                setSelectedSession(session);
+                setIsModalOpen(true);
+            }
+        }
+    }, [location.search, trainingPlans]);
 
     const getColorForType = (type) => {
         switch (type) {

@@ -1,13 +1,14 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
-import { Info, Plus, Bike, Waves, Footprints } from "lucide-react";
+import { Info, Plus, Bike, Waves, Footprints, CheckCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ActivityForm } from "../../components/ActivityForm";
 import { getUserActivities } from "../../services/activityService";
 import { format } from "date-fns";
 import { useAuth } from "../../contexts/AuthContext";
 import { getNextTrainingSession, getTrainingPlans } from "../../services/trainingPlanService";
+import { useNavigate } from "react-router-dom";
 
 export default function Dashboard() {
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
@@ -22,6 +23,7 @@ export default function Dashboard() {
   const [goalProgress, setGoalProgress] = useState(0);
   const [daysLeft, setDaysLeft] = useState(null);
   const [weekDistance, setWeekDistance] = useState(0);
+  const navigate = useNavigate();
 
   const fetchActivities = async () => {
     try {
@@ -192,6 +194,66 @@ export default function Dashboard() {
       return `${min}:${sec.toString().padStart(2, '0')} /100m`;
     }
     return '—';
+  };
+
+  // --- Handlers for Skip and Complete using fetch ---
+  /**
+   * Marks a training session as not completed ("skipped").
+   * Sets completed: false in the backend and refreshes the dashboard state.
+   * There is no explicit 'skipped' field in the model.
+   * @param {Object} session - The training session object to mark as not completed
+   */
+  const handleSkipSession = async (session) => {
+    if (!session) return; // Guard: no session provided
+    try {
+      // Send update to backend to mark session as not completed ("skipped")
+      const res = await fetch(`http://localhost:3000/api/training-sessions/${session._id}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include', // Send cookies if needed
+          body: JSON.stringify({ completed: false })
+        }
+      );
+      if (!res.ok) throw new Error('Failed to update session');
+      // Refresh next session and plan to reflect changes
+      fetchNextSession();
+      fetchTrainingPlan();
+    } catch (error) {
+      alert("Failed to update session: " + error.message);
+    }
+  };
+
+  /**
+   * Marks a training session as completed (sets completed: true).
+   * Sends a PUT request to the backend and refreshes the dashboard state.
+   * @param {Object} session - The training session object to complete
+   */
+  const handleCompleteSession = async (session) => {
+    if (!session) return; // Guard: no session provided
+    try {
+      // Send update to backend to mark session as completed
+      const res = await fetch(`http://localhost:3000/api/training-sessions/${session._id}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include', // Send cookies if needed
+          body: JSON.stringify({ completed: true })
+        }
+      );
+      if (!res.ok) throw new Error('Failed to update session');
+      // Refresh next session and plan to reflect changes
+      fetchNextSession();
+      fetchTrainingPlan();
+    } catch (error) {
+      alert("Failed to update session: " + error.message);
+    }
   };
 
   return (
@@ -411,9 +473,41 @@ export default function Dashboard() {
                       {nextSession.description || 'No description provided.'}
                     </p>
                     <div className="flex gap-4 mt-4">
-                      <Button variant="outline" className="flex-1">Skip</Button>
-                      <Button variant="outline" className="flex-1">Reschedule</Button>
-                      <Button className="flex-1">Open</Button>
+                      <Button
+                        variant="outline"
+                        className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150
+                          ${
+                            !nextSession.scheduledDate ||
+                            new Date(nextSession.scheduledDate).toDateString() !== new Date().toDateString() ||
+                            nextSession.completed
+                              ? 'bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200'
+                              : 'border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg'
+                          }
+                        `}
+                        onClick={() => handleCompleteSession(nextSession)}
+                        disabled={
+                          !nextSession.scheduledDate ||
+                          new Date(nextSession.scheduledDate).toDateString() !== new Date().toDateString() ||
+                          nextSession.completed
+                        }
+                        title={
+                          !nextSession.scheduledDate ||
+                          new Date(nextSession.scheduledDate).toDateString() !== new Date().toDateString()
+                            ? 'You can only mark this session as done on the scheduled day.'
+                            : nextSession.completed
+                              ? 'Session already completed.'
+                              : 'Mark as done'
+                        }
+                      >
+                        <CheckCircle className="w-5 h-5" />
+                        Done
+                      </Button>
+                      <Button
+                        className="flex-1 flex items-center justify-center gap-2 text-lg font-semibold"
+                        onClick={() => navigate(`/calender?session=${nextSession._id}`)}
+                      >
+                        Open
+                      </Button>
                     </div>
                   </>
                 ) : (
