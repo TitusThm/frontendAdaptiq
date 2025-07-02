@@ -516,6 +516,53 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Sessions to Confirm Tile */}
+          {trainingPlan && trainingPlan.trainingSessions && trainingPlan.trainingSessions.length > 0 && (
+            (() => {
+              // Get last 5 uncompleted sessions before today
+              const today = new Date();
+              const sessionsToConfirm = trainingPlan.trainingSessions
+                .filter(s => !s.completed && new Date(s.scheduledDate) < today)
+                .sort((a, b) => new Date(b.scheduledDate) - new Date(a.scheduledDate))
+                .slice(0, 5);
+              return (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Sessions to Confirm</CardTitle>
+                    <CardDescription>Did you complete these recent sessions?</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {sessionsToConfirm.length === 0 ? (
+                        <div className="text-center text-green-700 font-semibold py-4">
+                          All recent sessions are confirmed! Keep up the great work!
+                        </div>
+                      ) : (
+                        sessionsToConfirm.map(session => (
+                          <div key={session._id} className="flex items-center justify-between border-b pb-2 last:border-b-0 last:pb-0">
+                            <div>
+                              <div className="font-semibold text-purple-700">{session.type}</div>
+                              <div className="text-sm text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</div>
+                              <div className="text-sm text-gray-500">{session.description}</div>
+                            </div>
+                            <Button
+                              variant="outline"
+                              className="flex items-center gap-2 border-green-600 text-green-700 hover:bg-green-600 hover:text-white"
+                              onClick={() => handleCompleteSession(session)}
+                            >
+                              <CheckCircle className="w-4 h-4" />
+                              Done
+                            </Button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })()
+          )}
         </div>
       </div>
 
