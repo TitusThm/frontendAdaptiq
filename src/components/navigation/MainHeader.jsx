@@ -14,7 +14,6 @@ export default function MainHeader() {
 
   const baseNavItems = [
     { name: "Dashboard", path: "/dashboard" },
-    { name: "Progress", path: "/progress" },
     { name: "Calendar", path: "/calender" },
     { name: "Analytics", path: "/analytics" }
   ];

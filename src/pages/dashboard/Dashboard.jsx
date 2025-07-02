@@ -1,13 +1,14 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
-import { Info, Plus, Bike, Waves, Footprints } from "lucide-react";
+import { Info, Plus, Bike, Waves, Footprints, CheckCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ActivityForm } from "../../components/ActivityForm";
 import { getUserActivities } from "../../services/activityService";
 import { format } from "date-fns";
 import { useAuth } from "../../contexts/AuthContext";
 import { getNextTrainingSession, getTrainingPlans } from "../../services/trainingPlanService";
+import { useNavigate } from "react-router-dom";
 
 export default function Dashboard() {
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
@@ -22,6 +23,7 @@ export default function Dashboard() {
   const [goalProgress, setGoalProgress] = useState(0);
   const [daysLeft, setDaysLeft] = useState(null);
   const [weekDistance, setWeekDistance] = useState(0);
+  const navigate = useNavigate();
 
   const fetchActivities = async () => {
     try {
@@ -194,6 +196,66 @@ export default function Dashboard() {
     return '—';
   };
 
+  // --- Handlers for Skip and Complete using fetch ---
+  /**
+   * Marks a training session as not completed ("skipped").
+   * Sets completed: false in the backend and refreshes the dashboard state.
+   * There is no explicit 'skipped' field in the model.
+   * @param {Object} session - The training session object to mark as not completed
+   */
+  const handleSkipSession = async (session) => {
+    if (!session) return; // Guard: no session provided
+    try {
+      // Send update to backend to mark session as not completed ("skipped")
+      const res = await fetch(`http://localhost:3000/api/training-sessions/${session._id}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include', // Send cookies if needed
+          body: JSON.stringify({ completed: false })
+        }
+      );
+      if (!res.ok) throw new Error('Failed to update session');
+      // Refresh next session and plan to reflect changes
+      fetchNextSession();
+      fetchTrainingPlan();
+    } catch (error) {
+      alert("Failed to update session: " + error.message);
+    }
+  };
+
+  /**
+   * Marks a training session as completed (sets completed: true).
+   * Sends a PUT request to the backend and refreshes the dashboard state.
+   * @param {Object} session - The training session object to complete
+   */
+  const handleCompleteSession = async (session) => {
+    if (!session) return; // Guard: no session provided
+    try {
+      // Send update to backend to mark session as completed
+      const res = await fetch(`http://localhost:3000/api/training-sessions/${session._id}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include', // Send cookies if needed
+          body: JSON.stringify({ completed: true })
+        }
+      );
+      if (!res.ok) throw new Error('Failed to update session');
+      // Refresh next session and plan to reflect changes
+      fetchNextSession();
+      fetchTrainingPlan();
+    } catch (error) {
+      alert("Failed to update session: " + error.message);
+    }
+  };
+
   return (
     <div className="container mx-auto p-6 max-w-7xl">
     <div className="flex justify-between items-center mb-6">
@@ -207,9 +269,9 @@ export default function Dashboard() {
     </div>
       
       {/* Main grid container with 2 columns */}
-      <div className="grid grid-cols-1 md:[grid-template-columns:1.5fr_1fr] gap-6">
+      <div className="grid grid-cols-1 md:[grid-template-columns:1.5fr_1fr] gap-6 min-h-[calc(100vh-8rem)] h-full">
         {/* Left Column */}
-        <div className="space-y-6">
+        <div className="space-y-6 flex flex-col h-full min-h-0">
           {/* Training Overview Section */}
           <div className="grid md:[grid-template-columns:1fr_2fr] gap-6">
             {/* This Week */}
@@ -236,69 +298,88 @@ export default function Dashboard() {
           </div>
 
           {/* Recent Activities Section */}
-          <section className="h-[calc(100vh-24rem)] flex flex-col">
-            <h2 className="text-2xl font-bold mb-4">Recent Activities</h2>
-            <div className="space-y-4 overflow-y-auto flex-1 pr-2">
+          <section className="flex flex-col flex-1 min-h-0 h-full">
+            <h2 className="text-2xl font-bold mb-3">Recent Activities</h2>
+            <Button 
+              className="w-full mb-3" 
+              variant="secondary"
+              onClick={() => setIsAddActivityOpen(true)}
+            >
+              <Plus className="mr-2" size={18} />
+              Add Activity
+            </Button>
+            <div 
+              className="space-y-2 pr-1 overflow-y-auto"
+              style={{ maxHeight: '570px' }}
+            >
               {isLoading ? (
                 <Card>
-                  <CardContent className="pt-6">
+                  <CardContent className="pt-4 pb-4">
                     <p>Loading activities...</p>
                   </CardContent>
                 </Card>
               ) : activities.length === 0 ? (
                 <Card>
-                  <CardContent className="pt-6">
+                  <CardContent className="pt-4 pb-4">
                     <p>No activities yet. Add your first activity!</p>
                   </CardContent>
                 </Card>
               ) : (
-                activities.map((activity) => (
-                  <Card key={activity._id}>
-                    <CardContent className="pt-6">
-                      <div className="flex justify-between items-center">
-                        <div>
-                          <h3 className="font-semibold">{activity.name}</h3>
-                          <p className="text-sm text-muted-foreground flex items-center">
-                            {activity.type === 'RUNNING' && <Footprints className="inline mr-2 text-purple-600 w-4 h-4" />}
-                            {activity.type === 'CYCLING' && <Bike className="inline mr-2 text-blue-600 w-4 h-4" />}
-                            {activity.type === 'SWIMMING' && <Waves className="inline mr-2 text-cyan-600 w-4 h-4" />}
-                            {format(new Date(activity.startTime), "MMM d, yyyy 'at' HH:mm")}
-                          </p>
-                          <div className="grid grid-cols-3 gap-4 mt-2">
-                            <div>
-                              <p className="text-sm text-muted-foreground">DISTANCE</p>
-                              <p className="font-semibold">{(activity.distance / 1000).toFixed(2)} km</p>
+                activities.map((activity) => {
+                  // Accent color and icon by type
+                  let accent = 'bg-purple-500';
+                  let icon = <Footprints className="w-3 h-3" />;
+                  let badge = 'bg-purple-100 text-purple-700';
+                  if (activity.type === 'CYCLING') {
+                    accent = 'bg-blue-500';
+                    icon = <Bike className="w-3 h-3" />;
+                    badge = 'bg-blue-100 text-blue-700';
+                  } else if (activity.type === 'SWIMMING') {
+                    accent = 'bg-cyan-500';
+                    icon = <Waves className="w-3 h-3" />;
+                    badge = 'bg-cyan-100 text-cyan-700';
+                  }
+                  return (
+                    <div key={activity._id} className="relative flex">
+                      {/* Vertical accent bar */}
+                      <div className={`w-1 rounded-l-lg ${accent} h-full absolute left-0 top-0 bottom-0`} />
+                      <Card className="flex-1 ml-1 shadow-md rounded-lg bg-white">
+                        <CardContent className="pt-3 pb-3 px-3">
+                          <div className="flex justify-between items-center mb-1">
+                            {/* Activity type badge */}
+                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase ${badge}`}>{icon}{activity.type}</span>
+                            {/* Date badge */}
+                            <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full text-[10px] font-medium">
+                              {format(new Date(activity.startTime), "MMM d, yyyy")}
+                            </span>
+                          </div>
+                          <h3 className="font-semibold text-base mb-0.5 truncate">{activity.name}</h3>
+                          <div className="grid grid-cols-3 gap-2 mt-1">
+                            <div className="text-center">
+                              <p className="text-[10px] text-muted-foreground">DISTANCE</p>
+                              <p className="font-bold text-base text-black">{(activity.distance / 1000).toFixed(2)} km</p>
                             </div>
-                            <div>
-                              <p className="text-sm text-muted-foreground">PACE</p>
-                              <p className="font-semibold">{formatActivityPace(activity)}</p>
+                            <div className="text-center">
+                              <p className="text-[10px] text-muted-foreground">PACE</p>
+                              <p className="font-bold text-base text-black">{formatActivityPace(activity)}</p>
                             </div>
-                            <div>
-                              <p className="text-sm text-muted-foreground">TIME</p>
-                              <p className="font-semibold">{formatDuration(activity.duration)}</p>
+                            <div className="text-center">
+                              <p className="text-[10px] text-muted-foreground">TIME</p>
+                              <p className="font-bold text-base text-black">{formatDuration(activity.duration)}</p>
                             </div>
                           </div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))
+                        </CardContent>
+                      </Card>
+                    </div>
+                  );
+                })
               )}
             </div>
-
-            <Button 
-              className="w-full mt-4" 
-              variant="secondary"
-              onClick={() => setIsAddActivityOpen(true)}
-            >
-              <Plus className="mr-2" size={20} />
-              Add Activity
-            </Button>
           </section>
         </div>
 
         {/* Right Column */}
-        <div className="space-y-6">
+        <div className="space-y-6 flex-1 min-h-0">
           {/* Current Goal Section */}
           <Card>
             <CardHeader>
@@ -411,9 +492,41 @@ export default function Dashboard() {
                       {nextSession.description || 'No description provided.'}
                     </p>
                     <div className="flex gap-4 mt-4">
-                      <Button variant="outline" className="flex-1">Skip</Button>
-                      <Button variant="outline" className="flex-1">Reschedule</Button>
-                      <Button className="flex-1">Open</Button>
+                      <Button
+                        variant="outline"
+                        className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150
+                          ${
+                            !nextSession.scheduledDate ||
+                            new Date(nextSession.scheduledDate).toDateString() !== new Date().toDateString() ||
+                            nextSession.completed
+                              ? 'bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200'
+                              : 'border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg'
+                          }
+                        `}
+                        onClick={() => handleCompleteSession(nextSession)}
+                        disabled={
+                          !nextSession.scheduledDate ||
+                          new Date(nextSession.scheduledDate).toDateString() !== new Date().toDateString() ||
+                          nextSession.completed
+                        }
+                        title={
+                          !nextSession.scheduledDate ||
+                          new Date(nextSession.scheduledDate).toDateString() !== new Date().toDateString()
+                            ? 'You can only mark this session as done on the scheduled day.'
+                            : nextSession.completed
+                              ? 'Session already completed.'
+                              : 'Mark as done'
+                        }
+                      >
+                        <CheckCircle className="w-5 h-5" />
+                        Done
+                      </Button>
+                      <Button
+                        className="flex-1 flex items-center justify-center gap-2 text-lg font-semibold"
+                        onClick={() => navigate(`/calender?session=${nextSession._id}`)}
+                      >
+                        Open
+                      </Button>
                     </div>
                   </>
                 ) : (
@@ -422,6 +535,53 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Sessions to Confirm Tile */}
+          {trainingPlan && trainingPlan.trainingSessions && trainingPlan.trainingSessions.length > 0 && (
+            (() => {
+              // Get last 5 uncompleted sessions before today
+              const today = new Date();
+              const sessionsToConfirm = trainingPlan.trainingSessions
+                .filter(s => !s.completed && new Date(s.scheduledDate) < today)
+                .sort((a, b) => new Date(b.scheduledDate) - new Date(a.scheduledDate))
+                .slice(0, 5);
+              return (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Sessions to Confirm</CardTitle>
+                    <CardDescription>Did you complete these recent sessions?</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {sessionsToConfirm.length === 0 ? (
+                        <div className="text-center text-green-700 font-semibold py-4">
+                          All recent sessions are confirmed! Keep up the great work!
+                        </div>
+                      ) : (
+                        sessionsToConfirm.map(session => (
+                          <div key={session._id} className="flex items-center justify-between border-b pb-2 last:border-b-0 last:pb-0">
+                            <div>
+                              <div className="font-semibold text-purple-700">{session.type}</div>
+                              <div className="text-sm text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</div>
+                              <div className="text-sm text-gray-500">{session.description}</div>
+                            </div>
+                            <Button
+                              variant="outline"
+                              className="flex items-center gap-2 border-green-600 text-green-700 hover:bg-green-600 hover:text-white"
+                              onClick={() => handleCompleteSession(session)}
+                            >
+                              <CheckCircle className="w-4 h-4" />
+                              Done
+                            </Button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })()
+          )}
         </div>
       </div>
 
