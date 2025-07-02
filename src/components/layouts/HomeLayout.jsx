@@ -4,10 +4,10 @@ import { Toaster } from "../ui/sonner";
 
 export default function HomeLayout({ children }) {
   return (
-    <div className="min-h-screen h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <Toaster />
       <HomeHeader />
-      <main className="flex-1 w-full h-full">{children}</main>
+      <main className="flex-1 w-full">{children}</main>
       <Footer />
     </div>
   );
