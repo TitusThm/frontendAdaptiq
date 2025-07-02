@@ -2,9 +2,9 @@ import { FaUserCircle } from "react-icons/fa";
 import { useState } from "react";
 
 export default function MainHeader() {
-  const [activeTab, setActiveTab] = useState("Dashboard");
+  const [activeTab, setActiveTab] = useState("Dashboard"); // No Progress tab
 
-  const navItems = ["Dashboard", "Progress", "Calendar", "Go Premium"];
+  const navItems = ["Dashboard", "Calendar", "Go Premium"];
 
   return (
     <header className="flex justify-between items-center px-8 py-6 bg-white shadow-md">
