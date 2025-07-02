@@ -11,7 +11,12 @@ import { DialogContent, DialogTitle } from "../../components/ui/dialog";
 
 export default function Calender() {
     const [input, setInput] = useState('');
-    const [chatHistory, setChatHistory] = useState([]);
+    const [chatHistory, setChatHistory] = useState([
+      {
+        type: 'ai',
+        content: "Hi! I'm Q, your AI sports assistant. I can help you with training plans, cycling, running, swimming, and performance optimization. Ask me anything about your fitness journey!"
+      }
+    ]);
     const [loading, setLoading] = useState(false);
     const [date, setDate] = useState(new Date());
     const [trainingPlans, setTrainingPlans] = useState({});
@@ -586,7 +591,11 @@ Please generate the complete training plan from ${today-3} through the event dat
                             <strong className="block mb-2 text-purple-600">
                                 {message.type === 'user' ? 'You' : message.type === 'error' ? 'Error' : 'Q'}:
                             </strong>
-                            <p className="whitespace-pre-wrap">{message.content}</p>
+                            <p className="whitespace-pre-wrap">
+                                {typeof message.content === 'object'
+                                    ? (message.content.output_text || JSON.stringify(message.content, null, 2))
+                                    : message.content}
+                            </p>
                         </div>
                     ))}
                 </div>

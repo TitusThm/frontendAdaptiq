@@ -8,7 +8,7 @@ import runningImage from "../assets/running.jpg";
 
 export default function Home() {
   return (
-    <div className="min-h-screen">
+    <>
       {/* Hero Section */}
       <div className="bg-white text-black mt-10">
         <div className="container mx-auto px-6 py-12">
@@ -327,6 +327,6 @@ export default function Home() {
           </Button>
         </div>
       </div>
-    </div>
+    </>
   );
 }

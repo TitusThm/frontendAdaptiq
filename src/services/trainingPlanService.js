@@ -32,6 +32,7 @@ export async function generateAndStoreTrainingPlan(user, token) {
     workoutFrequency: getAnswerValue('workoutFrequency', '3-4'),
     specialEvent: getAnswerValue('specialEvent', 'none'),
     eventDate: getAnswerValue('eventDate', ''),
+    targetTime: getAnswerValue('targetTime', ''),
     sportsToImprove: getAnswerValue('sportsToImprove', []),
     healthIssues: getAnswerValue('healthIssues', 'none')
   };
@@ -124,6 +125,7 @@ Please generate the complete training plan from ${today} through the event date 
   trainingPlanData.trainingPlan.scheduledDate = today;
   if (trainingPlanData.trainingPlan.goal) {
     trainingPlanData.trainingPlan.goal.startDate = today;
+    trainingPlanData.trainingPlan.goal.targetTime = userAnswers.targetTime;
   }
 
   // Store the plan in the database

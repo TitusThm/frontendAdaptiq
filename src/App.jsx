@@ -53,14 +53,6 @@ function App() {
           }
         />
         <Route
-          path="/questionnaire"
-          element={
-            <PrivateRoute>
-              <Questionnaire />
-            </PrivateRoute>
-          }
-        />
-        <Route
           path="/dashboard"
           element={
             <PrivateRoute>
@@ -114,14 +106,6 @@ function App() {
       </Routes>
       <UserProvider>
         <Routes>
-          <Route
-            path="/"
-            element={
-              <HomeLayout>
-                <Home />
-              </HomeLayout>
-            }
-          />
           <Route
             path="/login"
             element={

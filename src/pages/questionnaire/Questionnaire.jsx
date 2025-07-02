@@ -13,6 +13,10 @@ import MainLayout from '../../components/layouts/MainLayout';
 import questionnaireService from '../../services/questionnaireService';
 import { useAuth } from '../../contexts/AuthContext';
 import { generateAndStoreTrainingPlan } from '../../services/trainingPlanService';
+import TargetTimeRun from '../../components/questionnaire/targetTimeRun';
+import TargetTimeCycling from '../../components/questionnaire/targetTimeCycling';
+import TargetTimeSwim from '../../components/questionnaire/targetTimeSwim';
+import TargetTimeTriathlon from '../../components/questionnaire/targetTimeTriathlon';
 
 /**
  * Main Questionnaire Component
@@ -76,9 +80,17 @@ export default function Questionnaire() {
           }
           break;
         case 5:
-          newAnswers.healthIssues = answer;
+          // Target time for special event
+          if (["marathon", "half-marathon", "running", "cycling", "swimming", "triathlon"].includes(answers.specialEvent)) {
+            newAnswers.targetTime = answer;
+          } else {
+            newAnswers.targetTime = 0;
+          }
           break;
         case 6:
+          newAnswers.healthIssues = answer;
+          break;
+        case 7:
           newAnswers.stravaConnection = answer;
           break;
       }
@@ -106,7 +118,7 @@ export default function Questionnaire() {
     }
 
     // If this is the last question before completion, submit all answers
-    if (currentStep === 6) {
+    if (currentStep === 7) {
       try {
         setIsSubmitting(true);
         await questionnaireService.submitAnswers(answers);
@@ -122,7 +134,7 @@ export default function Questionnaire() {
       } finally {
         setIsSubmitting(false);
       }
-    } else if (currentStep < 7) {
+    } else if (currentStep < 8) {
       setCurrentStep(prev => prev + 1);
     }
   };
@@ -157,10 +169,38 @@ export default function Questionnaire() {
           <SportSelectionQuestion onNext={handleNext} onBack={handleBack} />
         );
       case 5:
-        return <HealthIssuesQuestion onNext={handleNext} onBack={handleBack} />;
+        // Show target time question for special event types
+        switch (answers.specialEvent) {
+          case "marathon":
+            return <TargetTimeRun onNext={handleNext} onBack={handleBack} />;
+          case "half-marathon":
+            return <TargetTimeRun onNext={handleNext} onBack={handleBack} />;
+          case "running":
+            return <TargetTimeRun onNext={handleNext} onBack={handleBack} />;
+          case "cycling":
+            return <TargetTimeCycling onNext={handleNext} onBack={handleBack} />;
+          case "swimming":
+            return <TargetTimeSwim onNext={handleNext} onBack={handleBack} />;
+          case "triathlon":
+            return <TargetTimeTriathlon onNext={handleNext} onBack={handleBack} />;
+          default:
+            return <HealthIssuesQuestion onNext={handleNext} onBack={handleBack} />;
+        }
       case 6:
-        return <StravaConnection onNext={handleNext} onBack={handleBack} />;
+        // If target time was asked, now ask health issues
+        if (["marathon", "half-marathon", "running", "cycling", "swimming", "triathlon"].includes(answers.specialEvent)) {
+          return <HealthIssuesQuestion onNext={handleNext} onBack={handleBack} />;
+        } else {
+          return <StravaConnection onNext={handleNext} onBack={handleBack} />;
+        }
       case 7:
+        // If target time was asked, now ask Strava connection
+        if (["marathon", "half-marathon", "running", "cycling", "swimming", "triathlon"].includes(answers.specialEvent)) {
+          return <StravaConnection onNext={handleNext} onBack={handleBack} />;
+        } else {
+          return <CompletionScreen onBack={handleBack} />;
+        }
+      case 8:
         return <CompletionScreen onBack={handleBack} />;
       default:
         return null;
