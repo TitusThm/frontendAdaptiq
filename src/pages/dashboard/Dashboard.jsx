@@ -665,9 +665,12 @@ export default function Dashboard() {
                         <p className="font-semibold">{nextSession.intensity ? nextSession.intensity.replace('ZONE', 'Zone ') : '—'}</p>
                       </div>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      {nextSession.description || 'No description provided.'}
-                    </p>
+                    <div>
+                      <p className="text-sm text-muted-foreground">DESCRIPTION</p>
+                      <p className="text-sm">
+                        {nextSession.description || 'No description provided.'}
+                      </p>
+                    </div>
                     <div className="flex gap-4 mt-4">
                       <Button
                         variant="outline"
