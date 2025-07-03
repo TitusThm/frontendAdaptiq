@@ -17,6 +17,7 @@ import TargetTimeRun from '../../components/questionnaire/targetTimeRun';
 import TargetTimeCycling from '../../components/questionnaire/targetTimeCycling';
 import TargetTimeSwim from '../../components/questionnaire/targetTimeSwim';
 import TargetTimeTriathlon from '../../components/questionnaire/targetTimeTriathlon';
+import { generateTrainingPlanWithAI } from '../../services/trainingPlanService';
 
 /**
  * Main Questionnaire Component
@@ -60,51 +61,61 @@ export default function Questionnaire() {
    * @param {any} answer - The user's answer to the current question
    */
   const handleNext = async (answer) => {
-    setAnswers(prev => {
-      const newAnswers = { ...prev };
-      switch (currentStep) {
-        case 1:
-          newAnswers.fitnessStatus = answer;
-          break;
-        case 2:
-          newAnswers.workoutFrequency = answer;
-          break;
-        case 3:
-          newAnswers.specialEvent = answer;
-          break;
-        case 4:
-          if (answers.specialEvent !== 'none') {
-            newAnswers.eventDate = answer;
-          } else {
-            newAnswers.sportsToImprove = answer;
-          }
-          break;
-        case 5:
-          // Target time for special event
-          if (["marathon", "half-marathon", "running", "cycling", "swimming", "triathlon"].includes(answers.specialEvent)) {
-            newAnswers.targetTime = answer;
-          } else {
-            newAnswers.targetTime = 0;
-          }
-          break;
-        case 6:
-          newAnswers.healthIssues = answer;
-          break;
-        case 7:
-          newAnswers.stravaConnection = answer;
-          break;
-      }
-      return newAnswers;
-    });
+    // Build the new answers object
+    const newAnswers = { ...answers };
+    switch (currentStep) {
+      case 1:
+        newAnswers.fitnessStatus = answer;
+        break;
+      case 2:
+        newAnswers.workoutFrequency = answer;
+        break;
+      case 3:
+        newAnswers.specialEvent = answer;
+        break;
+      case 4:
+        if (answers.specialEvent !== 'none') {
+          newAnswers.eventDate = answer;
+        } else {
+          newAnswers.sportsToImprove = answer;
+        }
+        break;
+      case 5:
+        if (["marathon", "half-marathon", "running", "cycling", "swimming", "triathlon"].includes(answers.specialEvent)) {
+          newAnswers.targetTime = answer;
+        } else {
+          newAnswers.targetTime = 0;
+        }
+        break;
+      case 6:
+        newAnswers.healthIssues = answer || 'none';
+        break;
+      case 7:
+        newAnswers.stravaConnection = answer;
+        break;
+    }
+
+    setAnswers(newAnswers);
 
     // Handle skip for now on event date (step 4, specialEvent !== 'none' and answer is null)
     if (currentStep === 4 && answers.specialEvent !== 'none' && answer === null) {
       try {
         setIsSubmitting(true);
-        await questionnaireService.submitAnswers({ ...answers, eventDate: null });
+        await questionnaireService.submitAnswers({ ...newAnswers, eventDate: null });
         toast.success('Your answers have been saved successfully!');
         // Start plan creation in the background (don't await)
-        generateAndStoreTrainingPlan(user, token)
+        console.log('Token before generating plan:', token);
+        generateTrainingPlanWithAI({
+          fitnessstatus: newAnswers.fitnessStatus,
+          workoutfrequency: newAnswers.workoutFrequency,
+          specialevent: newAnswers.specialEvent,
+          eventdate: newAnswers.eventDate,
+          sportstoimprove: newAnswers.sportsToImprove,
+          healthissues: newAnswers.healthIssues,
+          targettime: newAnswers.targetTime,
+          today: new Date().toISOString().split('T')[0],
+          token
+        })
           .then(() => toast.success('Your personalized training plan has been created!'))
           .catch((error) => console.error('Plan creation failed:', error));
         setCurrentStep(prev => prev + 1); // Continue as normal
@@ -121,10 +132,22 @@ export default function Questionnaire() {
     if (currentStep === 7) {
       try {
         setIsSubmitting(true);
-        await questionnaireService.submitAnswers(answers);
-        toast.success('Your answers have been saved successfully!');
+        await questionnaireService.submitAnswers(newAnswers);
+        toast.success('Your answers have been saved successfully! Your training plan is being created...');
         // Start plan creation in the background (don't await)
-        generateAndStoreTrainingPlan(user, token)
+        console.log('Token before generating plan:', token);
+        console.log('New answers:', newAnswers);
+        generateTrainingPlanWithAI({
+          fitnessstatus: newAnswers.fitnessStatus,
+          workoutfrequency: newAnswers.workoutFrequency,
+          specialevent: newAnswers.specialEvent,
+          eventdate: newAnswers.eventDate,
+          sportstoimprove: newAnswers.sportsToImprove,
+          healthissues: newAnswers.healthIssues,
+          targettime: newAnswers.targetTime,
+          today: new Date().toISOString().split('T')[0],
+          token
+        })
           .then(() => toast.success('Your personalized training plan has been created!'))
           .catch((error) => console.error('Plan creation failed:', error));
         setCurrentStep(prev => prev + 1); // Move to completion screen
