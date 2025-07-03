@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
-import { Info, Plus, Bike, Waves, Footprints, CheckCircle, Pencil, Trash2, MoreVertical } from "lucide-react";
+import { Info, Plus, Bike, Waves, Footprints, CheckCircle, Pencil, Trash2, MoreVertical, Flame, Calendar } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ActivityForm } from "../../components/ActivityForm";
 import { getUserActivities, deleteActivity } from "../../services/activityService";
@@ -24,6 +24,8 @@ export default function Dashboard() {
   const [goalProgress, setGoalProgress] = useState(0);
   const [daysLeft, setDaysLeft] = useState(null);
   const [weekDistance, setWeekDistance] = useState(0);
+  const [workoutStreak, setWorkoutStreak] = useState(0);
+  const [streakMessage, setStreakMessage] = useState('');
   const navigate = useNavigate();
   const [editActivity, setEditActivity] = useState(null);
 
@@ -85,13 +87,102 @@ export default function Dashboard() {
           const diff = Math.ceil((end - today) / (1000 * 60 * 60 * 24));
           setDaysLeft(diff > 0 ? diff : 0);
         }
+        // Calculate workout streak
+        if (plans[0].trainingSessions) {
+          const streakData = calculateWorkoutStreak(plans[0].trainingSessions);
+          setWorkoutStreak(streakData.streak);
+          setStreakMessage(streakData.message);
+        }
       }
     } catch (error) {
       setTrainingPlan(null);
       setGoal(null);
       setGoalProgress(0);
       setDaysLeft(null);
+      setWorkoutStreak(0);
+      setStreakMessage('');
     }
+  };
+
+  // Calculate workout streak (consecutive completed sessions without missing any)
+  const calculateWorkoutStreak = (trainingSessions) => {
+    if (!trainingSessions || trainingSessions.length === 0) {
+      return { streak: 0, message: 'No training sessions scheduled yet' };
+    }
+    
+    // Sort sessions by scheduled date (most recent first)
+    const sortedSessions = [...trainingSessions]
+      .filter(session => session.scheduledDate) // Only sessions with dates
+      .sort((a, b) => new Date(b.scheduledDate) - new Date(a.scheduledDate));
+    
+    let streak = 0;
+    let message = '';
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Reset time for date comparison
+    
+    // Check if there are any sessions scheduled for today or in the past
+    const pastOrTodaySessions = sortedSessions.filter(session => {
+      const sessionDate = new Date(session.scheduledDate);
+      sessionDate.setHours(0, 0, 0, 0);
+      return sessionDate <= today;
+    });
+    
+    if (pastOrTodaySessions.length === 0) {
+      return { streak: 0, message: 'Your training plan starts soon!' };
+    }
+    
+    // Start from the most recent session and count backwards
+    let missedWorkoutInfo = null;
+    for (const session of pastOrTodaySessions) {
+      const sessionDate = new Date(session.scheduledDate);
+      sessionDate.setHours(0, 0, 0, 0);
+      
+      if (session.completed) {
+        streak++;
+      } else {
+        // Store missed workout info only if the session is before today (not today itself)
+        if (!missedWorkoutInfo && sessionDate < today) {
+          const dayName = sessionDate.toLocaleDateString('en-US', { weekday: 'long' });
+          const dateString = sessionDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          missedWorkoutInfo = `You missed a workout on ${dayName}, ${dateString}`;
+        }
+        break;
+      }
+    }
+    
+    // Check if there's a session scheduled for today that's not completed
+    const todaySession = sortedSessions.find(session => {
+      const sessionDate = new Date(session.scheduledDate);
+      sessionDate.setHours(0, 0, 0, 0);
+      return sessionDate.getTime() === today.getTime() && !session.completed;
+    });
+
+    // Set message based on streak and missed workout info
+    if (streak > 0) {
+      // User has a positive streak, show motivating message
+      if (todaySession) {
+        message = 'Complete your workout today to keep the streak going!';
+      } else if (streak === 1) {
+        message = 'Great start! Keep it going!';
+      } else if (streak < 5) {
+        message = 'Building momentum!';
+      } else if (streak < 10) {
+        message = 'You\'re on fire!';
+      } else {
+        message = 'Incredible consistency!';
+      }
+    } else if (streak === 0) {
+      // Streak is 0, check different scenarios
+      if (todaySession) {
+        message = 'Complete today\'s workout to start your streak!';
+      } else if (missedWorkoutInfo) {
+        message = missedWorkoutInfo;
+      } else {
+        message = 'Complete your first workout to start your streak!';
+      }
+    }
+    
+    return { streak, message };
   };
 
   // Helper to get start and end of current week (Monday to Sunday)
@@ -273,12 +364,32 @@ export default function Dashboard() {
     <div className="container mx-auto p-6 max-w-7xl">
     <div className="flex justify-between items-center mb-6">
       <h1 className="text-4xl font-bold text-purple-600">Your Training Overview</h1>
-      <a href="https://www.strava.com/oauth/authorize?client_id=161844&response_type=code&redirect_uri=http://localhost:3000/strava/callback&approval_prompt=auto&scope=activity:read_all">
-        <Button className="hidden bg-orange-500 sm:flex">
-          <Plus className="mr-2" size={20} />
-          Get Strava Data
-        </Button>
-      </a>
+      <div className="flex gap-2 items-center">
+        {/* Temporary streak testing buttons - remove in production */}
+        <div className="hidden sm:flex gap-1 mr-4 p-2 bg-yellow-100 rounded-lg border border-yellow-300">
+          <span className="text-xs text-yellow-700 mr-2">Test Streak:</span>
+          {[0, 1, 3, 7, 12].map(num => (
+            <Button 
+              key={num}
+              size="sm" 
+              variant="outline" 
+              className="text-xs px-2 py-1 h-6"
+              onClick={() => {
+                setWorkoutStreak(num);
+                setStreakMessage(num === 0 ? 'No workouts yet' : num === 1 ? 'Great start!' : num < 5 ? 'Building momentum!' : num < 10 ? 'You\'re on fire!' : 'Incredible consistency!');
+              }}
+            >
+              {num}
+            </Button>
+          ))}
+        </div>
+        <a href="https://www.strava.com/oauth/authorize?client_id=161844&response_type=code&redirect_uri=http://localhost:3000/strava/callback&approval_prompt=auto&scope=activity:read_all">
+          <Button className="hidden bg-orange-500 sm:flex">
+            <Plus className="mr-2" size={20} />
+            Get Strava Data
+          </Button>
+        </a>
+      </div>
     </div>
       
       {/* Main grid container with 2 columns */}
@@ -293,7 +404,7 @@ export default function Dashboard() {
                 <CardTitle>This Week</CardTitle>
               </CardHeader>
               <CardContent className="text-center">
-                <div className="text-4xl font-bold">{weekDistance} km</div>
+                <div className="text-4xl font-bold whitespace-nowrap">{weekDistance} km</div>
                 <CardDescription>Total Distance</CardDescription>
               </CardContent>
             </Card>
@@ -468,14 +579,69 @@ export default function Dashboard() {
               ) : (
                 <Progress value={goalProgress} className="mb-4" />
               )}
-              <div className="flex justify-between items-center">
-                <div>
-                  <p className="text-sm text-muted-foreground">Days Left</p>
-                  <p className="text-2xl font-bold">{daysLeft !== null ? daysLeft : '—'}</p>
+              <div className="flex justify-between items-stretch gap-4">
+                <div className="p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center bg-gray-100 border-2 border-gray-200">
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="text-sm font-medium text-gray-600">
+                      Days Left
+                    </p>
+                    <Calendar className="w-5 h-5 text-gray-600" />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-600">
+                    {daysLeft !== null ? `${daysLeft} days` : '—'}
+                  </p>
+
                 </div>
-                <div className="bg-purple-100 p-4 rounded-lg">
-                  <p className="text-sm text-purple-600">Streak</p>
-                  <p className="text-2xl font-bold text-purple-600">10 days</p>
+                <div className={`p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center ${
+                  workoutStreak === 0 
+                    ? 'bg-gray-100 border-2 border-gray-200' 
+                    : workoutStreak < 5 
+                      ? 'bg-gradient-to-br from-orange-50 to-orange-100 border-2 border-orange-200' 
+                      : workoutStreak < 10 
+                        ? 'bg-gradient-to-br from-orange-100 to-red-100 border-2 border-orange-300'
+                        : 'bg-gradient-to-br from-orange-100 to-orange-200 border-2 border-orange-500 shadow-lg'
+                }`}>
+                                     <div className="flex items-center gap-2 mb-1">
+                     <p className={`text-sm font-medium ${
+                       workoutStreak === 0 ? 'text-gray-600' : 'text-orange-700'
+                     }`}>
+                       {workoutStreak >= 10 ? 'Fire Streak' : 'Streak'}
+                     </p>
+                     {workoutStreak === 0 ? (
+                       <Flame className="w-5 h-5 text-gray-400 stroke-2" style={{fill: 'none'}} />
+                     ) : workoutStreak < 5 ? (
+                       <Flame className="w-5 h-5 text-orange-500" />
+                     ) : workoutStreak < 10 ? (
+                       <div className="flex">
+                         <Flame className="w-5 h-5 text-orange-600 -ml-0" />
+                         <Flame className="w-5 h-5 text-orange-600 -ml-1" />
+                       </div>
+                     ) : (
+                       <div className="flex">
+                         <Flame className="w-5 h-5 text-orange-700 -ml-0" />
+                         <Flame className="w-5 h-5 text-orange-700 -ml-1" />
+                         <Flame className="w-5 h-5 text-orange-700 -ml-1" />
+                       </div>
+                     )}
+                   </div>
+                  <p className={`text-2xl font-bold ${
+                    workoutStreak === 0 
+                      ? 'text-gray-600' 
+                      : workoutStreak < 5 
+                        ? 'text-orange-600' 
+                        : workoutStreak < 10 
+                          ? 'text-red-600'
+                          : 'text-orange-700'
+                  }`}>
+                    {workoutStreak} {workoutStreak === 1 ? 'workout' : 'workouts'}
+                  </p>
+                  {streakMessage && (
+                    <p className={`text-xs mt-1 leading-tight ${
+                      workoutStreak === 0 ? 'text-gray-500' : 'text-orange-600'
+                    }`}>
+                      {streakMessage}
+                    </p>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -518,9 +684,12 @@ export default function Dashboard() {
                         <p className="font-semibold">{nextSession.intensity ? nextSession.intensity.replace('ZONE', 'Zone ') : '—'}</p>
                       </div>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      {nextSession.description || 'No description provided.'}
-                    </p>
+                    <div>
+                      <p className="text-sm text-muted-foreground">DESCRIPTION</p>
+                      <p className="text-sm">
+                        {nextSession.description || 'No description provided.'}
+                      </p>
+                    </div>
                     <div className="flex gap-4 mt-4">
                       <Button
                         variant="outline"
@@ -569,10 +738,16 @@ export default function Dashboard() {
           {/* Sessions to Confirm Tile */}
           {trainingPlan && trainingPlan.trainingSessions && trainingPlan.trainingSessions.length > 0 && (
             (() => {
-              // Get last 5 uncompleted sessions before today
+              // Get last 5 uncompleted sessions before today (excluding today's session)
               const today = new Date();
+              const todayDateString = today.toDateString();
               const sessionsToConfirm = trainingPlan.trainingSessions
-                .filter(s => !s.completed && new Date(s.scheduledDate) < today)
+                .filter(s => {
+                  const sessionDate = new Date(s.scheduledDate);
+                  const sessionDateString = sessionDate.toDateString();
+                  // Exclude sessions that are completed, scheduled for today, or in the future
+                  return !s.completed && sessionDateString !== todayDateString && sessionDate < today;
+                })
                 .sort((a, b) => new Date(b.scheduledDate) - new Date(a.scheduledDate))
                 .slice(0, 5);
               return (
