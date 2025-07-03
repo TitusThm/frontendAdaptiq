@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
-import { Info, Plus, Bike, Waves, Footprints, CheckCircle, Pencil, Trash2, MoreVertical, Flame } from "lucide-react";
+import { Info, Plus, Bike, Waves, Footprints, CheckCircle, Pencil, Trash2, MoreVertical, Flame, Calendar } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ActivityForm } from "../../components/ActivityForm";
 import { getUserActivities, deleteActivity } from "../../services/activityService";
@@ -140,8 +140,8 @@ export default function Dashboard() {
       if (session.completed) {
         streak++;
       } else {
-        // Store missed workout info but don't break the streak calculation yet
-        if (!missedWorkoutInfo) {
+        // Store missed workout info only if the session is before today (not today itself)
+        if (!missedWorkoutInfo && sessionDate < today) {
           const dayName = sessionDate.toLocaleDateString('en-US', { weekday: 'long' });
           const dateString = sessionDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
           missedWorkoutInfo = `You missed a workout on ${dayName}, ${dateString}`;
@@ -150,10 +150,19 @@ export default function Dashboard() {
       }
     }
     
+    // Check if there's a session scheduled for today that's not completed
+    const todaySession = sortedSessions.find(session => {
+      const sessionDate = new Date(session.scheduledDate);
+      sessionDate.setHours(0, 0, 0, 0);
+      return sessionDate.getTime() === today.getTime() && !session.completed;
+    });
+
     // Set message based on streak and missed workout info
     if (streak > 0) {
       // User has a positive streak, show motivating message
-      if (streak === 1) {
+      if (todaySession) {
+        message = 'Complete your workout today to keep the streak going!';
+      } else if (streak === 1) {
         message = 'Great start! Keep it going!';
       } else if (streak < 5) {
         message = 'Building momentum!';
@@ -163,8 +172,10 @@ export default function Dashboard() {
         message = 'Incredible consistency!';
       }
     } else if (streak === 0) {
-      // Streak is 0, check if it's because of a missed workout or no workouts yet
-      if (missedWorkoutInfo) {
+      // Streak is 0, check different scenarios
+      if (todaySession) {
+        message = 'Complete today\'s workout to start your streak!';
+      } else if (missedWorkoutInfo) {
         message = missedWorkoutInfo;
       } else {
         message = 'Complete your first workout to start your streak!';
@@ -568,12 +579,20 @@ export default function Dashboard() {
               ) : (
                 <Progress value={goalProgress} className="mb-4" />
               )}
-              <div className="flex justify-between items-center">
-                <div>
-                  <p className="text-sm text-muted-foreground">Days Left</p>
-                  <p className="text-2xl font-bold">{daysLeft !== null ? daysLeft : '—'}</p>
+              <div className="flex justify-between items-stretch gap-4">
+                <div className="p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center bg-gray-100 border-2 border-gray-200">
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="text-sm font-medium text-gray-600">
+                      Days Left
+                    </p>
+                    <Calendar className="w-5 h-5 text-gray-600" />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-600">
+                    {daysLeft !== null ? `${daysLeft} days` : '—'}
+                  </p>
+
                 </div>
-                <div className={`p-4 rounded-lg transition-all duration-300 ${
+                <div className={`p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center ${
                   workoutStreak === 0 
                     ? 'bg-gray-100 border-2 border-gray-200' 
                     : workoutStreak < 5 
