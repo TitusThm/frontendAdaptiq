@@ -8,6 +8,7 @@ import { Calendar } from "../../components/ui/calendar";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog } from "../../components/ui/dialog";
 import { DialogContent, DialogTitle } from "../../components/ui/dialog";
+import { generateTrainingPlanWithAI } from "../../services/trainingPlanService";
 
 export default function Calender() {
     const [input, setInput] = useState('');
@@ -107,47 +108,6 @@ export default function Calender() {
                 
                 console.log('Token invalid, redirecting to login...');
                 navigate('/login');
-            }
-        }
-    };
-
-    // Add mock data for June 10, 2025
-    const addMockData = async (axiosInstance) => {
-        try {
-            if (!token || !user) {
-                console.log('No token or user available, skipping mock data');
-                return;
-            }
-
-            console.log('Adding mock training plan...');
-            const mockDate = new Date('2025-06-20T12:00:00'); // Set to noon to avoid timezone issues
-            
-            // Create training plan with a single training session
-            await axiosInstance.post('/api/training-plans', {
-                scheduledDate: mockDate.toISOString(),
-                description: 'Weekly Training Plan'
-            });
-            
-            console.log('Mock data added successfully');
-            fetchTrainingPlans(); // Refresh the plans after adding mock data
-        } catch (error) {
-            console.error('Error adding mock data:', error);
-            console.error('Error response:', error.response);
-            console.error('Request headers:', error.config?.headers);
-            
-            if (error.response?.status === 401) {
-                const storedToken = localStorage.getItem('authToken');
-                console.log('401 error in mock data - Stored token:', storedToken ? storedToken.substring(0, 50) + '...' : 'missing');
-                console.log('401 error in mock data - Context token:', token ? token.substring(0, 50) + '...' : 'missing');
-                return;
-            } else if (error.response?.data?.details) {
-                console.error('Error details:', error.response.data.details);
-                setChatHistory(prev => [...prev, 
-                    { 
-                        type: 'error', 
-                        content: `Failed to add training plan: ${error.response.data.details}`
-                    }
-                ]);
             }
         }
     };
@@ -407,7 +367,7 @@ Heart Rate Zone Guidelines:
 - ZONE4: Hard intensity, 80-90% of max heart rate, for anaerobic threshold
 - ZONE5: Maximum intensity, 90-100% of max heart rate, for peak performance
 
-Please generate the complete training plan from ${today-3} through the event date as one valid JSON object, ready to be stored in a database. Output only the JSON — no extra explanation or markdown formatting.`;
+Please generate the complete training plan from ${today} through the event date as one valid JSON object, ready to be stored in a database. Output only the JSON — no extra explanation or markdown formatting.`;
 
             console.log('Prompt:', prompt);
 
@@ -504,6 +464,70 @@ Please generate the complete training plan from ${today-3} through the event dat
                     content: errorMessage
                 }
             ]);
+        }
+    };
+
+    const handleGeneratePlan = async () => {
+        setLoading(true);
+        try {
+            // Fetch user's questionnaire answers
+            const answersResponse = await axios.get('http://localhost:3000/api/answers/user', {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                withCredentials: true
+            });
+            const answers = Array.isArray(answersResponse.data.data) ? answersResponse.data.data : [];
+            const getAnswerValue = (questionKey, defaultValue = '') => {
+                const answer = answers.find(a => a.question === questionKey);
+                if (!answer) return defaultValue;
+                if (questionKey === 'sportsToImprove') {
+                    try { return JSON.parse(answer.answer); } catch { return defaultValue; }
+                }
+                if (questionKey === 'eventDate' && answer.answer) {
+                    try {
+                        const date = new Date(answer.answer);
+                        date.setFullYear(2025);
+                        return date.toISOString();
+                    } catch { return defaultValue; }
+                }
+                return answer.answer;
+            };
+            const userAnswers = {
+                fitnessstatus: getAnswerValue('fitnessStatus', 'beginner'),
+                workoutfrequency: getAnswerValue('workoutFrequency', '3-4'),
+                specialevent: getAnswerValue('specialEvent', 'none'),
+                eventdate: getAnswerValue('eventDate', ''),
+                sportstoimprove: getAnswerValue('sportsToImprove', ''),
+                healthissues: getAnswerValue('healthIssues', 'none'),
+                targettime: getAnswerValue('targetTime', '4:00:00')
+            };
+            const today = new Date().toISOString().split('T')[0];
+            const result = await generateTrainingPlanWithAI({
+                fitnessstatus: userAnswers.fitnessstatus,
+                workoutfrequency: userAnswers.workoutfrequency,
+                specialevent: userAnswers.specialevent,
+                eventdate: userAnswers.eventdate,
+                sportstoimprove: userAnswers.sportstoimprove,
+                healthissues: userAnswers.healthissues,
+                targettime: userAnswers.targettime,
+                today,
+                token
+            });
+            setChatHistory(prev => [...prev, {
+                type: 'ai',
+                content: 'A new training plan has been generated by Q!'
+            }]);
+            fetchTrainingPlans();
+        } catch (error) {
+            console.error('Error generating training plan:', error);
+            setChatHistory(prev => [...prev, {
+                type: 'error',
+                content: 'Failed to generate a new training plan.'
+            }]);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -702,7 +726,9 @@ Please generate the complete training plan from ${today-3} through the event dat
                 </div>
 
                 <div className="flex justify-end gap-4 mt-4">
-                    <Button variant="outline" onClick={handleImport}>Create new plan</Button>
+                    <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
+                        {loading ? 'Generating...' : 'Create new plan'}
+                    </Button>
                     <Button variant="outline" onClick={handleExport}>Export</Button>
                 </div>
             </div>
