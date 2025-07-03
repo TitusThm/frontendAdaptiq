@@ -12,7 +12,7 @@ import CompletionScreen from '../../components/questionnaire/CompletionScreen';
 import MainLayout from '../../components/layouts/MainLayout';
 import questionnaireService from '../../services/questionnaireService';
 import { useAuth } from '../../contexts/AuthContext';
-import { generateAndStoreTrainingPlan } from '../../services/trainingPlanService';
+//import { generateAndStoreTrainingPlan } from '../../services/trainingPlanService';
 import TargetTimeRun from '../../components/questionnaire/targetTimeRun';
 import TargetTimeCycling from '../../components/questionnaire/targetTimeCycling';
 import TargetTimeSwim from '../../components/questionnaire/targetTimeSwim';
