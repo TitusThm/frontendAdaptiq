@@ -716,10 +716,16 @@ export default function Dashboard() {
           {/* Sessions to Confirm Tile */}
           {trainingPlan && trainingPlan.trainingSessions && trainingPlan.trainingSessions.length > 0 && (
             (() => {
-              // Get last 5 uncompleted sessions before today
+              // Get last 5 uncompleted sessions before today (excluding today's session)
               const today = new Date();
+              const todayDateString = today.toDateString();
               const sessionsToConfirm = trainingPlan.trainingSessions
-                .filter(s => !s.completed && new Date(s.scheduledDate) < today)
+                .filter(s => {
+                  const sessionDate = new Date(s.scheduledDate);
+                  const sessionDateString = sessionDate.toDateString();
+                  // Exclude sessions that are completed, scheduled for today, or in the future
+                  return !s.completed && sessionDateString !== todayDateString && sessionDate < today;
+                })
                 .sort((a, b) => new Date(b.scheduledDate) - new Date(a.scheduledDate))
                 .slice(0, 5);
               return (
