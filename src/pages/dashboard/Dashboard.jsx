@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
-import { Info, Plus, Bike, Waves, Footprints, CheckCircle, Pencil, Trash2, MoreVertical, Flame, Calendar } from "lucide-react";
+import { Info, Plus, Bike, Waves, Footprints, CheckCircle, Pencil, Trash2, MoreVertical, Flame, Calendar, Layers, Moon } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ActivityForm } from "../../components/ActivityForm";
 import { getUserActivities, deleteActivity } from "../../services/activityService";
@@ -452,17 +452,25 @@ export default function Dashboard() {
               ) : (
                 activities.map((activity) => {
                   // Accent color and icon by type
-                  let accent = 'bg-purple-500';
+                  let accent = 'bg-green-500';
                   let icon = <Footprints className="w-3 h-3" />;
-                  let badge = 'bg-purple-100 text-purple-700';
+                  let badge = 'bg-green-100 text-green-800';
                   if (activity.type === 'CYCLING') {
                     accent = 'bg-blue-500';
                     icon = <Bike className="w-3 h-3" />;
-                    badge = 'bg-blue-100 text-blue-700';
+                    badge = 'bg-blue-100 text-blue-800';
                   } else if (activity.type === 'SWIMMING') {
-                    accent = 'bg-cyan-500';
+                    accent = 'bg-purple-500';
                     icon = <Waves className="w-3 h-3" />;
-                    badge = 'bg-cyan-100 text-cyan-700';
+                    badge = 'bg-purple-100 text-purple-800';
+                  } else if (activity.type === 'MULTI_SPORT') {
+                    accent = 'bg-orange-500';
+                    icon = <Layers className="w-3 h-3" />;
+                    badge = 'bg-orange-100 text-orange-800';
+                  } else if (activity.type === 'REST') {
+                    accent = 'bg-gray-500';
+                    icon = <Moon className="w-3 h-3" />;
+                    badge = 'bg-gray-100 text-gray-800';
                   }
                   return (
                     <div key={activity._id} className="flex">
@@ -662,7 +670,38 @@ export default function Dashboard() {
                 ) : nextSession ? (
                   <>
                     <div>
-                      <h3 className="text-xl font-semibold text-purple-600">{formatSessionType(nextSession.type) || '—'}</h3>
+                      {/* Type badge */}
+                      {nextSession.type && (
+                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase mb-1 ${
+                          nextSession.type === 'RUNNING' ? 'bg-green-100 text-green-800' :
+                          nextSession.type === 'CYCLING' ? 'bg-blue-100 text-blue-800' :
+                          nextSession.type === 'SWIMMING' ? 'bg-purple-100 text-purple-800' :
+                          nextSession.type === 'MULTI_SPORT' ? 'bg-orange-100 text-orange-800' :
+                          nextSession.type === 'REST' ? 'bg-gray-100 text-gray-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}>
+                          {(() => {
+                            switch(nextSession.type) {
+                              case 'RUNNING':
+                                return <Footprints className="w-3 h-3" />;
+                              case 'CYCLING':
+                                return <Bike className="w-3 h-3" />;
+                              case 'SWIMMING':
+                                return <Waves className="w-3 h-3" />;
+                              case 'MULTI_SPORT':
+                                return <Layers className="w-3 h-3" />;
+                              case 'REST':
+                                return <Moon className="w-3 h-3" />;
+                              default:
+                                return null;
+                            }
+                          })()}
+                          {formatSessionType(nextSession.type)}
+                        </span>
+                      )}
+                      <h3 className="text-xl font-semibold text-purple-600">
+                        {nextSession.title || '—'}
+                      </h3>
                       <p className="text-muted-foreground">{nextSession.scheduledDate ? new Date(nextSession.scheduledDate).toLocaleDateString() : '—'}</p>
                     </div>
                     <div className="grid grid-cols-3 gap-4">
@@ -766,19 +805,46 @@ export default function Dashboard() {
                       ) : (
                         sessionsToConfirm.map(session => (
                           <div key={session._id} className="flex items-center justify-between border-b pb-2 last:border-b-0 last:pb-0">
-                            <div>
-                              <div className="font-semibold text-purple-700">{session.type}</div>
-                              <div className="text-sm text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</div>
-                              <div className="text-sm text-gray-500">{session.description}</div>
+                            <div className="flex items-center gap-2">
+                              {/* Type icon */}
+                              {(() => {
+                                switch(session.type) {
+                                  case 'RUNNING':
+                                    return <Footprints className="w-5 h-5 text-green-800" />;
+                                  case 'CYCLING':
+                                    return <Bike className="w-5 h-5 text-blue-800" />;
+                                  case 'SWIMMING':
+                                    return <Waves className="w-5 h-5 text-purple-800" />;
+                                  case 'MULTI_SPORT':
+                                    return <Layers className="w-5 h-5 text-orange-800" />;
+                                  case 'REST':
+                                    return <Moon className="w-5 h-5 text-gray-800" />;
+                                  default:
+                                    return null;
+                                }
+                              })()}
+                              <div>
+                                <div className="font-semibold text-purple-700">{session.title || formatSessionType(session.type)}</div>
+                                <div className="text-sm text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</div>
+                              </div>
                             </div>
-                            <Button
-                              variant="outline"
-                              className="flex items-center gap-2 border-green-600 text-green-700 hover:bg-green-600 hover:text-white"
-                              onClick={() => handleCompleteSession(session)}
-                            >
-                              <CheckCircle className="w-4 h-4" />
-                              Done
-                            </Button>
+                            <div className="flex gap-2">
+                              <Button
+                                variant="outline"
+                                className="flex items-center gap-2"
+                                onClick={() => navigate(`/calender?session=${session._id}`)}
+                              >
+                                Open
+                              </Button>
+                              <Button
+                                variant="outline"
+                                className="flex items-center gap-2 border-green-600 text-green-700 hover:bg-green-600 hover:text-white"
+                                onClick={() => handleCompleteSession(session)}
+                              >
+                                <CheckCircle className="w-4 h-4" />
+                                Done
+                              </Button>
+                            </div>
                           </div>
                         ))
                       )}
