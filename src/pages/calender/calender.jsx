@@ -15,6 +15,7 @@ import {
 } from "../../services/trainingPlanService";
 import { sendChatMessage } from "../../services/chatService";
 import { getUser } from "../../api/user/user";
+import { isPremiumUser, handlePremiumError, PREMIUM_FEATURES } from "../../utils/premiumHelper";
 
 export default function Calender() {
     const [input, setInput] = useState('');
@@ -36,8 +37,8 @@ export default function Calender() {
     const location = useLocation();
     const { token, user } = useAuth();
 
-    // Check if user is premium
-    const isPremium = userData?.subscription?.type === 'PREMIUM';
+    // Check if user is premium using helper utility
+    const isPremium = isPremiumUser(userData);
 
     // Fetch user data to check subscription status
     useEffect(() => {
@@ -190,26 +191,14 @@ export default function Calender() {
             setInput(''); // Clear input after successful send
         } catch (error) {
             console.error('Error sending message:', error);
-            if (error.response) {
-                if (error.response.status === 401) {
-                    setChatHistory(prev => [...prev, 
-                        { type: 'error', content: 'Your session has expired. Please log in again.' }
-                    ]);
-                    navigate('/login');
-                } else {
-                    const errorMessage = error.response.data.details 
-                        ? `${error.response.data.error}: ${error.response.data.details}`
-                        : error.response.data.error || 'Failed to get response from ChatGPT';
-                    setChatHistory(prev => [...prev, { type: 'error', content: errorMessage }]);
-                }
-            } else if (error.request) {
-                setChatHistory(prev => [...prev, 
-                    { type: 'error', content: 'No response received from server. Please check if the backend is running.' }
-                ]);
-            } else {
-                setChatHistory(prev => [...prev, 
-                    { type: 'error', content: 'Failed to send request' }
-                ]);
+            
+            // Use helper function for standardized premium error handling
+            const errorHandled = handlePremiumError(error, setShowPremiumModal, navigate, setChatHistory);
+            
+            if (!errorHandled) {
+                // Handle all other errors with user-friendly messages
+                const userMessage = error.userMessage || error.message || 'Failed to send message. Please try again.';
+                setChatHistory(prev => [...prev, { type: 'error', content: userMessage }]);
             }
         } finally {
             setLoading(false);
