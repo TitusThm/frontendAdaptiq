@@ -1,14 +1,18 @@
 import { Input } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
 import { useState, useEffect } from "react";
-import axios from "axios";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { Calendar } from "../../components/ui/calendar";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog } from "../../components/ui/dialog";
 import { DialogContent, DialogTitle } from "../../components/ui/dialog";
-import { generateTrainingPlanWithAI } from "../../services/trainingPlanService";
+import {
+  getTrainingPlans,
+  exportTrainingPlanICS,
+  generateTrainingPlanWithAI,
+  updateTrainingSession
+} from "../../services/trainingPlanService";
 
 export default function Calender() {
     const [input, setInput] = useState('');
@@ -48,26 +52,10 @@ export default function Calender() {
                 return;
             }
 
-            const authHeader = `Bearer ${token}`;
-            console.log('Auth header:', authHeader.substring(0, 50) + '...');
-            
-            // Create axios instance with default config
-            const axiosInstance = axios.create({
-                baseURL: 'http://localhost:3000',
-                headers: {
-                    'Authorization': authHeader,
-                    'Content-Type': 'application/json'
-                },
-                withCredentials: true
-            });
-
-            console.log('Fetching training plans...');
-            const response = await axiosInstance.get('/api/training-plans');
-
-            console.log('Training plans fetch successful:', response.data);
+            const plans = await getTrainingPlans(token);
             // Convert array of training plans to object indexed by date
             const plansObject = {};
-            response.data.forEach(plan => {
+            plans.forEach(plan => {
                 plan.trainingSessions.forEach(session => {
                     const localDate = new Date(session.scheduledDate);
                     const dateStr = localDate.toLocaleDateString('en-CA');
@@ -82,7 +70,7 @@ export default function Calender() {
             // Only add mock data if we successfully fetched and have no plans
             if (Object.keys(plansObject).length === 0) {
                 console.log('No existing plans found, adding mock data...');
-                await addMockData(axiosInstance);
+                // Optionally handle mock data
             }
         } catch (error) {
             console.error('Error fetching training plans:', error);
@@ -210,263 +198,31 @@ export default function Calender() {
         }
     };
 
+    // Export ICS
     const handleExport = async () => {
         try {
-            const response = await axios.get('http://localhost:3000/api/training-plans/export-ics', {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Accept': 'text/calendar'
-                },
-                responseType: 'blob',
-                withCredentials: true
-            });
-
-            // Create download link for .ics
-    const blob = new Blob([response.data], { type: 'text/calendar' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', 'training-plan.ics');
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
-  } catch (error) {
-    console.error('Error exporting .ics calendar:', error);
-    setChatHistory(prev => [
-      ...prev,
-      {
-        type: 'error',
-        content: 'Failed to export training calendar. Please try again.'
-      }
-    ]);
-        }
-    };
-
-    const handleImport = async () => {
-        try {
-            // Use user data from auth context instead of making an API call
-            if (!user) {
-                throw new Error('User data not available');
-            }
-
-            // Fetch user's questionnaire answers
-            const answersResponse = await axios.get('http://localhost:3000/api/answers/user', {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                },
-                withCredentials: true
-            });
-
-            if (!answersResponse.data || !answersResponse.data.data) {
-                throw new Error('Failed to fetch questionnaire answers');
-            }
-
-            // Extract user data and answers
-            const userData = user; // Use user from auth context
-            const answers = Array.isArray(answersResponse.data.data) ? answersResponse.data.data : [];
-
-            // Helper function to safely get answer value
-            const getAnswerValue = (questionKey, defaultValue = '') => {
-                const answer = answers.find(a => a.question === questionKey);
-                if (!answer) return defaultValue;
-                
-                // Handle special case for sportsToImprove which is stored as a JSON string
-                if (questionKey === 'sportsToImprove') {
-                    try {
-                        return JSON.parse(answer.answer);
-                    } catch {
-                        return defaultValue;
-                    }
-                }
-                
-                // Handle special case for eventDate to ensure it's in 2025
-                if (questionKey === 'eventDate' && answer.answer) {
-                    try {
-                        const date = new Date(answer.answer);
-                        // Set the year to 2025
-                        date.setFullYear(2025);
-                        return date.toISOString();
-                    } catch {
-                        return defaultValue;
-                    }
-                }
-                
-                return answer.answer;
-            };
-
-            // Log all the values we're using in the prompt
-            const userAnswers = {
-                fitnessStatus: getAnswerValue('fitnessStatus', 'beginner'),
-                workoutFrequency: getAnswerValue('workoutFrequency', '3-4'),
-                specialEvent: getAnswerValue('specialEvent', 'none'),
-                eventDate: getAnswerValue('eventDate', ''),
-                sportsToImprove: getAnswerValue('sportsToImprove', []),
-                healthIssues: getAnswerValue('healthIssues', 'none')
-            };
-
-            console.log('Values being used in prompt:', userAnswers);
-
-            const today = new Date().toISOString();
-
-            // Create the prompt for ChatGPT with user's specific answers
-            const prompt = `As an AI fitness expert, create a personalized training plan based on the following user profile and questionnaire responses:
-
-User Profile:
-- Fitness Status: ${userAnswers.fitnessStatus}
-- Training Frequency: ${userAnswers.workoutFrequency} times per week
-- Special Event: ${userAnswers.specialEvent}
-- Special Event Date: ${userAnswers.eventDate}
-- Sports to Improve: ${JSON.stringify(userAnswers.sportsToImprove)}
-- Health Issues: ${userAnswers.healthIssues}
-
-Please generate a structured training plan that matches our database schema in the following JSON format:
-
-{
-  "trainingPlan": {
-    "scheduledDate": string, // ISO date for the plan start (should be ${today})
-    "description": string, // Should mention the target event if one exists
-    "goal": {
-      "type": string, // Must be one of: "DISTANCE", "SESSION", "DURATION"
-      "targetValue": number,
-      "startDate": string, // ISO date (should be ${today})
-      "endDate": string, // ISO date (should match the special event date if exists, otherwise 4 weeks)
-      "targetTime": number // optional, relevant for events like marathons
-    },
-    "trainingSessions": [
-      {
-        "type": string, // Must be one of: "RUNNING", "CYCLING", "SWIMMING"
-        "duration": number, // in minutes (minimum 1)
-        "distance": number, // in kilometers (minimum 0.1)
-        "scheduledDate": string, // ISO date (should be in the trainingsplan session)
-        "intensity": string, // Must be one of: "ZONE1", "ZONE2", "ZONE3", "ZONE4", "ZONE5"
-        "description": string,
-        "completed": boolean
-      }
-    ]
-  }
-}
-
-Important Requirements:
-1. For a ${userAnswers.fitnessStatus} athlete, the plan should be challenging but achievable
-2. The plan must contain ${userAnswers.workoutFrequency} training sessions per week (with rare exceptions for taper weeks).
-3. If special event is specified (${userAnswers.specialEvent}), focus the plan on that event
-5. Use the current date as the plan start date (${today})
-6. The plan must end on the triathlon event date: ${userAnswers.eventDate}
-7. All training sessions must fall within the start and end dates
-8. Space sessions evenly across the week based on the chosen frequency
-9. Include warm-up and cool-down in every session's description
-10. Progressive overload must be implemented across the plan
-11. For rest days, add a ZONE1 recovery session with minimum duration (1 min) and distance (0.1 km)
-12. Each session must contain all required fields and use only allowed enum values
-
-Heart Rate Zone Guidelines:
-- ZONE1: Very light intensity, 50-60% of max heart rate, for recovery and warm-up
-- ZONE2: Light intensity, 60-70% of max heart rate, for endurance building
-- ZONE3: Moderate intensity, 70-80% of max heart rate, for aerobic capacity
-- ZONE4: Hard intensity, 80-90% of max heart rate, for anaerobic threshold
-- ZONE5: Maximum intensity, 90-100% of max heart rate, for peak performance
-
-Please generate the complete training plan from ${today} through the event date as one valid JSON object, ready to be stored in a database. Output only the JSON — no extra explanation or markdown formatting.`;
-
-            console.log('Prompt:', prompt);
-
-            // Get the training plan from ChatGPT
-            const chatResponse = await axios.post('http://localhost:3000/api/chat/generate', 
-                { message: prompt },
-                {
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    },
-                    withCredentials: true
-                }
-            );
-
-            if (!chatResponse.data || !chatResponse.data.response) {
-                throw new Error('Failed to generate training plan from ChatGPT');
-            }
-
-            // Extract JSON from the response
-            const responseText = chatResponse.data.response;
-            let trainingPlanData;
-            
-            try {
-                // Try to find JSON in the response
-                const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-                if (!jsonMatch) {
-                    throw new Error('No JSON found in the response');
-                }
-                
-                // Clean the JSON string by removing comments and trailing commas
-                const cleanedJson = jsonMatch[0]
-                    .replace(/\/\/.*$/gm, '') // Remove single-line comments
-                    .replace(/,\s*([}\]])/g, '$1') // Remove trailing commas
-                    .replace(/\s+/g, ' '); // Normalize whitespace
-                
-                // Parse the cleaned JSON
-                trainingPlanData = JSON.parse(cleanedJson);
-                
-                // Validate the structure
-                if (!trainingPlanData.trainingPlan) {
-                    throw new Error('Invalid training plan structure');
-                }
-
-                // Force scheduledDate to today
-                trainingPlanData.trainingPlan.scheduledDate = new Date().toISOString();
-                // Also force goal.startDate to match scheduledDate (today)
-                if (trainingPlanData.trainingPlan.goal) {
-                    trainingPlanData.trainingPlan.goal.startDate = trainingPlanData.trainingPlan.scheduledDate;
-                }
-            } catch (error) {
-                console.error('Error parsing training plan:', error);
-                console.error('Raw response:', responseText);
-                throw new Error('Failed to parse training plan from ChatGPT response');
-            }
-
-            // Import the training plan
-            const importResponse = await axios.post('http://localhost:3000/api/training-plans/import-from-json', 
-                trainingPlanData,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    },
-                    withCredentials: true
-                }
-            );
-
-            // Add success message to chat history
-            setChatHistory(prev => [...prev, 
-                { 
-                    type: 'ai', 
-                    content: 'Training plan successfully generated and imported!'
-                }
-            ]);
-
-            // Refresh the training plans
-            fetchTrainingPlans();
+            const data = await exportTrainingPlanICS(token);
+            const blob = new Blob([data], { type: 'text/calendar' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', 'training-plan.ics');
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
         } catch (error) {
-            console.error('Error importing training plan:', error);
-            let errorMessage = 'Failed to import training plan. ';
-            
-            if (error.response) {
-                errorMessage += error.response.data?.message || error.response.data?.error || 'Server error occurred.';
-            } else if (error.request) {
-                errorMessage += 'No response from server. Please check if the backend is running.';
-            } else {
-                errorMessage += error.message || 'Unknown error occurred.';
-            }
-
-            setChatHistory(prev => [...prev, 
-                { 
-                    type: 'error', 
-                    content: errorMessage
-                }
+            console.error('Error exporting .ics calendar:', error);
+            setChatHistory(prev => [
+              ...prev,
+              {
+                type: 'error',
+                content: 'Failed to export training calendar. Please try again.'
+              }
             ]);
         }
     };
+
 
     const handleGeneratePlan = async () => {
         setLoading(true);
@@ -505,7 +261,7 @@ Please generate the complete training plan from ${today} through the event date 
                 targettime: getAnswerValue('targetTime', '4:00:00')
             };
             const today = new Date().toISOString().split('T')[0];
-            const result = await generateTrainingPlanWithAI({
+            await generateTrainingPlanWithAI({
                 fitnessstatus: userAnswers.fitnessstatus,
                 workoutfrequency: userAnswers.workoutfrequency,
                 specialevent: userAnswers.specialevent,
@@ -516,10 +272,6 @@ Please generate the complete training plan from ${today} through the event date 
                 today,
                 token
             });
-            setChatHistory(prev => [...prev, {
-                type: 'ai',
-                content: 'A new training plan has been generated by Q!'
-            }]);
             fetchTrainingPlans();
         } catch (error) {
             console.error('Error generating training plan:', error);
@@ -532,22 +284,11 @@ Please generate the complete training plan from ${today} through the event date 
         }
     };
 
-    // Remove a session from the training plan (skip)
+    // Mark session as skipped
     const handleSkipSession = async (session) => {
         const dateStr = new Date(session.scheduledDate).toLocaleDateString('en-CA');
         try {
-            // Update backend
-            await axios.put(
-              `http://localhost:3000/api/training-sessions/${session._id}`,
-              { completed: false, skipped: true },
-              {
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                  'Content-Type': 'application/json'
-                },
-                withCredentials: true
-              }
-            );
+            await updateTrainingSession(token, session._id, { completed: false, skipped: true });
             setTrainingPlans(prev => {
                 const updated = { ...prev };
                 if (updated[dateStr]) {
@@ -562,22 +303,11 @@ Please generate the complete training plan from ${today} through the event date 
             setIsModalOpen(false);
     };
 
-    // Mark a session as completed
+    // Mark session as completed
     const handleCompleteSession = async (session) => {
         const dateStr = new Date(session.scheduledDate).toLocaleDateString('en-CA');
         try {
-          // Update backend
-          await axios.put(
-            `http://localhost:3000/api/training-sessions/${session._id}`,
-            { completed: true, skipped: false },
-            {
-              headers: {
-                Authorization: `Bearer ${token}`,
-                'Content-Type': 'application/json'
-              },
-              withCredentials: true
-            }
-          );
+          await updateTrainingSession(token, session._id, { completed: true, skipped: false });
           // Update frontend state
           setTrainingPlans(prev => {
             const updated = { ...prev };
@@ -696,7 +426,7 @@ Please generate the complete training plan from ${today} through the event date 
                                 <div
                                     key={i}
                                     className={`
-                                        min-h-[100px] p-2 rounded-lg relative cursor-pointer
+                                        min-h-20 h-auto p-2 rounded-lg relative cursor-pointer break-words
                                         ${!isCurrentMonth ? 'text-gray-300' : ''}
                                         ${isSelected ? 'ring-2 ring-purple-600' : ''}
                                         ${isToday ? 'bg-orange-50 ring-2 ring-orange-400' : ''}
@@ -716,7 +446,7 @@ Please generate the complete training plan from ${today} through the event date 
                                         {d.getDate()}
                                     </span>
                                     {hasTraining && (
-                                        <div className="mt-6 text-sm">
+                                        <div className="mt-6 text-xs sm:text-sm md:text-base break-words">
                                             {trainingPlans[dateStr].type}
                                         </div>
                                     )}
@@ -727,9 +457,9 @@ Please generate the complete training plan from ${today} through the event date 
                 </div>
 
                 <div className="flex justify-end gap-4 mt-4">
-                    <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
+                    {/* <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
                         {loading ? 'Generating...' : 'Create new plan'}
-                    </Button>
+                    </Button> */}
                     <Button variant="outline" onClick={handleExport}>Export</Button>
                 </div>
             </div>

@@ -22,12 +22,13 @@ export async function getTrainingPlans(token) {
   return response.data;
 }
 
-export async function exportTrainingPlan(token) {
+export async function exportTrainingPlanICS(token) {
   const response = await axios.get('http://localhost:3000/api/training-plans/export-ics', {
     headers: {
       'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
+      'Accept': 'text/calendar'
     },
+    responseType: 'blob',
     withCredentials: true
   });
   return response.data;
@@ -44,9 +45,6 @@ export async function generateTrainingPlanWithAI({
   today,
   token
 }) {
-  console.log('Generating training plan...');
-  console.log(fitnessstatus, workoutfrequency, specialevent, eventdate, sportstoimprove, healthissues, targettime, today);
-  
   const response = await axios.post(
     'http://localhost:3000/api/training-plans/generate',
     {
@@ -63,6 +61,20 @@ export async function generateTrainingPlanWithAI({
       ? { headers: { Authorization: `Bearer ${token}` } }
       : undefined
   );
-  console.log(response.data);
+  return response.data;
+}
+
+export async function updateTrainingSession(token, sessionId, updateData) {
+  const response = await axios.put(
+    `http://localhost:3000/api/training-sessions/${sessionId}`,
+    updateData,
+    {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      withCredentials: true
+    }
+  );
   return response.data;
 } 
