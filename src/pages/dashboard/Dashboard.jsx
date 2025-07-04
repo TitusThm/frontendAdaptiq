@@ -260,7 +260,7 @@ export default function Dashboard() {
     <div className="container mx-auto p-6 max-w-7xl">
     <div className="flex justify-between items-center mb-6">
       <h1 className="text-4xl font-bold text-purple-600">Your Training Overview</h1>
-      <a href="https://www.strava.com/oauth/authorize?client_id=161844&response_type=code&redirect_uri=http://localhost:3000/strava/callback&approval_prompt=auto&scope=activity:read_all">
+      <a href="https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all">
         <Button className="hidden bg-orange-500 sm:flex">
           <Plus className="mr-2" size={20} />
           Get Strava Data
