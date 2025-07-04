@@ -54,17 +54,32 @@ export const getPremiumStatus = (user) => {
  * @param {Function} setShowPremiumModal - Function to show premium upgrade modal
  * @param {Function} navigate - React router navigate function
  * @param {Function} setChatHistory - Optional: Function to set chat history for chat-like interfaces
+ * @param {Function} setPlanEndDate - Optional: Function to set plan end date from error response
  * @returns {boolean} - True if error was handled, false if it needs further processing
  */
-export const handlePremiumError = (error, setShowPremiumModal, navigate, setChatHistory = null) => {
-  // Handle premium requirement from backend
-  if (error.message === 'PREMIUM_REQUIRED') {
+export const handlePremiumError = (error, setShowPremiumModal, navigate, setChatHistory = null, setPlanEndDate = null) => {
+  // Handle premium requirement from backend (check both message and code fields)
+  if (error.message === 'PREMIUM_REQUIRED' || error.code === 'PREMIUM_REQUIRED') {
+    // If backend provided plan end date, use it
+    if (error.planEndDate && setPlanEndDate) {
+      setPlanEndDate(new Date(error.planEndDate));
+    }
     setShowPremiumModal(true);
     return true;
   }
   
+  // Handle questionnaire update restriction specifically
+  if (error.code === 'QUESTIONNAIRE_CHECK_ERROR') {
+    if (setChatHistory) {
+      setChatHistory(prev => [...prev, 
+        { type: 'error', content: error.userMessage || 'Unable to verify questionnaire update permissions. Please try again.' }
+      ]);
+    }
+    return true;
+  }
+  
   // Handle authentication errors
-  if (error.message === 'AUTHENTICATION_REQUIRED') {
+  if (error.message === 'AUTHENTICATION_REQUIRED' || error.code === 'USER_NOT_FOUND') {
     if (setChatHistory) {
       setChatHistory(prev => [...prev, 
         { type: 'error', content: error.userMessage || 'Your session has expired. Please log in again.' }
@@ -178,4 +193,62 @@ export const formatSubscriptionStatus = (user) => {
     status: 'Free Plan',
     description: 'Upgrade to Premium for advanced features'
   };
+};
+
+/**
+ * Calculate the end date of training plans
+ * @param {Array} plans - Array of training plan objects
+ * @returns {Date|null} - Latest plan end date or null if no active plans
+ */
+export const getLatestPlanEndDate = (plans) => {
+  if (!plans || plans.length === 0) {
+    return null;
+  }
+
+  let latestEndDate = null;
+
+  plans.forEach(plan => {
+    if (!plan.trainingSessions || plan.trainingSessions.length === 0) {
+      return;
+    }
+
+    // Find the latest session date (plan end date)
+    const planEndDate = new Date(Math.max(...plan.trainingSessions.map(session => 
+      new Date(session.scheduledDate).getTime()
+    )));
+
+    if (!latestEndDate || planEndDate > latestEndDate) {
+      latestEndDate = planEndDate;
+    }
+  });
+
+  return latestEndDate;
+};
+
+/**
+ * Check if training plans are currently active
+ * @param {Array} plans - Array of training plan objects
+ * @returns {boolean} - True if any plan is still active
+ */
+export const hasActivePlans = (plans) => {
+  if (!plans || plans.length === 0) {
+    return false;
+  }
+
+  const now = new Date();
+  now.setHours(23, 59, 59, 999); // Set to end of today for comparison
+
+  return plans.some(plan => {
+    if (!plan.trainingSessions || plan.trainingSessions.length === 0) {
+      return false;
+    }
+
+    // Find the latest session date (plan end date)
+    const planEndDate = new Date(Math.max(...plan.trainingSessions.map(session => 
+      new Date(session.scheduledDate).getTime()
+    )));
+
+    // Plan is active if the last session is today or in the future
+    return planEndDate >= now;
+  });
 }; 
