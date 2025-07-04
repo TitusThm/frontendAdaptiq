@@ -119,7 +119,7 @@ export default function Analytics() {
             <h3 className="text-2xl font-bold mb-4 text-gray-800">Premium Analytics</h3>
             <p className="text-gray-600 mb-6">
               Get detailed insights into your training progress, performance metrics, and personalized analytics.
-              Unlock comprehensive data visualization and advanced statistics!
+              Unlock comprehensive data visualization and advanced statistics with Premium!
             </p>
             <div className="flex gap-3 justify-center">
               <Button 

@@ -3,8 +3,7 @@ import { Button } from "../../components/ui/button";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { Calendar } from "../../components/ui/calendar";
-import { ChevronLeft, ChevronRight, Crown, Lock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Calendar as CalendarIcon } from "lucide-react";
 import { Dialog } from "../../components/ui/dialog";
 import { DialogContent, DialogTitle } from "../../components/ui/dialog";
 import {
@@ -33,6 +32,7 @@ export default function Calender() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [userData, setUserData] = useState(null);
     const [showPremiumModal, setShowPremiumModal] = useState(false);
+    const [premiumModalTrigger, setPremiumModalTrigger] = useState('chat'); // 'chat' or 'export'
     const navigate = useNavigate();
     const location = useLocation();
     const { token, user } = useAuth();
@@ -168,6 +168,7 @@ export default function Calender() {
         
         // Check for premium access before sending message
         if (!isPremium) {
+            setPremiumModalTrigger('chat');
             setShowPremiumModal(true);
             return;
         }
@@ -209,6 +210,7 @@ export default function Calender() {
     const handleKeyPress = (e) => {
         if (e.key === 'Enter') {
             if (!isPremium) {
+                setPremiumModalTrigger('chat');
                 setShowPremiumModal(true);
             } else {
                 sendMessage();
@@ -218,6 +220,13 @@ export default function Calender() {
 
     // Export ICS
     const handleExport = async () => {
+        // Check for premium access before exporting
+        if (!isPremium) {
+            setPremiumModalTrigger('export');
+            setShowPremiumModal(true);
+            return;
+        }
+
         try {
             const data = await exportTrainingPlanICS(token);
             const blob = new Blob([data], { type: 'text/calendar' });
@@ -360,14 +369,21 @@ export default function Calender() {
                                 <Crown className="w-8 h-8 text-white" />
                             </div>
                         </div>
-                        <h3 className="text-2xl font-bold mb-4 text-gray-800">Premium Feature</h3>
+                        <h3 className="text-2xl font-bold mb-4 text-gray-800">
+                            {premiumModalTrigger === 'chat' ? 'ASK Q' : 'Calendar Export'}
+                        </h3>
                         <p className="text-gray-600 mb-6">
-                            {input.trim() ? (
-                                <>Great question! The AI Sports Assistant Q is available for Premium users only. 
-                                Upgrade now to get personalized answers to "<em>{input.length > 50 ? input.substring(0, 50) + '...' : input}</em>" and all your other fitness questions!</>
+                            {premiumModalTrigger === 'chat' ? (
+                                input.trim() ? (
+                                    <>Great question! The AI Sports Assistant Q is available for Premium users only. 
+                                    Upgrade now to get personalized answers to "<em>{input.length > 50 ? input.substring(0, 50) + '...' : input}</em>" and all your other fitness questions!</>
+                                ) : (
+                                    <>The AI Sports Assistant Q is available for Premium users only. 
+                                    Upgrade now to get personalized training advice and answers to all your fitness questions!</>
+                                )
                             ) : (
-                                <>The AI Sports Assistant Q is available for Premium users only. 
-                                Upgrade now to get personalized training advice and answers to all your fitness questions!</>
+                                <>Export your training plan as an ICS file to add it to your personal calendar. 
+                                This premium feature lets you keep all your training sessions organized across all your devices!</>
                             )}
                         </p>
                         <div className="flex gap-3 justify-center">
@@ -386,7 +402,7 @@ export default function Calender() {
                                 className="bg-purple-600 hover:bg-purple-700 px-6"
                             >
                                 <Crown className="w-4 h-4 mr-2" />
-                                Go Premium
+                                {premiumModalTrigger === 'chat' ? 'Unlock AI Assistant' : 'Enable Calendar Export'}
                             </Button>
                         </div>
                     </div>
@@ -433,7 +449,7 @@ export default function Calender() {
                         />
                         <div className="relative">
                             <Button 
-                                onClick={() => isPremium ? sendMessage() : setShowPremiumModal(true)}
+                                onClick={() => isPremium ? sendMessage() : (setPremiumModalTrigger('chat'), setShowPremiumModal(true))}
                                 disabled={loading || (isPremium && !input.trim())}
                                 className="bg-purple-600 hover:bg-purple-700"
                             >
@@ -539,7 +555,23 @@ export default function Calender() {
                         <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
                             {loading ? 'Generating...' : 'Create new plan'}
                         </Button>
-                        <Button variant="outline" onClick={handleExport}>Export</Button>
+                        <div className="relative group">
+                            <Button 
+                                variant="outline" 
+                                onClick={handleExport}
+                                className="flex items-center gap-2"
+                            >
+                                <CalendarIcon className="w-4 h-4" />
+                                Export
+                            </Button>
+                            {!isPremium && (
+                                <div className="absolute top-full right-0 mt-2 bg-purple-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                    <div className="absolute -top-1 right-4 w-2 h-2 bg-purple-600 rotate-45"></div>
+                                    <Crown className="w-3 h-3 inline mr-1" />
+                                    Premium feature - Click to upgrade!
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 
