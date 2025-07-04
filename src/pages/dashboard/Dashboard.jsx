@@ -383,7 +383,7 @@ export default function Dashboard() {
             </Button>
           ))}
         </div>
-        <a href="https://www.strava.com/oauth/authorize?client_id=161844&response_type=code&redirect_uri=http://localhost:3000/strava/callback&approval_prompt=auto&scope=activity:read_all">
+        <a href="https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all">
           <Button className="hidden bg-orange-500 sm:flex">
             <Plus className="mr-2" size={20} />
             Get Strava Data

@@ -15,97 +15,21 @@ import { UserProvider } from "./contexts/UserContext";
 import Calender from "./pages/calender/calender";
 import Premium from "./pages/premium/Premium";
 import PremiumSuccess from "./pages/premium/Success";
+import StravaCallback from "./pages/strava/StravaCallback";
 
 function App() {
   return (
     <AuthProvider>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <HomeLayout>
-              <Home />
-            </HomeLayout>
-          }
-        />
-        <Route
-          path="/login"
-          element={
-            <HomeLayout>
-              <Login />
-            </HomeLayout>
-          }
-        />
-        <Route
-          path="/signup"
-          element={
-            <HomeLayout>
-              <Registration />
-            </HomeLayout>
-          }
-        />
-        <Route
-          path="/signup/details"
-          element={
-            <HomeLayout>
-              <RegistrationDetails />
-            </HomeLayout>
-          }
-        />
-        <Route
-          path="/dashboard"
-          element={
-            <PrivateRoute>
-              <MainLayout>
-                <Dashboard />
-              </MainLayout>
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/premium"
-          element={
-            <MainLayout>
-              <Premium />
-            </MainLayout>
-          }
-        />
-        <Route
-          path="/premium/success"
-          element={
-            <PrivateRoute>
-              <PremiumSuccess />
-            </PrivateRoute>
-          }
-        />
-        {/* Redirect from Stripe success URL to our premium success page */}
-        <Route
-          path="/success"
-          element={<Navigate to="/premium/success" replace />}
-        />
-        <Route
-          path="/calender"
-          element={
-            <PrivateRoute>
-              <MainLayout>
-                <Calender />
-              </MainLayout>
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/analytics"
-          element={
-            <PrivateRoute>
-              <MainLayout>
-                <Analytics />
-              </MainLayout>
-            </PrivateRoute>
-          }
-        />
-      </Routes>
-      <UserProvider>
+      <>
         <Routes>
+          <Route
+            path="/"
+            element={
+              <HomeLayout>
+                <Home />
+              </HomeLayout>
+            }
+          />
           <Route
             path="/login"
             element={
@@ -131,26 +55,108 @@ function App() {
             }
           />
           <Route
-            path="/questionnaire"
-            element={
-              <PrivateRoute>
-                <Questionnaire />
-              </PrivateRoute>
-            }
-          />
-
-          <Route
-            path="/profile"
+            path="/dashboard"
             element={
               <PrivateRoute>
                 <MainLayout>
-                  <Profile />
+                  <Dashboard />
                 </MainLayout>
               </PrivateRoute>
             }
           />
+          <Route
+            path="/premium"
+            element={
+              <MainLayout>
+                <Premium />
+              </MainLayout>
+            }
+          />
+          <Route
+            path="/premium/success"
+            element={
+              <PrivateRoute>
+                <PremiumSuccess />
+              </PrivateRoute>
+            }
+          />
+          {/* Redirect from Stripe success URL to our premium success page */}
+          <Route
+            path="/success"
+            element={<Navigate to="/premium/success" replace />}
+          />
+          <Route
+            path="/calender"
+            element={
+              <PrivateRoute>
+                <MainLayout>
+                  <Calender />
+                </MainLayout>
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/analytics"
+            element={
+              <PrivateRoute>
+                <MainLayout>
+                  <Analytics />
+                </MainLayout>
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/strava/callback"
+            element={<StravaCallback />}
+          />
         </Routes>
-      </UserProvider>
+        <UserProvider>
+          <Routes>
+            <Route
+              path="/login"
+              element={
+                <HomeLayout>
+                  <Login />
+                </HomeLayout>
+              }
+            />
+            <Route
+              path="/signup"
+              element={
+                <HomeLayout>
+                  <Registration />
+                </HomeLayout>
+              }
+            />
+            <Route
+              path="/signup/details"
+              element={
+                <HomeLayout>
+                  <RegistrationDetails />
+                </HomeLayout>
+              }
+            />
+            <Route
+              path="/questionnaire"
+              element={
+                <PrivateRoute>
+                  <Questionnaire />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <PrivateRoute>
+                  <MainLayout>
+                    <Profile />
+                  </MainLayout>
+                </PrivateRoute>
+              }
+            />
+          </Routes>
+        </UserProvider>
+      </>
     </AuthProvider>
   );
 }
