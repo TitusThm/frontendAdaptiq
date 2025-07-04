@@ -13,6 +13,7 @@ import {
   generateTrainingPlanWithAI,
   updateTrainingSession
 } from "../../services/trainingPlanService";
+import { sendChatMessage } from "../../services/chatService";
 
 export default function Calender() {
     const [input, setInput] = useState('');
@@ -22,7 +23,8 @@ export default function Calender() {
         content: "Hi! I'm Q, your AI sports assistant. I can help you with training plans, cycling, running, swimming, and performance optimization. Ask me anything about your fitness journey!"
       }
     ]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(false); // for chat
+    const [planLoading, setPlanLoading] = useState(false); // for plan generation overlay
     const [date, setDate] = useState(new Date());
     const [trainingPlans, setTrainingPlans] = useState({});
     const [selectedSession, setSelectedSession] = useState(null);
@@ -155,20 +157,8 @@ export default function Calender() {
             // Add user message to chat history
             setChatHistory(prev => [...prev, { type: 'user', content: input }]);
             
-            const response = await axios.post(
-                'http://localhost:3000/api/chat/generate', 
-                { message: input },
-                {
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    },
-                    withCredentials: true
-                }
-            );
-            
-            // Add AI response to chat history
-            setChatHistory(prev => [...prev, { type: 'ai', content: response.data.response }]);
+            const response = await sendChatMessage({ input, token });
+            setChatHistory(prev => [...prev, { type: 'ai', content: response.response }]);
             setInput(''); // Clear input after successful send
         } catch (error) {
             console.error('Error sending message:', error);
@@ -225,17 +215,12 @@ export default function Calender() {
 
 
     const handleGeneratePlan = async () => {
-        setLoading(true);
+        setPlanLoading(true);
         try {
             // Fetch user's questionnaire answers
-            const answersResponse = await axios.get('http://localhost:3000/api/answers/user', {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                },
-                withCredentials: true
-            });
-            const answers = Array.isArray(answersResponse.data.data) ? answersResponse.data.data : [];
+            const plans = await getTrainingPlans(token);
+            // If you want the training plan's answers, extract them from the plan object:
+            const answers = Array.isArray(plans[0]?.answers) ? plans[0].answers : [];
             const getAnswerValue = (questionKey, defaultValue = '') => {
                 const answer = answers.find(a => a.question === questionKey);
                 if (!answer) return defaultValue;
@@ -272,7 +257,7 @@ export default function Calender() {
                 today,
                 token
             });
-            fetchTrainingPlans();
+            await fetchTrainingPlans(); // Ensure this is awaited so loading stays until plans are fetched
         } catch (error) {
             console.error('Error generating training plan:', error);
             setChatHistory(prev => [...prev, {
@@ -280,7 +265,7 @@ export default function Calender() {
                 content: 'Failed to generate a new training plan.'
             }]);
         } finally {
-            setLoading(false);
+            setPlanLoading(false);
         }
     };
 
@@ -324,154 +309,168 @@ export default function Calender() {
       };
 
     return (
-        <div className="flex h-[calc(100vh-4rem)] gap-6 p-6">
-            {/* Left side - Chat Interface */}
-            <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6">
-                <h2 className="text-2xl font-bold mb-6 text-center">
-                    <span className="text-black">ASK </span>
-                    <span className="text-purple-600">Q</span>
-                </h2>
-                <div className="flex-1 overflow-auto mb-6 space-y-4">
-                    {chatHistory.map((message, index) => (
-                        <div 
-                            key={index} 
-                            className={`rounded-lg p-4 ${
-                                message.type === 'user' 
-                                    ? 'bg-purple-50 ml-8' 
-                                    : message.type === 'error'
-                                        ? 'bg-red-50 text-red-800'
-                                        : 'bg-gray-50 mr-8'
-                            }`}
-                        >
-                            <strong className="block mb-2 text-purple-600">
-                                {message.type === 'user' ? 'You' : message.type === 'error' ? 'Error' : 'Q'}:
-                            </strong>
-                            <p className="whitespace-pre-wrap">
-                                {typeof message.content === 'object'
-                                    ? (message.content.output_text || JSON.stringify(message.content, null, 2))
-                                    : message.content}
-                            </p>
-                        </div>
-                    ))}
-                </div>
-                <div className="flex gap-4">
-                    <Input
-                        value={input}
-                        onChange={e => setInput(e.target.value)}
-                        className="flex-1"
-                        placeholder="Ask about your training plan..."
-                        onKeyPress={e => e.key === 'Enter' && sendMessage()}
-                    />
-                    <Button 
-                        onClick={sendMessage}
-                        disabled={loading || !input.trim()}
-                        className="bg-purple-600 hover:bg-purple-700"
-                    >
-                        {loading ? 'Sending...' : 'Ask'}
-                    </Button>
-                </div>
-            </div>
-
-            {/* Right side - Calendar View */}
-            <div className="flex-1 bg-white rounded-lg shadow-lg p-6">
-                <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-2xl font-bold">Training Calendar</h2>
-                    <div className="flex items-center gap-4">
-                        <Button 
-                            variant="outline" 
-                            size="icon"
-                            className="h-10 w-10 rounded-full border-none"
-                            onClick={() => setDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1))}
-                        >
-                            <ChevronLeft className="h-6 w-6" />
-                        </Button>
-                        <span className="text-lg font-medium">
-                            {date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                        </span>
-                        <Button 
-                            variant="outline" 
-                            size="icon"
-                            className="h-10 w-10 rounded-full border-none"
-                            onClick={() => setDate(prev => new Date(prev.getFullYear(), prev.getMonth() + 1))}
-                        >
-                            <ChevronRight className="h-6 w-6" />
-                        </Button>
+        <>
+            {/* Loading Popup Overlay for plan generation only */}
+            {planLoading && (
+                <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+                    <div className="bg-white rounded-lg p-8 flex flex-col items-center">
+                        <svg className="animate-spin h-8 w-8 text-purple-600 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                        </svg>
+                        <span className="text-lg font-semibold text-purple-700">Generating your training plan...</span>
                     </div>
                 </div>
-                
-                <div className="calendar-wrapper">
-                    <div className="grid grid-cols-7 gap-4 mb-4">
-                        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
-                            <div key={day} className="text-center font-medium text-gray-500">
-                                {day}
+            )}
+            <div className="flex h-[calc(100vh-4rem)] gap-6 p-6">
+                {/* Left side - Chat Interface */}
+                <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6">
+                    <h2 className="text-2xl font-bold mb-6 text-center">
+                        <span className="text-black">ASK </span>
+                        <span className="text-purple-600">Q</span>
+                    </h2>
+                    <div className="flex-1 overflow-auto mb-6 space-y-4">
+                        {chatHistory.map((message, index) => (
+                            <div 
+                                key={index} 
+                                className={`rounded-lg p-4 ${
+                                    message.type === 'user' 
+                                        ? 'bg-purple-50 ml-8' 
+                                        : message.type === 'error'
+                                            ? 'bg-red-50 text-red-800'
+                                            : 'bg-gray-50 mr-8'
+                                }`}
+                            >
+                                <strong className="block mb-2 text-purple-600">
+                                    {message.type === 'user' ? 'You' : message.type === 'error' ? 'Error' : 'Q'}:
+                                </strong>
+                                <p className="whitespace-pre-wrap">
+                                    {typeof message.content === 'object'
+                                        ? (message.content.output_text || JSON.stringify(message.content, null, 2))
+                                        : message.content}
+                                </p>
                             </div>
                         ))}
                     </div>
-                    
-                    <div className="grid grid-cols-7 gap-4">
-                        {Array.from({ length: 35 }, (_, i) => {
-                            // Get the first day of the current month
-                            const firstDayOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
-                            // Calculate the day offset to start the calendar grid
-                            const startOffset = firstDayOfMonth.getDay();
-                            // Calculate the actual date for this grid position
-                            const d = new Date(date.getFullYear(), date.getMonth(), i - startOffset + 1);
-                            const dateStr = d.toLocaleDateString('en-CA'); // Use consistent date formatting
-                            const isCurrentMonth = d.getMonth() === date.getMonth();
-                            const isSelected = d.toDateString() === date.toDateString();
-                            const isToday = d.toDateString() === new Date().toDateString();
-                            const hasTraining = dateStr in trainingPlans;
-
-                            return (
-                                <div
-                                    key={i}
-                                    className={`
-                                        min-h-20 h-auto p-2 rounded-lg relative cursor-pointer break-words
-                                        ${!isCurrentMonth ? 'text-gray-300' : ''}
-                                        ${isSelected ? 'ring-2 ring-purple-600' : ''}
-                                        ${isToday ? 'bg-orange-50 ring-2 ring-orange-400' : ''}
-                                        ${hasTraining ? trainingPlans[dateStr].color : 'hover:bg-gray-50'}
-                                    `}
-                                    onClick={() => {
-                                        if (hasTraining) {
-                                            const session = { ...trainingPlans[dateStr], scheduledDate: d.toISOString() };
-                                            setSelectedSession(session);
-                                            setIsModalOpen(true);
-                                        } else {
-                                            setDate(new Date(d));
-                                        }
-                                    }}
-                                >
-                                    <span className="absolute top-2 left-2 font-medium">
-                                        {d.getDate()}
-                                    </span>
-                                    {hasTraining && (
-                                        <div className="mt-6 text-xs sm:text-sm md:text-base break-words">
-                                            {trainingPlans[dateStr].type}
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })}
+                    <div className="flex gap-4">
+                        <Input
+                            value={input}
+                            onChange={e => setInput(e.target.value)}
+                            className="flex-1"
+                            placeholder="Ask about your training plan..."
+                            onKeyPress={e => e.key === 'Enter' && sendMessage()}
+                        />
+                        <Button 
+                            onClick={sendMessage}
+                            disabled={loading || !input.trim()}
+                            className="bg-purple-600 hover:bg-purple-700"
+                        >
+                            {loading ? 'Sending...' : 'Ask'}
+                        </Button>
                     </div>
                 </div>
 
-                <div className="flex justify-end gap-4 mt-4">
-                    {/* <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
-                        {loading ? 'Generating...' : 'Create new plan'}
-                    </Button> */}
-                    <Button variant="outline" onClick={handleExport}>Export</Button>
-                </div>
-            </div>
+                {/* Right side - Calendar View */}
+                <div className="flex-1 bg-white rounded-lg shadow-lg p-6">
+                    <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-2xl font-bold">Training Calendar</h2>
+                        <div className="flex items-center gap-4">
+                            <Button 
+                                variant="outline" 
+                                size="icon"
+                                className="h-10 w-10 rounded-full border-none"
+                                onClick={() => setDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1))}
+                            >
+                                <ChevronLeft className="h-6 w-6" />
+                            </Button>
+                            <span className="text-lg font-medium">
+                                {date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                            </span>
+                            <Button 
+                                variant="outline" 
+                                size="icon"
+                                className="h-10 w-10 rounded-full border-none"
+                                onClick={() => setDate(prev => new Date(prev.getFullYear(), prev.getMonth() + 1))}
+                            >
+                                <ChevronRight className="h-6 w-6" />
+                            </Button>
+                        </div>
+                    </div>
+                    
+                    <div className="calendar-wrapper">
+                        <div className="grid grid-cols-7 gap-4 mb-4">
+                            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
+                                <div key={day} className="text-center font-medium text-gray-500">
+                                    {day}
+                                </div>
+                            ))}
+                        </div>
+                        
+                        <div className="grid grid-cols-7 gap-4">
+                            {Array.from({ length: 35 }, (_, i) => {
+                                // Get the first day of the current month
+                                const firstDayOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+                                // Calculate the day offset to start the calendar grid
+                                const startOffset = firstDayOfMonth.getDay();
+                                // Calculate the actual date for this grid position
+                                const d = new Date(date.getFullYear(), date.getMonth(), i - startOffset + 1);
+                                const dateStr = d.toLocaleDateString('en-CA'); // Use consistent date formatting
+                                const isCurrentMonth = d.getMonth() === date.getMonth();
+                                const isSelected = d.toDateString() === date.toDateString();
+                                const isToday = d.toDateString() === new Date().toDateString();
+                                const hasTraining = dateStr in trainingPlans;
 
-            <TrainingSessionModal
-                session={selectedSession}
-                open={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                onSkip={handleSkipSession}
-                onComplete={handleCompleteSession}
-            />
-        </div>
+                                return (
+                                    <div
+                                        key={i}
+                                        className={`
+                                            min-h-20 h-auto p-2 rounded-lg relative cursor-pointer break-words
+                                            ${!isCurrentMonth ? 'text-gray-300' : ''}
+                                            ${isSelected ? 'ring-2 ring-purple-600' : ''}
+                                            ${isToday ? 'bg-orange-50 ring-2 ring-orange-400' : ''}
+                                            ${hasTraining ? trainingPlans[dateStr].color : 'hover:bg-gray-50'}
+                                        `}
+                                        onClick={() => {
+                                            if (hasTraining) {
+                                                const session = { ...trainingPlans[dateStr], scheduledDate: d.toISOString() };
+                                                setSelectedSession(session);
+                                                setIsModalOpen(true);
+                                            } else {
+                                                setDate(new Date(d));
+                                            }
+                                        }}
+                                    >
+                                        <span className="absolute top-2 left-2 font-medium">
+                                            {d.getDate()}
+                                        </span>
+                                        {hasTraining && (
+                                            <div className="mt-6 text-xs sm:text-sm md:text-base break-words">
+                                                {trainingPlans[dateStr].type}
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    <div className="flex justify-end gap-4 mt-4">
+                        { <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
+                            {loading ? 'Generating...' : 'Create new plan'}
+                        </Button> }
+                        <Button variant="outline" onClick={handleExport}>Export</Button>
+                    </div>
+                </div>
+
+                <TrainingSessionModal
+                    session={selectedSession}
+                    open={isModalOpen}
+                    onClose={() => setIsModalOpen(false)}
+                    onSkip={handleSkipSession}
+                    onComplete={handleCompleteSession}
+                />
+            </div>
+        </>
     );
 }
 
