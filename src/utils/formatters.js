@@ -8,14 +8,11 @@
  */
 const GOAL_TYPE_DISPLAY = {
   'GENERAL_FITNESS': 'General Fitness',
-  'WEIGHT_LOSS': 'Weight Loss',
-  'MUSCLE_GAIN': 'Muscle Gain', 
-  'MARATHON_TRAINING': 'Marathon Training',
-  'TRIATHLON_TRAINING': 'Triathlon Training',
-  'CYCLING_PERFORMANCE': 'Cycling Performance',
-  'SWIMMING_TECHNIQUE': 'Swimming Technique',
-  'ENDURANCE_BUILDING': 'Endurance Building',
-  'STRENGTH_TRAINING': 'Strength Training'
+  'MARATHON': 'Marathon',
+  'HALF_MARATHON': 'Half Marathon',
+  'TRIATHLON': 'Triathlon',
+  'CYCLING_EVENT': 'Cycling Event',
+  'SWIMMING_EVENT': 'Swimming Event',
 };
 
 /**
@@ -26,26 +23,9 @@ const SESSION_TYPE_DISPLAY = {
   'CYCLING': 'Cycling', 
   'SWIMMING': 'Swimming',
   'MULTI_SPORT': 'Multi Sport',
-  'STRENGTH': 'Strength Training',
-  'CARDIO': 'Cardio',
-  'FLEXIBILITY': 'Flexibility',
-  'RECOVERY': 'Recovery',
-  'CROSS_TRAINING': 'Cross Training'
+  'REST': 'Rest',
 };
 
-/**
- * Training intensity display names
- */
-const INTENSITY_DISPLAY = {
-  'LOW': 'Low',
-  'MODERATE': 'Moderate', 
-  'HIGH': 'High',
-  'VERY_HIGH': 'Very High',
-  'RECOVERY': 'Recovery',
-  'EASY': 'Easy',
-  'MEDIUM': 'Medium',
-  'HARD': 'Hard'
-};
 
 /**
  * Fitness status display names
@@ -75,16 +55,6 @@ export const formatGoalType = (goalType) => {
 export const formatSessionType = (sessionType) => {
   if (!sessionType) return '';
   return SESSION_TYPE_DISPLAY[sessionType] || formatEnumFallback(sessionType);
-};
-
-/**
- * Format training intensity for display
- * @param {string} intensity - Backend intensity (e.g., 'VERY_HIGH')
- * @returns {string} - Formatted display name (e.g., 'Very High')
- */
-export const formatIntensity = (intensity) => {
-  if (!intensity) return '';
-  return INTENSITY_DISPLAY[intensity] || formatEnumFallback(intensity);
 };
 
 /**
