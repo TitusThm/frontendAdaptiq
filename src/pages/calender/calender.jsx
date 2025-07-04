@@ -3,7 +3,7 @@ import { Button } from "../../components/ui/button";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { ChevronLeft, ChevronRight, Crown, Calendar as CalendarIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Calendar as CalendarIcon, Footprints, Bike, Waves, Layers, Moon } from "lucide-react";
 import { Dialog } from "../../components/ui/dialog";
 import { DialogContent, DialogTitle } from "../../components/ui/dialog";
 import {
@@ -15,7 +15,7 @@ import {
 import { sendChatMessage } from "../../services/chatService";
 import { getUser } from "../../api/user/user";
 import { isPremiumUser, handlePremiumError, PREMIUM_FEATURES } from "../../utils/premiumHelper";
-import { formatSessionType } from "../../utils/formatters";
+import { formatSessionType, formatIntensity } from "../../utils/formatters";
 
 export default function Calender() {
     const [input, setInput] = useState('');
@@ -159,8 +159,29 @@ export default function Calender() {
                 return 'bg-blue-100 text-blue-800';
             case 'SWIMMING':
                 return 'bg-purple-100 text-purple-800';
+            case 'MULTI_SPORT':
+                return 'bg-orange-100 text-orange-800';
+            case 'REST_DAY':
+                return 'bg-gray-100 text-gray-800';
             default:
                 return 'bg-gray-100 text-gray-800';
+        }
+    };
+
+    const getIconForType = (type) => {
+        switch (type) {
+            case 'RUNNING':
+                return <Footprints className="w-3 h-3" />;
+            case 'CYCLING':
+                return <Bike className="w-3 h-3" />;
+            case 'SWIMMING':
+                return <Waves className="w-3 h-3" />;
+            case 'MULTI_SPORT':
+                return <Layers className="w-3 h-3" />;
+            case 'REST':
+                return <Moon className="w-3 h-3" />;
+            default:
+                return null;
         }
     };
 
@@ -537,12 +558,15 @@ export default function Calender() {
                                                 }
                                             }}
                                         >
-                                            <span className="absolute top-2 left-2 font-medium">
-                                                {d.getDate()}
-                                            </span>
+                                            <div className="absolute top-2 left-2 right-2 flex justify-between items-center">
+                                                <span className="font-medium">
+                                                    {d.getDate()}
+                                                </span>
+                                                {hasTraining && getIconForType(trainingPlans[dateStr].type)}
+                                            </div>
                                             {hasTraining && (
-                                                <div className="mt-6 text-xs sm:text-sm md:text-base break-words">
-                                                    {formatSessionType(trainingPlans[dateStr].type)}
+                                                <div className="mt-6 text-xs sm:text-sm md:text-base line-clamp-2" title={trainingPlans[dateStr].title || formatSessionType(trainingPlans[dateStr].type)}>
+                                                    {trainingPlans[dateStr].title || formatSessionType(trainingPlans[dateStr].type)}
                                                 </div>
                                             )}
                                         </div>
@@ -598,7 +622,7 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
                 <button onClick={onClose} className="absolute top-4 right-4 text-4xl"></button>
                 <div className="mt-4 space-y-4">
                     <div>
-                        <span className="block text-lg font-bold text-purple-700 mb-2">{formatSessionType(session.type)}</span>
+                        <span className="block text-lg font-bold text-purple-700 mb-2">{session.title || formatSessionType(session.type)}</span>
                         <span className="block text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</span>
                     </div>
                     <div>
@@ -610,6 +634,9 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
                     </div>
                     <div>
                         <b>Time:</b> {session.duration ? `${session.duration} min` : "—"}
+                    </div>
+                    <div>
+                        <b>Intensity:</b> {session.intensity ? formatIntensity(session.intensity) : "—"}
                     </div>
                     <div>
                         <b>Status:</b> {session.skipped ? <span className="text-red-600 font-semibold">Skipped</span> : session.completed ? <span className="text-green-600 font-semibold">Completed</span> : <span className="text-yellow-600 font-semibold">Planned</span>}

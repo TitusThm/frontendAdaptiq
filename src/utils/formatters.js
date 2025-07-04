@@ -26,6 +26,16 @@ const SESSION_TYPE_DISPLAY = {
   'REST': 'Rest',
 };
 
+/**
+ * Intensity level display names
+ */
+const INTENSITY_DISPLAY = {
+  'ZONE1': 'Zone 1 - Very Easy (Recovery)',
+  'ZONE2': 'Zone 2 - Easy (Endurance)',
+  'ZONE3': 'Zone 3 - Moderate (Aerobic)',
+  'ZONE4': 'Zone 4 - Hard (Threshold)',
+  'ZONE5': 'Zone 5 - Maximum (Anaerobic)',
+};
 
 /**
  * Fitness status display names
@@ -55,6 +65,16 @@ export const formatGoalType = (goalType) => {
 export const formatSessionType = (sessionType) => {
   if (!sessionType) return '';
   return SESSION_TYPE_DISPLAY[sessionType] || formatEnumFallback(sessionType);
+};
+
+/**
+ * Format intensity level for display
+ * @param {string} intensity - Backend intensity level (e.g., 'ZONE1')
+ * @returns {string} - Formatted display name (e.g., 'Zone 1 - Easy')
+ */
+export const formatIntensity = (intensity) => {
+  if (!intensity) return '';
+  return INTENSITY_DISPLAY[intensity] || formatEnumFallback(intensity);
 };
 
 /**

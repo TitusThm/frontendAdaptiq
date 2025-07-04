@@ -10,7 +10,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { getNextTrainingSession, getTrainingPlans } from "../../services/trainingPlanService";
 import { useNavigate } from "react-router-dom";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "../../components/ui/dropdown-menu";
-import { formatSessionType, formatGoalType } from "../../utils/formatters";
+import { formatSessionType, formatGoalType, formatIntensity } from "../../utils/formatters";
 
 export default function Dashboard() {
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
@@ -682,7 +682,7 @@ export default function Dashboard() {
                     <div className="grid grid-cols-1 gap-4">
                       <div>
                         <p className="text-sm text-muted-foreground">INTENSITY</p>
-                        <p className="font-semibold">{nextSession.intensity ? nextSession.intensity.replace('ZONE', 'Zone ') : '—'}</p>
+                        <p className="font-semibold">{nextSession.intensity ? formatIntensity(nextSession.intensity) : '—'}</p>
                       </div>
                     </div>
                     <div>
