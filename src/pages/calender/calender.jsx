@@ -395,12 +395,12 @@ export default function Calender() {
 
             <div className="flex flex-1 min-h-0 gap-6 p-6">
                 {/* Left side - Chat Interface */}
-                <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6 relative">
+                <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6 relative h-[calc(100vh)]">
                     <h2 className="text-2xl font-bold mb-6 text-center">
                         <span className="text-black">ASK </span>
                         <span className="text-purple-600">Q</span>
                     </h2>
-                    <div className="flex-1 overflow-auto mb-6 space-y-4">
+                    <div className="flex-1 overflow-y-auto space-y-4 min-h-0 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
                         {chatHistory.map((message, index) => (
                             <div 
                                 key={index} 
@@ -423,7 +423,7 @@ export default function Calender() {
                             </div>
                         ))}
                     </div>
-                    <div className="flex gap-4 relative">
+                    <div className="mt-4 flex gap-4 relative">
                         <Input
                             value={input}
                             onChange={e => setInput(e.target.value)}
