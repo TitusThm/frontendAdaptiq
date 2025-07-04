@@ -60,6 +60,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { isPremiumUser, handlePremiumError, PREMIUM_FEATURES } from "@/utils/premiumHelper";
+import { getTrainingPlans } from "@/services/trainingPlanService";
 
 // Add this function at the top level, outside the component
 const formatQuestionText = (questionId) => {
@@ -92,7 +94,15 @@ export default function Profile() {
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showPremiumModal, setShowPremiumModal] = useState(false);
+  const [premiumModalTrigger, setPremiumModalTrigger] = useState('questionnaire');
+  const [hasActiveTrainingPlan, setHasActiveTrainingPlan] = useState(false);
+  const [planEndDate, setPlanEndDate] = useState(null);
+  const [isCheckingPlans, setIsCheckingPlans] = useState(false);
   const navigate = useNavigate();
+
+  // Check if user is premium using helper utility
+  const isPremium = isPremiumUser(userData);
 
   const fetchUserAnswers = async () => {
     try {
@@ -111,6 +121,49 @@ export default function Profile() {
     }
   };
 
+  const checkActiveTrainingPlan = async () => {
+    try {
+      setIsCheckingPlans(true);
+      const token = localStorage.getItem('authToken');
+      if (!token) return;
+
+      const plans = await getTrainingPlans(token);
+      
+      // Check if any training plan is still active (plan ends on the day of the last session)
+      const now = new Date();
+      now.setHours(23, 59, 59, 999); // Set to end of today for comparison
+      
+      let latestPlanEndDate = null;
+      const hasActivePlans = plans.some(plan => {
+        if (!plan.trainingSessions || plan.trainingSessions.length === 0) {
+          return false;
+        }
+        
+        // Find the latest session date (plan end date)
+        const planEndDate = new Date(Math.max(...plan.trainingSessions.map(session => 
+          new Date(session.scheduledDate).getTime()
+        )));
+        
+        // Track the latest plan end date for speech bubble
+        if (!latestPlanEndDate || planEndDate > latestPlanEndDate) {
+          latestPlanEndDate = planEndDate;
+        }
+        
+        // Plan is active if the last session is today or in the future
+        return planEndDate >= now;
+      });
+      
+      setHasActiveTrainingPlan(hasActivePlans);
+      setPlanEndDate(latestPlanEndDate);
+    } catch (error) {
+      console.error('Failed to check training plans:', error);
+      setHasActiveTrainingPlan(false);
+      setPlanEndDate(null);
+    } finally {
+      setIsCheckingPlans(false);
+    }
+  };
+
   const fetchUserData = async () => {
     try {
       const data = await getUser();
@@ -118,6 +171,7 @@ export default function Profile() {
       console.log("Profile picture URL:", data?.profilePicture?.filepath);
       setUserData(data);
       await fetchUserAnswers(); // Fetch answers after user data is loaded
+      await checkActiveTrainingPlan(); // Check for active training plans
     } catch (error) {
       console.error("Failed to fetch user data:", error);
     } finally {
@@ -185,6 +239,24 @@ export default function Profile() {
 
   const handleCancelDelete = () => {
     setShowDeleteModal(false);
+  };
+
+  const handleUpdateAnswers = () => {
+    // Premium users can always update answers
+    if (isPremium) {
+      navigate('/questionnaire');
+      return;
+    }
+
+    // Free users can only update if no active training plan
+    if (hasActiveTrainingPlan) {
+      setPremiumModalTrigger('questionnaire');
+      setShowPremiumModal(true);
+      return;
+    }
+
+    // Free users with no active plan can update
+    navigate('/questionnaire');
   };
 
   // Mock data for demonstration
@@ -376,12 +448,33 @@ export default function Profile() {
                   ))}
                 </CardContent>
                 <CardFooter>
-                  <Button 
-                    className="w-full"
-                    onClick={() => navigate('/questionnaire')}
-                  >
-                    Update Answers
-                  </Button>
+                  <div className="w-full relative group">
+                    <Button 
+                      className="w-full"
+                      onClick={handleUpdateAnswers}
+                      disabled={isCheckingPlans}
+                    >
+                      {isCheckingPlans ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Checking...
+                        </>
+                      ) : (
+                        'Update Answers'
+                      )}
+                    </Button>
+                    {!isPremium && hasActiveTrainingPlan && (
+                      <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-purple-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-purple-600 rotate-45"></div>
+                        <Crown className="w-3 h-3 inline mr-1" />
+                        {planEndDate ? (
+                          <>Premium feature - Available {new Date(planEndDate).toLocaleDateString()}</>
+                        ) : (
+                          <>Premium feature - Click to upgrade!</>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </CardFooter>
               </Card>
             </div>
@@ -671,6 +764,44 @@ export default function Profile() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+      )}
+
+      {/* Premium Required Modal */}
+      {showPremiumModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-8 max-w-md mx-4 text-center">
+            <div className="flex justify-center mb-4">
+              <div className="bg-gradient-to-br from-purple-500 to-purple-700 rounded-full p-4">
+                <Crown className="w-8 h-8 text-white" />
+              </div>
+            </div>
+            <h3 className="text-2xl font-bold mb-4 text-gray-800">
+              Update Questionnaire
+            </h3>
+            <p className="text-gray-600 mb-6">
+              You currently have an active training plan{planEndDate ? ` ending ${new Date(planEndDate).toLocaleDateString()}` : ''}. Premium users can update their questionnaire answers anytime during their training plan, while free users need to wait until their current plan is completed.
+            </p>
+            <div className="flex gap-3 justify-center">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowPremiumModal(false)}
+                className="px-6"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={() => {
+                  setShowPremiumModal(false);
+                  navigate('/premium');
+                }}
+                className="bg-purple-600 hover:bg-purple-700 px-6"
+              >
+                <Crown className="w-4 h-4 mr-2" />
+                Upgrade for Flexibility
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

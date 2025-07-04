@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
-import { Info, Plus, Bike, Waves, Footprints, CheckCircle, Pencil, Trash2, MoreVertical, Flame, Calendar } from "lucide-react";
+import { Info, Plus, Bike, Waves, Footprints, CheckCircle, Pencil, Trash2, MoreVertical, Flame, Calendar, Layers, Moon } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ActivityForm } from "../../components/ActivityForm";
 import { getUserActivities, deleteActivity } from "../../services/activityService";
@@ -10,6 +10,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { getNextTrainingSession, getTrainingPlans } from "../../services/trainingPlanService";
 import { useNavigate } from "react-router-dom";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "../../components/ui/dropdown-menu";
+import { formatSessionType, formatGoalType, formatIntensity } from "../../utils/formatters";
 
 export default function Dashboard() {
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
@@ -434,7 +435,7 @@ export default function Dashboard() {
             </Button>
             <div 
               className="space-y-2 pr-1 overflow-y-auto"
-              style={{ maxHeight: '570px' }}
+              style={{ maxHeight: '645px' }}
             >
               {isLoading ? (
                 <Card>
@@ -451,17 +452,25 @@ export default function Dashboard() {
               ) : (
                 activities.map((activity) => {
                   // Accent color and icon by type
-                  let accent = 'bg-purple-500';
+                  let accent = 'bg-green-500';
                   let icon = <Footprints className="w-3 h-3" />;
-                  let badge = 'bg-purple-100 text-purple-700';
+                  let badge = 'bg-green-100 text-green-800';
                   if (activity.type === 'CYCLING') {
                     accent = 'bg-blue-500';
                     icon = <Bike className="w-3 h-3" />;
-                    badge = 'bg-blue-100 text-blue-700';
+                    badge = 'bg-blue-100 text-blue-800';
                   } else if (activity.type === 'SWIMMING') {
-                    accent = 'bg-cyan-500';
+                    accent = 'bg-purple-500';
                     icon = <Waves className="w-3 h-3" />;
-                    badge = 'bg-cyan-100 text-cyan-700';
+                    badge = 'bg-purple-100 text-purple-800';
+                  } else if (activity.type === 'MULTI_SPORT') {
+                    accent = 'bg-orange-500';
+                    icon = <Layers className="w-3 h-3" />;
+                    badge = 'bg-orange-100 text-orange-800';
+                  } else if (activity.type === 'REST') {
+                    accent = 'bg-gray-500';
+                    icon = <Moon className="w-3 h-3" />;
+                    badge = 'bg-gray-100 text-gray-800';
                   }
                   return (
                     <div key={activity._id} className="flex">
@@ -469,7 +478,7 @@ export default function Dashboard() {
                         <CardContent className="pt-0 pb-3 px-3">
                           <div className="flex items-center justify-between mb-1 w-full">
                             {/* Sports badge on the left */}
-                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase ${badge}`}>{icon}{activity.type}</span>
+                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase ${badge}`}>{icon}{formatSessionType(activity.type)}</span>
                             {/* Date badge and three-dot menu on the right */}
                             <div className="flex items-center gap-1">
                               <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full text-[10px] font-medium">
@@ -529,7 +538,7 @@ export default function Dashboard() {
             <CardContent>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-2xl font-bold text-purple-600">
-                  {goal ? (goal.description || goal.type) : '—'}
+                  {goal ? (goal.description || formatGoalType(goal.type)) : '—'}
                 </span>
                 {goal && goal.endDate && (
                   <span className="text-base font-normal text-gray-500 text-right">{new Date(goal.endDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
@@ -569,7 +578,7 @@ export default function Dashboard() {
                         key={session._id}
                         className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center ${isCompleted ? 'z-20' : 'z-10'}`}
                         style={{ left: `calc(${left}% - 8px)` }}
-                        title={`${session.type} on ${sessionDate.toLocaleDateString()}${isCompleted ? ' (completed)' : ''}`}
+                        title={`${formatSessionType(session.type)} on ${sessionDate.toLocaleDateString()}${isCompleted ? ' (completed)' : ''}`}
                       >
                         <div className={`w-3 h-3 rounded-full border-2 ${isCompleted ? 'bg-purple-500 border-purple-700' : 'bg-white border-purple-400'}`} />
                       </div>
@@ -661,7 +670,38 @@ export default function Dashboard() {
                 ) : nextSession ? (
                   <>
                     <div>
-                      <h3 className="text-xl font-semibold text-purple-600">{nextSession.type || '—'}</h3>
+                      {/* Type badge */}
+                      {nextSession.type && (
+                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase mb-1 ${
+                          nextSession.type === 'RUNNING' ? 'bg-green-100 text-green-800' :
+                          nextSession.type === 'CYCLING' ? 'bg-blue-100 text-blue-800' :
+                          nextSession.type === 'SWIMMING' ? 'bg-purple-100 text-purple-800' :
+                          nextSession.type === 'MULTI_SPORT' ? 'bg-orange-100 text-orange-800' :
+                          nextSession.type === 'REST' ? 'bg-gray-100 text-gray-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}>
+                          {(() => {
+                            switch(nextSession.type) {
+                              case 'RUNNING':
+                                return <Footprints className="w-3 h-3" />;
+                              case 'CYCLING':
+                                return <Bike className="w-3 h-3" />;
+                              case 'SWIMMING':
+                                return <Waves className="w-3 h-3" />;
+                              case 'MULTI_SPORT':
+                                return <Layers className="w-3 h-3" />;
+                              case 'REST':
+                                return <Moon className="w-3 h-3" />;
+                              default:
+                                return null;
+                            }
+                          })()}
+                          {formatSessionType(nextSession.type)}
+                        </span>
+                      )}
+                      <h3 className="text-xl font-semibold text-purple-600">
+                        {nextSession.title || '—'}
+                      </h3>
                       <p className="text-muted-foreground">{nextSession.scheduledDate ? new Date(nextSession.scheduledDate).toLocaleDateString() : '—'}</p>
                     </div>
                     <div className="grid grid-cols-3 gap-4">
@@ -681,7 +721,7 @@ export default function Dashboard() {
                     <div className="grid grid-cols-1 gap-4">
                       <div>
                         <p className="text-sm text-muted-foreground">INTENSITY</p>
-                        <p className="font-semibold">{nextSession.intensity ? nextSession.intensity.replace('ZONE', 'Zone ') : '—'}</p>
+                        <p className="font-semibold">{nextSession.intensity ? formatIntensity(nextSession.intensity) : '—'}</p>
                       </div>
                     </div>
                     <div>
@@ -765,19 +805,46 @@ export default function Dashboard() {
                       ) : (
                         sessionsToConfirm.map(session => (
                           <div key={session._id} className="flex items-center justify-between border-b pb-2 last:border-b-0 last:pb-0">
-                            <div>
-                              <div className="font-semibold text-purple-700">{session.type}</div>
-                              <div className="text-sm text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</div>
-                              <div className="text-sm text-gray-500">{session.description}</div>
+                            <div className="flex items-center gap-2">
+                              {/* Type icon */}
+                              {(() => {
+                                switch(session.type) {
+                                  case 'RUNNING':
+                                    return <Footprints className="w-5 h-5 text-green-800" />;
+                                  case 'CYCLING':
+                                    return <Bike className="w-5 h-5 text-blue-800" />;
+                                  case 'SWIMMING':
+                                    return <Waves className="w-5 h-5 text-purple-800" />;
+                                  case 'MULTI_SPORT':
+                                    return <Layers className="w-5 h-5 text-orange-800" />;
+                                  case 'REST':
+                                    return <Moon className="w-5 h-5 text-gray-800" />;
+                                  default:
+                                    return null;
+                                }
+                              })()}
+                              <div>
+                                <div className="font-semibold text-purple-700">{session.title || formatSessionType(session.type)}</div>
+                                <div className="text-sm text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</div>
+                              </div>
                             </div>
-                            <Button
-                              variant="outline"
-                              className="flex items-center gap-2 border-green-600 text-green-700 hover:bg-green-600 hover:text-white"
-                              onClick={() => handleCompleteSession(session)}
-                            >
-                              <CheckCircle className="w-4 h-4" />
-                              Done
-                            </Button>
+                            <div className="flex gap-2">
+                              <Button
+                                variant="outline"
+                                className="flex items-center gap-2"
+                                onClick={() => navigate(`/calender?session=${session._id}`)}
+                              >
+                                Open
+                              </Button>
+                              <Button
+                                variant="outline"
+                                className="flex items-center gap-2 border-green-600 text-green-700 hover:bg-green-600 hover:text-white"
+                                onClick={() => handleCompleteSession(session)}
+                              >
+                                <CheckCircle className="w-4 h-4" />
+                                Done
+                              </Button>
+                            </div>
                           </div>
                         ))
                       )}

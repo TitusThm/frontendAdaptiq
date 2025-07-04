@@ -3,8 +3,7 @@ import { Button } from "../../components/ui/button";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { Calendar } from "../../components/ui/calendar";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Calendar as CalendarIcon, Footprints, Bike, Waves, Layers, Moon } from "lucide-react";
 import { Dialog } from "../../components/ui/dialog";
 import { DialogContent, DialogTitle } from "../../components/ui/dialog";
 import {
@@ -14,6 +13,9 @@ import {
   updateTrainingSession
 } from "../../services/trainingPlanService";
 import { sendChatMessage } from "../../services/chatService";
+import { getUser } from "../../api/user/user";
+import { isPremiumUser, handlePremiumError, PREMIUM_FEATURES } from "../../utils/premiumHelper";
+import { formatSessionType, formatIntensity } from "../../utils/formatters";
 
 export default function Calender() {
     const [input, setInput] = useState('');
@@ -29,9 +31,31 @@ export default function Calender() {
     const [trainingPlans, setTrainingPlans] = useState({});
     const [selectedSession, setSelectedSession] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [userData, setUserData] = useState(null);
+    const [showPremiumModal, setShowPremiumModal] = useState(false);
+    const [premiumModalTrigger, setPremiumModalTrigger] = useState('chat'); // 'chat' or 'export'
     const navigate = useNavigate();
     const location = useLocation();
     const { token, user } = useAuth();
+
+    // Check if user is premium using helper utility
+    const isPremium = isPremiumUser(userData);
+
+    // Fetch user data to check subscription status
+    useEffect(() => {
+        const fetchUserData = async () => {
+            try {
+                const data = await getUser();
+                setUserData(data);
+            } catch (error) {
+                console.error('Failed to fetch user data:', error);
+            }
+        };
+
+        if (user) {
+            fetchUserData();
+        }
+    }, [user]);
 
     // Check authentication
     useEffect(() => {
@@ -135,13 +159,41 @@ export default function Calender() {
                 return 'bg-blue-100 text-blue-800';
             case 'SWIMMING':
                 return 'bg-purple-100 text-purple-800';
+            case 'MULTI_SPORT':
+                return 'bg-orange-100 text-orange-800';
+            case 'REST_DAY':
+                return 'bg-gray-100 text-gray-800';
             default:
                 return 'bg-gray-100 text-gray-800';
         }
     };
 
+    const getIconForType = (type) => {
+        switch (type) {
+            case 'RUNNING':
+                return <Footprints className="w-3 h-3" />;
+            case 'CYCLING':
+                return <Bike className="w-3 h-3" />;
+            case 'SWIMMING':
+                return <Waves className="w-3 h-3" />;
+            case 'MULTI_SPORT':
+                return <Layers className="w-3 h-3" />;
+            case 'REST':
+                return <Moon className="w-3 h-3" />;
+            default:
+                return null;
+        }
+    };
+
     const sendMessage = async () => {
         if (!input.trim()) return;
+        
+        // Check for premium access before sending message
+        if (!isPremium) {
+            setPremiumModalTrigger('chat');
+            setShowPremiumModal(true);
+            return;
+        }
         
         try {
             setLoading(true);
@@ -162,34 +214,41 @@ export default function Calender() {
             setInput(''); // Clear input after successful send
         } catch (error) {
             console.error('Error sending message:', error);
-            if (error.response) {
-                if (error.response.status === 401) {
-                    setChatHistory(prev => [...prev, 
-                        { type: 'error', content: 'Your session has expired. Please log in again.' }
-                    ]);
-                    navigate('/login');
-                } else {
-                    const errorMessage = error.response.data.details 
-                        ? `${error.response.data.error}: ${error.response.data.details}`
-                        : error.response.data.error || 'Failed to get response from ChatGPT';
-                    setChatHistory(prev => [...prev, { type: 'error', content: errorMessage }]);
-                }
-            } else if (error.request) {
-                setChatHistory(prev => [...prev, 
-                    { type: 'error', content: 'No response received from server. Please check if the backend is running.' }
-                ]);
-            } else {
-                setChatHistory(prev => [...prev, 
-                    { type: 'error', content: 'Failed to send request' }
-                ]);
+            
+            // Use helper function for standardized premium error handling
+            const errorHandled = handlePremiumError(error, setShowPremiumModal, navigate, setChatHistory);
+            
+            if (!errorHandled) {
+                // Handle all other errors with user-friendly messages
+                const userMessage = error.userMessage || error.message || 'Failed to send message. Please try again.';
+                setChatHistory(prev => [...prev, { type: 'error', content: userMessage }]);
             }
         } finally {
             setLoading(false);
         }
     };
 
+    // Handle input key press
+    const handleKeyPress = (e) => {
+        if (e.key === 'Enter') {
+            if (!isPremium) {
+                setPremiumModalTrigger('chat');
+                setShowPremiumModal(true);
+            } else {
+                sendMessage();
+            }
+        }
+    };
+
     // Export ICS
     const handleExport = async () => {
+        // Check for premium access before exporting
+        if (!isPremium) {
+            setPremiumModalTrigger('export');
+            setShowPremiumModal(true);
+            return;
+        }
+
         try {
             const data = await exportTrainingPlanICS(token);
             const blob = new Blob([data], { type: 'text/calendar' });
@@ -322,14 +381,64 @@ export default function Calender() {
                     </div>
                 </div>
             )}
+
+            {/* Premium Required Modal */}
+            {showPremiumModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white rounded-lg p-8 max-w-md mx-4 text-center">
+                        <div className="flex justify-center mb-4">
+                            <div className="bg-gradient-to-br from-purple-500 to-purple-700 rounded-full p-4">
+                                <Crown className="w-8 h-8 text-white" />
+                            </div>
+                        </div>
+                        <h3 className="text-2xl font-bold mb-4 text-gray-800">
+                            {premiumModalTrigger === 'chat' ? 'ASK Q' : 'Calendar Export'}
+                        </h3>
+                        <p className="text-gray-600 mb-6">
+                            {premiumModalTrigger === 'chat' ? (
+                                input.trim() ? (
+                                    <>Great question! The AI Sports Assistant Q is available for Premium users only. 
+                                    Upgrade now to get personalized answers to "<em>{input.length > 50 ? input.substring(0, 50) + '...' : input}</em>" and all your other fitness questions!</>
+                                ) : (
+                                    <>The AI Sports Assistant Q is available for Premium users only. 
+                                    Upgrade now to get personalized training advice and answers to all your fitness questions!</>
+                                )
+                            ) : (
+                                <>Export your training plan as an ICS file to add it to your personal calendar. 
+                                This premium feature lets you keep all your training sessions organized across all your devices!</>
+                            )}
+                        </p>
+                        <div className="flex gap-3 justify-center">
+                            <Button 
+                                variant="outline" 
+                                onClick={() => setShowPremiumModal(false)}
+                                className="px-6"
+                            >
+                                Cancel
+                            </Button>
+                            <Button 
+                                onClick={() => {
+                                    setShowPremiumModal(false);
+                                    navigate('/premium');
+                                }}
+                                className="bg-purple-600 hover:bg-purple-700 px-6"
+                            >
+                                <Crown className="w-4 h-4 mr-2" />
+                                {premiumModalTrigger === 'chat' ? 'Unlock AI Assistant' : 'Enable Calendar Export'}
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <div className="flex flex-1 min-h-0 gap-6 p-6">
                 {/* Left side - Chat Interface */}
-                <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6">
+                <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6 relative h-[calc(100vh)]">
                     <h2 className="text-2xl font-bold mb-6 text-center">
                         <span className="text-black">ASK </span>
                         <span className="text-purple-600">Q</span>
                     </h2>
-                    <div className="flex-1 overflow-auto mb-6 space-y-4">
+                    <div className="flex-1 overflow-y-auto space-y-4 min-h-0 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
                         {chatHistory.map((message, index) => (
                             <div 
                                 key={index} 
@@ -352,21 +461,30 @@ export default function Calender() {
                             </div>
                         ))}
                     </div>
-                    <div className="flex gap-4">
+                    <div className="mt-4 flex gap-4 relative">
                         <Input
                             value={input}
                             onChange={e => setInput(e.target.value)}
                             className="flex-1"
                             placeholder="Ask about your training plan..."
-                            onKeyPress={e => e.key === 'Enter' && sendMessage()}
+                            onKeyPress={handleKeyPress}
                         />
-                        <Button 
-                            onClick={sendMessage}
-                            disabled={loading || !input.trim()}
-                            className="bg-purple-600 hover:bg-purple-700"
-                        >
-                            {loading ? 'Sending...' : 'Ask'}
-                        </Button>
+                        <div className="relative">
+                            <Button 
+                                onClick={() => isPremium ? sendMessage() : (setPremiumModalTrigger('chat'), setShowPremiumModal(true))}
+                                disabled={loading || (isPremium && !input.trim())}
+                                className="bg-purple-600 hover:bg-purple-700"
+                            >
+                                {loading ? 'Sending...' : 'Ask'}
+                            </Button>
+                            {!isPremium && input.trim() && (
+                                <div className="absolute top-full right-0 mt-2 bg-purple-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap">
+                                    <div className="absolute -top-1 right-4 w-2 h-2 bg-purple-600 rotate-45"></div>
+                                    <Crown className="w-3 h-3 inline mr-1" />
+                                    Premium feature - Click to upgrade!
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 
@@ -440,12 +558,15 @@ export default function Calender() {
                                                 }
                                             }}
                                         >
-                                            <span className="absolute top-2 left-2 font-medium">
-                                                {d.getDate()}
-                                            </span>
+                                            <div className="absolute top-2 left-2 right-2 flex justify-between items-center">
+                                                <span className="font-medium">
+                                                    {d.getDate()}
+                                                </span>
+                                                {hasTraining && getIconForType(trainingPlans[dateStr].type)}
+                                            </div>
                                             {hasTraining && (
-                                                <div className="mt-6 text-xs sm:text-sm md:text-base break-words">
-                                                    {trainingPlans[dateStr].type}
+                                                <div className="mt-6 text-xs sm:text-sm md:text-base line-clamp-2" title={trainingPlans[dateStr].title || formatSessionType(trainingPlans[dateStr].type)}>
+                                                    {trainingPlans[dateStr].title || formatSessionType(trainingPlans[dateStr].type)}
                                                 </div>
                                             )}
                                         </div>
@@ -456,10 +577,26 @@ export default function Calender() {
                     </div>
 
                     <div className="flex justify-end gap-4 mt-4">
-                        { <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
+                        <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
                             {loading ? 'Generating...' : 'Create new plan'}
-                        </Button> }
-                        <Button variant="outline" onClick={handleExport}>Export</Button>
+                        </Button>
+                        <div className="relative group">
+                            <Button 
+                                variant="outline" 
+                                onClick={handleExport}
+                                className="flex items-center gap-2"
+                            >
+                                <CalendarIcon className="w-4 h-4" />
+                                Export
+                            </Button>
+                            {!isPremium && (
+                                <div className="absolute top-full right-0 mt-2 bg-purple-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                    <div className="absolute -top-1 right-4 w-2 h-2 bg-purple-600 rotate-45"></div>
+                                    <Crown className="w-3 h-3 inline mr-1" />
+                                    Premium feature - Click to upgrade!
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 
@@ -485,7 +622,7 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
                 <button onClick={onClose} className="absolute top-4 right-4 text-4xl"></button>
                 <div className="mt-4 space-y-4">
                     <div>
-                        <span className="block text-lg font-bold text-purple-700 mb-2">{session.type}</span>
+                        <span className="block text-lg font-bold text-purple-700 mb-2">{session.title || formatSessionType(session.type)}</span>
                         <span className="block text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</span>
                     </div>
                     <div>
@@ -497,6 +634,9 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
                     </div>
                     <div>
                         <b>Time:</b> {session.duration ? `${session.duration} min` : "—"}
+                    </div>
+                    <div>
+                        <b>Intensity:</b> {session.intensity ? formatIntensity(session.intensity) : "—"}
                     </div>
                     <div>
                         <b>Status:</b> {session.skipped ? <span className="text-red-600 font-semibold">Skipped</span> : session.completed ? <span className="text-green-600 font-semibold">Completed</span> : <span className="text-yellow-600 font-semibold">Planned</span>}
