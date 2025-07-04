@@ -322,7 +322,7 @@ export default function Calender() {
                     </div>
                 </div>
             )}
-            <div className="flex h-[calc(100vh-4rem)] gap-6 p-6">
+            <div className="flex flex-1 min-h-0 gap-6 p-6">
                 {/* Left side - Chat Interface */}
                 <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6">
                     <h2 className="text-2xl font-bold mb-6 text-center">
@@ -371,7 +371,7 @@ export default function Calender() {
                 </div>
 
                 {/* Right side - Calendar View */}
-                <div className="flex-1 bg-white rounded-lg shadow-lg p-6">
+                <div className="flex-1 min-h-0 bg-white rounded-lg shadow-lg p-6 flex flex-col">
                     <div className="flex justify-between items-center mb-6">
                         <h2 className="text-2xl font-bold">Training Calendar</h2>
                         <div className="flex items-center gap-4">
@@ -397,60 +397,61 @@ export default function Calender() {
                         </div>
                     </div>
                     
-                    <div className="calendar-wrapper">
-                        <div className="grid grid-cols-7 gap-4 mb-4">
-                            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
-                                <div key={day} className="text-center font-medium text-gray-500">
-                                    {day}
-                                </div>
-                            ))}
-                        </div>
-                        
-                        <div className="grid grid-cols-7 gap-4">
-                            {Array.from({ length: 35 }, (_, i) => {
-                                // Get the first day of the current month
-                                const firstDayOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
-                                // Calculate the day offset to start the calendar grid
-                                const startOffset = firstDayOfMonth.getDay();
-                                // Calculate the actual date for this grid position
-                                const d = new Date(date.getFullYear(), date.getMonth(), i - startOffset + 1);
-                                const dateStr = d.toLocaleDateString('en-CA'); // Use consistent date formatting
-                                const isCurrentMonth = d.getMonth() === date.getMonth();
-                                const isSelected = d.toDateString() === date.toDateString();
-                                const isToday = d.toDateString() === new Date().toDateString();
-                                const hasTraining = dateStr in trainingPlans;
-
-                                return (
-                                    <div
-                                        key={i}
-                                        className={`
-                                            min-h-20 h-auto p-2 rounded-lg relative cursor-pointer break-words
-                                            ${!isCurrentMonth ? 'text-gray-300' : ''}
-                                            ${isSelected ? 'ring-2 ring-purple-600' : ''}
-                                            ${isToday ? 'bg-orange-50 ring-2 ring-orange-400' : ''}
-                                            ${hasTraining ? trainingPlans[dateStr].color : 'hover:bg-gray-50'}
-                                        `}
-                                        onClick={() => {
-                                            if (hasTraining) {
-                                                const session = { ...trainingPlans[dateStr], scheduledDate: d.toISOString() };
-                                                setSelectedSession(session);
-                                                setIsModalOpen(true);
-                                            } else {
-                                                setDate(new Date(d));
-                                            }
-                                        }}
-                                    >
-                                        <span className="absolute top-2 left-2 font-medium">
-                                            {d.getDate()}
-                                        </span>
-                                        {hasTraining && (
-                                            <div className="mt-6 text-xs sm:text-sm md:text-base break-words">
-                                                {trainingPlans[dateStr].type}
-                                            </div>
-                                        )}
+                    <div className="calendar-wrapper flex-1 min-h-0 overflow-y-auto">
+                        <div className="overflow-x-auto">
+                            <div className="grid grid-cols-7 gap-4 mb-4">
+                                {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
+                                    <div key={day} className="text-center font-medium text-gray-500">
+                                        {day}
                                     </div>
-                                );
-                            })}
+                                ))}
+                            </div>
+                            <div className="grid grid-cols-7 gap-4">
+                                {Array.from({ length: 35 }, (_, i) => {
+                                    // Get the first day of the current month
+                                    const firstDayOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+                                    // Calculate the day offset to start the calendar grid
+                                    const startOffset = firstDayOfMonth.getDay();
+                                    // Calculate the actual date for this grid position
+                                    const d = new Date(date.getFullYear(), date.getMonth(), i - startOffset + 1);
+                                    const dateStr = d.toLocaleDateString('en-CA'); // Use consistent date formatting
+                                    const isCurrentMonth = d.getMonth() === date.getMonth();
+                                    const isSelected = d.toDateString() === date.toDateString();
+                                    const isToday = d.toDateString() === new Date().toDateString();
+                                    const hasTraining = dateStr in trainingPlans;
+
+                                    return (
+                                        <div
+                                            key={i}
+                                            className={`
+                                                min-h-20 max-h-24 h-auto p-2 rounded-lg relative cursor-pointer break-words overflow-y-auto
+                                                ${!isCurrentMonth ? 'text-gray-300' : ''}
+                                                ${isSelected ? 'ring-2 ring-purple-600' : ''}
+                                                ${isToday ? 'bg-orange-50 ring-2 ring-orange-400' : ''}
+                                                ${hasTraining ? trainingPlans[dateStr].color : 'hover:bg-gray-50'}
+                                            `}
+                                            onClick={() => {
+                                                if (hasTraining) {
+                                                    const session = { ...trainingPlans[dateStr], scheduledDate: d.toISOString() };
+                                                    setSelectedSession(session);
+                                                    setIsModalOpen(true);
+                                                } else {
+                                                    setDate(new Date(d));
+                                                }
+                                            }}
+                                        >
+                                            <span className="absolute top-2 left-2 font-medium">
+                                                {d.getDate()}
+                                            </span>
+                                            {hasTraining && (
+                                                <div className="mt-6 text-xs sm:text-sm md:text-base break-words">
+                                                    {trainingPlans[dateStr].type}
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
                     </div>
 
