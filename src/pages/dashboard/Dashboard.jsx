@@ -10,6 +10,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { getNextTrainingSession, getTrainingPlans } from "../../services/trainingPlanService";
 import { useNavigate } from "react-router-dom";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "../../components/ui/dropdown-menu";
+import { formatSessionType, formatGoalType } from "../../utils/formatters";
 
 export default function Dashboard() {
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
@@ -469,7 +470,7 @@ export default function Dashboard() {
                         <CardContent className="pt-0 pb-3 px-3">
                           <div className="flex items-center justify-between mb-1 w-full">
                             {/* Sports badge on the left */}
-                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase ${badge}`}>{icon}{activity.type}</span>
+                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase ${badge}`}>{icon}{formatSessionType(activity.type)}</span>
                             {/* Date badge and three-dot menu on the right */}
                             <div className="flex items-center gap-1">
                               <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full text-[10px] font-medium">
@@ -529,7 +530,7 @@ export default function Dashboard() {
             <CardContent>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-2xl font-bold text-purple-600">
-                  {goal ? (goal.description || goal.type) : '—'}
+                  {goal ? (goal.description || formatGoalType(goal.type)) : '—'}
                 </span>
                 {goal && goal.endDate && (
                   <span className="text-base font-normal text-gray-500 text-right">{new Date(goal.endDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
@@ -569,7 +570,7 @@ export default function Dashboard() {
                         key={session._id}
                         className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center ${isCompleted ? 'z-20' : 'z-10'}`}
                         style={{ left: `calc(${left}% - 8px)` }}
-                        title={`${session.type} on ${sessionDate.toLocaleDateString()}${isCompleted ? ' (completed)' : ''}`}
+                        title={`${formatSessionType(session.type)} on ${sessionDate.toLocaleDateString()}${isCompleted ? ' (completed)' : ''}`}
                       >
                         <div className={`w-3 h-3 rounded-full border-2 ${isCompleted ? 'bg-purple-500 border-purple-700' : 'bg-white border-purple-400'}`} />
                       </div>
@@ -661,7 +662,7 @@ export default function Dashboard() {
                 ) : nextSession ? (
                   <>
                     <div>
-                      <h3 className="text-xl font-semibold text-purple-600">{nextSession.type || '—'}</h3>
+                      <h3 className="text-xl font-semibold text-purple-600">{formatSessionType(nextSession.type) || '—'}</h3>
                       <p className="text-muted-foreground">{nextSession.scheduledDate ? new Date(nextSession.scheduledDate).toLocaleDateString() : '—'}</p>
                     </div>
                     <div className="grid grid-cols-3 gap-4">

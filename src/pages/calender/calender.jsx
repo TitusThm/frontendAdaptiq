@@ -15,6 +15,7 @@ import {
 import { sendChatMessage } from "../../services/chatService";
 import { getUser } from "../../api/user/user";
 import { isPremiumUser, handlePremiumError, PREMIUM_FEATURES } from "../../utils/premiumHelper";
+import { formatSessionType } from "../../utils/formatters";
 
 export default function Calender() {
     const [input, setInput] = useState('');
@@ -541,7 +542,7 @@ export default function Calender() {
                                             </span>
                                             {hasTraining && (
                                                 <div className="mt-6 text-xs sm:text-sm md:text-base break-words">
-                                                    {trainingPlans[dateStr].type}
+                                                    {formatSessionType(trainingPlans[dateStr].type)}
                                                 </div>
                                             )}
                                         </div>
@@ -597,7 +598,7 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
                 <button onClick={onClose} className="absolute top-4 right-4 text-4xl"></button>
                 <div className="mt-4 space-y-4">
                     <div>
-                        <span className="block text-lg font-bold text-purple-700 mb-2">{session.type}</span>
+                        <span className="block text-lg font-bold text-purple-700 mb-2">{formatSessionType(session.type)}</span>
                         <span className="block text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</span>
                     </div>
                     <div>

@@ -6,6 +6,7 @@ import { getUser } from "../../api/user/user";
 import { isPremiumUser, PREMIUM_FEATURES } from "../../utils/premiumHelper";
 import { Crown, Lock } from "lucide-react";
 import { Button } from "../../components/ui/button";
+import { formatSessionType, formatIntensity } from "../../utils/formatters";
 
 export default function Analytics() {
   const { user } = useAuth();
@@ -201,7 +202,7 @@ export default function Analytics() {
                         <div>
                           <p className="font-medium">{session.description}</p>
                           <p className="text-sm text-gray-600">
-                            {new Date(session.scheduledDate).toLocaleDateString()} • {session.type} • {session.intensity}
+                            {new Date(session.scheduledDate).toLocaleDateString()} • {formatSessionType(session.type)} • {formatIntensity(session.intensity)}
                           </p>
                         </div>
                         <div className="text-right">
