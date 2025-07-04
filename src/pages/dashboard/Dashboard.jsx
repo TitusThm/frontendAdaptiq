@@ -434,7 +434,7 @@ export default function Dashboard() {
             </Button>
             <div 
               className="space-y-2 pr-1 overflow-y-auto"
-              style={{ maxHeight: '570px' }}
+              style={{ maxHeight: '645px' }}
             >
               {isLoading ? (
                 <Card>

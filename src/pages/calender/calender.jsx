@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { Calendar } from "../../components/ui/calendar";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Lock } from "lucide-react";
 import { Dialog } from "../../components/ui/dialog";
 import { DialogContent, DialogTitle } from "../../components/ui/dialog";
 import {
@@ -14,6 +14,7 @@ import {
   updateTrainingSession
 } from "../../services/trainingPlanService";
 import { sendChatMessage } from "../../services/chatService";
+import { getUser } from "../../api/user/user";
 
 export default function Calender() {
     const [input, setInput] = useState('');
@@ -29,9 +30,30 @@ export default function Calender() {
     const [trainingPlans, setTrainingPlans] = useState({});
     const [selectedSession, setSelectedSession] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [userData, setUserData] = useState(null);
+    const [showPremiumModal, setShowPremiumModal] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
     const { token, user } = useAuth();
+
+    // Check if user is premium
+    const isPremium = userData?.subscription?.type === 'PREMIUM';
+
+    // Fetch user data to check subscription status
+    useEffect(() => {
+        const fetchUserData = async () => {
+            try {
+                const data = await getUser();
+                setUserData(data);
+            } catch (error) {
+                console.error('Failed to fetch user data:', error);
+            }
+        };
+
+        if (user) {
+            fetchUserData();
+        }
+    }, [user]);
 
     // Check authentication
     useEffect(() => {
@@ -143,6 +165,12 @@ export default function Calender() {
     const sendMessage = async () => {
         if (!input.trim()) return;
         
+        // Check for premium access before sending message
+        if (!isPremium) {
+            setShowPremiumModal(true);
+            return;
+        }
+        
         try {
             setLoading(true);
             
@@ -185,6 +213,17 @@ export default function Calender() {
             }
         } finally {
             setLoading(false);
+        }
+    };
+
+    // Handle input key press
+    const handleKeyPress = (e) => {
+        if (e.key === 'Enter') {
+            if (!isPremium) {
+                setShowPremiumModal(true);
+            } else {
+                sendMessage();
+            }
         }
     };
 
@@ -322,9 +361,52 @@ export default function Calender() {
                     </div>
                 </div>
             )}
+
+            {/* Premium Required Modal */}
+            {showPremiumModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white rounded-lg p-8 max-w-md mx-4 text-center">
+                        <div className="flex justify-center mb-4">
+                            <div className="bg-gradient-to-br from-purple-500 to-purple-700 rounded-full p-4">
+                                <Crown className="w-8 h-8 text-white" />
+                            </div>
+                        </div>
+                        <h3 className="text-2xl font-bold mb-4 text-gray-800">Premium Feature</h3>
+                        <p className="text-gray-600 mb-6">
+                            {input.trim() ? (
+                                <>Great question! The AI Sports Assistant Q is available for Premium users only. 
+                                Upgrade now to get personalized answers to "<em>{input.length > 50 ? input.substring(0, 50) + '...' : input}</em>" and all your other fitness questions!</>
+                            ) : (
+                                <>The AI Sports Assistant Q is available for Premium users only. 
+                                Upgrade now to get personalized training advice and answers to all your fitness questions!</>
+                            )}
+                        </p>
+                        <div className="flex gap-3 justify-center">
+                            <Button 
+                                variant="outline" 
+                                onClick={() => setShowPremiumModal(false)}
+                                className="px-6"
+                            >
+                                Cancel
+                            </Button>
+                            <Button 
+                                onClick={() => {
+                                    setShowPremiumModal(false);
+                                    navigate('/premium');
+                                }}
+                                className="bg-purple-600 hover:bg-purple-700 px-6"
+                            >
+                                <Crown className="w-4 h-4 mr-2" />
+                                Go Premium
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <div className="flex flex-1 min-h-0 gap-6 p-6">
                 {/* Left side - Chat Interface */}
-                <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6">
+                <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6 relative">
                     <h2 className="text-2xl font-bold mb-6 text-center">
                         <span className="text-black">ASK </span>
                         <span className="text-purple-600">Q</span>
@@ -352,21 +434,30 @@ export default function Calender() {
                             </div>
                         ))}
                     </div>
-                    <div className="flex gap-4">
+                    <div className="flex gap-4 relative">
                         <Input
                             value={input}
                             onChange={e => setInput(e.target.value)}
                             className="flex-1"
                             placeholder="Ask about your training plan..."
-                            onKeyPress={e => e.key === 'Enter' && sendMessage()}
+                            onKeyPress={handleKeyPress}
                         />
-                        <Button 
-                            onClick={sendMessage}
-                            disabled={loading || !input.trim()}
-                            className="bg-purple-600 hover:bg-purple-700"
-                        >
-                            {loading ? 'Sending...' : 'Ask'}
-                        </Button>
+                        <div className="relative">
+                            <Button 
+                                onClick={() => isPremium ? sendMessage() : setShowPremiumModal(true)}
+                                disabled={loading || (isPremium && !input.trim())}
+                                className="bg-purple-600 hover:bg-purple-700"
+                            >
+                                {loading ? 'Sending...' : 'Ask'}
+                            </Button>
+                            {!isPremium && input.trim() && (
+                                <div className="absolute top-full right-0 mt-2 bg-purple-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap">
+                                    <div className="absolute -top-1 right-4 w-2 h-2 bg-purple-600 rotate-45"></div>
+                                    <Crown className="w-3 h-3 inline mr-1" />
+                                    Premium feature - Click to upgrade!
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 
@@ -456,9 +547,9 @@ export default function Calender() {
                     </div>
 
                     <div className="flex justify-end gap-4 mt-4">
-                        { <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
+                        <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
                             {loading ? 'Generating...' : 'Create new plan'}
-                        </Button> }
+                        </Button>
                         <Button variant="outline" onClick={handleExport}>Export</Button>
                     </div>
                 </div>
