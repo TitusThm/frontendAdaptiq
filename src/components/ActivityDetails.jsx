@@ -10,6 +10,7 @@ import { Button } from "./ui/button";
 import { format } from "date-fns";
 import { Bike, Waves, Footprints, Layers, Moon } from "lucide-react";
 import { formatSessionType } from "../utils/formatters";
+import { RouteMap } from "./RouteMap";
 
 export function ActivityDetails({ open, onOpenChange, activity }) {
   if (!activity) return null;
@@ -105,7 +106,7 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[1200px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="mb-2">
             <DialogTitle className="text-2xl text-purple-600 mb-3">{activity.name || 'Activity Details'}</DialogTitle>
@@ -125,9 +126,11 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
           </div>
         </DialogHeader>
 
-        <div className="grid gap-6 py-4">
-          {/* Main Stats */}
-          <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 py-4">
+          {/* Left Column - Activity Details */}
+          <div className="space-y-6">
+            {/* Main Stats */}
+            <div className="grid grid-cols-3 gap-4">
             <div className="text-center p-4 bg-gray-50 rounded-lg">
               <p className="text-sm text-gray-600 mb-1">DISTANCE</p>
               <p className="text-2xl font-bold text-purple-600">{formatDistance(activity.distance)}</p>
@@ -228,6 +231,17 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
               </div>
             </div>
           )}
+          </div>
+
+          {/* Right Column - Route Map */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-purple-600">Route</h3>
+            <RouteMap 
+              route={activity.route} 
+              activityType={activity.type}
+              className="h-[500px]"
+            />
+          </div>
         </div>
 
         <DialogFooter>
