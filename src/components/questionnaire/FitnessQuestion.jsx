@@ -49,7 +49,7 @@ export default function FitnessQuestion({ onNext }) {
    */
   const handleOptionClick = (optionId) => {
     setSelectedOption(optionId);
-    onNext(optionId);
+    // Do NOT call onNext here; only highlight selection
   };
 
   return (
