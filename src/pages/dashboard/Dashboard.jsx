@@ -4,6 +4,7 @@ import { Progress } from "../../components/ui/progress";
 import { Info, Plus, Bike, Waves, Footprints, CheckCircle, Pencil, Trash2, MoreVertical, Flame, Calendar, Layers, Moon } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ActivityForm } from "../../components/ActivityForm";
+import { ActivityDetails } from "../../components/ActivityDetails";
 import { getUserActivities, deleteActivity } from "../../services/activityService";
 import { format } from "date-fns";
 import { useAuth } from "../../contexts/AuthContext";
@@ -29,6 +30,7 @@ export default function Dashboard() {
   const [streakMessage, setStreakMessage] = useState('');
   const navigate = useNavigate();
   const [editActivity, setEditActivity] = useState(null);
+  const [detailActivity, setDetailActivity] = useState(null);
 
   const fetchActivities = async () => {
     try {
@@ -471,7 +473,10 @@ export default function Dashboard() {
                   }
                   return (
                     <div key={activity._id} className="flex">
-                      <Card className="flex-1 shadow-md rounded-lg bg-white">
+                      <Card 
+                        className="flex-1 shadow-md rounded-lg bg-white cursor-pointer hover:shadow-lg transition-shadow"
+                        onClick={() => setDetailActivity(activity)}
+                      >
                         <CardContent className="pt-0 pb-3 px-3">
                           <div className="flex items-center justify-between mb-1 w-full">
                             {/* Sports badge on the left */}
@@ -489,33 +494,45 @@ export default function Dashboard() {
                               <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full text-[10px] font-medium">
                                 {format(new Date(activity.startTime), "MMM d, yyyy")}
                               </span>
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <button className="p-1 rounded hover:bg-gray-100 focus:outline-none">
-                                    <MoreVertical className="w-4 h-4 text-gray-500" />
-                                  </button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-32">
-                                  <DropdownMenuItem 
-                                    onClick={() => {/* TODO: Implement details view */}} 
-                                    className="text-gray-700"
-                                  >
-                                    <Info className="w-4 h-4 mr-2" /> Details
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem 
-                                    onClick={() => setEditActivity(activity)} 
-                                    className={`text-gray-700 ${activity.dataSource === 'STRAVA' ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                    disabled={activity.dataSource === 'STRAVA'}
-                                  >
-                                    <Pencil className="w-4 h-4 mr-2" /> Edit
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem 
-                                    onClick={() => handleDeleteActivity(activity._id)} 
-                                    className={`text-red-600 ${activity.dataSource === 'STRAVA' ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                    disabled={activity.dataSource === 'STRAVA'}
-                                  >
-                                    <Trash2 className="w-4 h-4 mr-2" /> Delete
-                                  </DropdownMenuItem>
+                                                              <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <button 
+                                      className="p-1 rounded hover:bg-gray-100 focus:outline-none"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      <MoreVertical className="w-4 h-4 text-gray-500" />
+                                    </button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end" className="w-32">
+                                    <DropdownMenuItem 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setDetailActivity(activity);
+                                      }} 
+                                      className="text-gray-700"
+                                    >
+                                      <Info className="w-4 h-4 mr-2" /> Details
+                                    </DropdownMenuItem>
+                                                                      <DropdownMenuItem 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setEditActivity(activity);
+                                      }} 
+                                      className={`text-gray-700 ${activity.dataSource === 'STRAVA' ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                      disabled={activity.dataSource === 'STRAVA'}
+                                    >
+                                      <Pencil className="w-4 h-4 mr-2" /> Edit
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleDeleteActivity(activity._id);
+                                      }} 
+                                      className={`text-red-600 ${activity.dataSource === 'STRAVA' ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                      disabled={activity.dataSource === 'STRAVA'}
+                                    >
+                                      <Trash2 className="w-4 h-4 mr-2" /> Delete
+                                    </DropdownMenuItem>
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             </div>
@@ -885,6 +902,14 @@ export default function Dashboard() {
           setEditActivity(null);
         }}
         activity={editActivity}
+      />
+
+      <ActivityDetails
+        open={!!detailActivity}
+        onOpenChange={val => {
+          if (!val) setDetailActivity(null);
+        }}
+        activity={detailActivity}
       />
     </div>
   );
