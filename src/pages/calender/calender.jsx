@@ -522,18 +522,18 @@ export default function Calender() {
                     <div className="calendar-wrapper">
                         <div>
                             <div className="grid grid-cols-7 gap-2 md:gap-4 mb-2 md:mb-4">
-                                {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
+                                {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day) => (
                                     <div key={day} className="text-center font-medium text-gray-500 text-sm md:text-base">
                                         {day}
                                     </div>
                                 ))}
                             </div>
                             <div className="grid grid-cols-7 gap-2 md:gap-4">
-                                {Array.from({ length: 35 }, (_, i) => {
+                                {Array.from({ length: 42 }, (_, i) => {
                                     // Get the first day of the current month
                                     const firstDayOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
-                                    // Calculate the day offset to start the calendar grid
-                                    const startOffset = firstDayOfMonth.getDay();
+                                    // Calculate the day offset to start the calendar grid (Monday = 0)
+                                    const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
                                     // Calculate the actual date for this grid position
                                     const d = new Date(date.getFullYear(), date.getMonth(), i - startOffset + 1);
                                     const dateStr = d.toLocaleDateString('en-CA'); // Use consistent date formatting
@@ -544,12 +544,12 @@ export default function Calender() {
 
                                     return (
                                         <div
-                                            key={i}
+                                            key={i} 
                                             className={`
-                                                aspect-square p-1 md:p-2 rounded-lg relative cursor-pointer break-words
-                                                ${!isCurrentMonth ? 'text-gray-300' : ''}
+                                                h-16 md:h-20 p-1 md:p-2 rounded-lg relative cursor-pointer break-words
+                                                ${!isCurrentMonth ? '!text-gray-400' : ''} 
                                                 ${isSelected ? 'ring-2 ring-purple-600' : ''}
-                                                ${isToday ? 'bg-orange-50 ring-2 ring-orange-400' : ''}
+                                                ${isToday ? 'ring-2 ring-red-400' : ''}
                                                 ${hasTraining ? trainingPlans[dateStr].color : 'hover:bg-gray-50'}
                                             `}
                                             onClick={() => {
