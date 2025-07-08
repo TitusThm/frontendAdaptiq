@@ -69,17 +69,17 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
   const getActivityIcon = (type) => {
     switch(type) {
       case 'RUNNING':
-        return <Footprints className="w-6 h-6 text-green-600" />;
+        return <Footprints className="w-3 h-3" />;
       case 'CYCLING':
-        return <Bike className="w-6 h-6 text-blue-600" />;
+        return <Bike className="w-3 h-3" />;
       case 'SWIMMING':
-        return <Waves className="w-6 h-6 text-purple-600" />;
+        return <Waves className="w-3 h-3" />;
       case 'MULTI_SPORT':
-        return <Layers className="w-6 h-6 text-orange-600" />;
+        return <Layers className="w-3 h-3" />;
       case 'REST':
-        return <Moon className="w-6 h-6 text-gray-600" />;
+        return <Moon className="w-3 h-3" />;
       default:
-        return <Footprints className="w-6 h-6 text-gray-600" />;
+        return <Footprints className="w-3 h-3" />;
     }
   };
 
@@ -107,22 +107,20 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-center gap-3 mb-2">
-            {getActivityIcon(activity.type)}
-            <div className="flex-1">
-              <DialogTitle className="text-2xl text-purple-600">{activity.name || 'Activity Details'}</DialogTitle>
-              <div className="flex items-center gap-2 mt-1">
-                <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold uppercase ${getActivityBadgeColor(activity.type)}`}>
-                  {formatSessionType(activity.type)}
-                </span>
-                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                  activity.dataSource === 'STRAVA' 
-                    ? 'bg-orange-100 text-orange-700'
-                    : 'bg-gray-100 text-gray-600'
-                }`}>
-                  {activity.dataSource === 'STRAVA' ? 'STRAVA' : 'MANUAL'}
-                </span>
-              </div>
+          <div className="mb-2">
+            <DialogTitle className="text-2xl text-purple-600 mb-3">{activity.name || 'Activity Details'}</DialogTitle>
+            <div className="flex items-center gap-2">
+              <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold uppercase ${getActivityBadgeColor(activity.type)}`}>
+                {getActivityIcon(activity.type)}
+                {formatSessionType(activity.type)}
+              </span>
+              <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                activity.dataSource === 'STRAVA' 
+                  ? 'bg-orange-100 text-orange-700'
+                  : 'bg-gray-100 text-gray-600'
+              }`}>
+                {activity.dataSource === 'STRAVA' ? 'STRAVA' : 'MANUAL'}
+              </span>
             </div>
           </div>
         </DialogHeader>
