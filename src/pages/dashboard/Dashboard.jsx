@@ -362,41 +362,41 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="container mx-auto p-6 max-w-7xl">
-    <div className="flex justify-between items-center mb-6">
-      <h1 className="text-4xl font-bold text-purple-600">Your Training Overview</h1>
-      <div className="flex gap-2 items-center">
-        {/* Temporary streak testing buttons - remove in production */}
-        <div className="hidden sm:flex gap-1 mr-4 p-2 bg-yellow-100 rounded-lg border border-yellow-300">
-          <span className="text-xs text-yellow-700 mr-2">Test Streak:</span>
-          {[0, 1, 3, 7, 12].map(num => (
-            <Button 
-              key={num}
-              size="sm" 
-              variant="outline" 
-              className="text-xs px-2 py-1 h-6"
-              onClick={() => {
-                setWorkoutStreak(num);
-                setStreakMessage(num === 0 ? 'No workouts yet' : num === 1 ? 'Great start!' : num < 5 ? 'Building momentum!' : num < 10 ? 'You\'re on fire!' : 'Incredible consistency!');
-              }}
-            >
-              {num}
+    <div className="container mx-auto p-4 sm:p-6 max-w-7xl pb-16 sm:pb-12">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-4xl font-bold text-purple-600">Your Training Overview</h1>
+        <div className="flex gap-2 items-center">
+          {/* Temporary streak testing buttons - remove in production */}
+          <div className="hidden sm:flex gap-1 mr-4 p-2 bg-yellow-100 rounded-lg border border-yellow-300">
+            <span className="text-xs text-yellow-700 mr-2">Test Streak:</span>
+            {[0, 1, 3, 7, 12].map(num => (
+              <Button 
+                key={num}
+                size="sm" 
+                variant="outline" 
+                className="text-xs px-2 py-1 h-6"
+                onClick={() => {
+                  setWorkoutStreak(num);
+                  setStreakMessage(num === 0 ? 'No workouts yet' : num === 1 ? 'Great start!' : num < 5 ? 'Building momentum!' : num < 10 ? 'You\'re on fire!' : 'Incredible consistency!');
+                }}
+              >
+                {num}
+              </Button>
+            ))}
+          </div>
+          <a href="https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all">
+            <Button className="hidden bg-orange-500 sm:flex">
+              <Plus className="mr-2" size={20} />
+              Get Strava Data
             </Button>
-          ))}
+          </a>
         </div>
-        <a href="https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all">
-          <Button className="hidden bg-orange-500 sm:flex">
-            <Plus className="mr-2" size={20} />
-            Get Strava Data
-          </Button>
-        </a>
       </div>
-    </div>
       
-      {/* Main grid container with 2 columns */}
-      <div className="grid grid-cols-1 md:[grid-template-columns:1.5fr_1fr] gap-6 min-h-[calc(100vh-8rem)] h-full">
+      {/* Main grid container with 2 columns - flexible height for dynamic content */}
+      <div className="grid grid-cols-1 md:[grid-template-columns:1.5fr_1fr] gap-6 min-h-[calc(100vh-12rem)] md:items-start auto-rows-max">
         {/* Left Column */}
-        <div className="space-y-6 flex flex-col h-full min-h-0">
+        <div className="space-y-6 flex flex-col">
           {/* Training Overview Section */}
           <div className="grid md:[grid-template-columns:1fr_2fr] gap-6">
             {/* This Week */}
@@ -423,7 +423,7 @@ export default function Dashboard() {
           </div>
 
           {/* Recent Activities Section */}
-          <section className="flex flex-col flex-1 min-h-0 h-full">
+          <section className="flex flex-col">
             <h2 className="text-2xl font-bold mb-3">Recent Activities</h2>
             <Button 
               className="w-full mb-3" 
@@ -433,10 +433,7 @@ export default function Dashboard() {
               <Plus className="mr-2" size={18} />
               Add Activity
             </Button>
-            <div 
-              className="space-y-2 pr-1 overflow-y-auto"
-              style={{ maxHeight: '645px' }}
-            >
+            <div className="space-y-2 pr-1 min-h-[700px] max-h-[60vh] md:max-h-[calc(100vh-25rem)] overflow-y-auto">
               {isLoading ? (
                 <Card>
                   <CardContent className="pt-4 pb-4">
@@ -481,26 +478,46 @@ export default function Dashboard() {
                             <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase ${badge}`}>{icon}{formatSessionType(activity.type)}</span>
                             {/* Date badge and three-dot menu on the right */}
                             <div className="flex items-center gap-1">
+                              {/* Data source badge */}
+                              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
+                                activity.dataSource === 'STRAVA' 
+                                  ? 'bg-orange-100 text-orange-700'
+                                  : 'bg-gray-100 text-gray-600'
+                              }`}>
+                                {activity.dataSource === 'STRAVA' ? 'STRAVA' : 'MANUAL'}
+                              </span>
                               <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full text-[10px] font-medium">
                                 {format(new Date(activity.startTime), "MMM d, yyyy")}
                               </span>
-                              {activity.dataSource === 'MANUALLY' && (
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <button className="p-1 rounded hover:bg-gray-100 focus:outline-none">
-                                      <MoreVertical className="w-4 h-4 text-gray-500" />
-                                    </button>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end" className="w-32">
-                                    <DropdownMenuItem onClick={() => setEditActivity(activity)} className="text-purple-700">
-                                      <Pencil className="w-4 h-4 mr-2" /> Edit
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleDeleteActivity(activity._id)} className="text-red-600">
-                                      <Trash2 className="w-4 h-4 mr-2" /> Delete
-                                    </DropdownMenuItem>
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              )}
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <button className="p-1 rounded hover:bg-gray-100 focus:outline-none">
+                                    <MoreVertical className="w-4 h-4 text-gray-500" />
+                                  </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-32">
+                                  <DropdownMenuItem 
+                                    onClick={() => {/* TODO: Implement details view */}} 
+                                    className="text-gray-700"
+                                  >
+                                    <Info className="w-4 h-4 mr-2" /> Details
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
+                                    onClick={() => setEditActivity(activity)} 
+                                    className={`text-gray-700 ${activity.dataSource === 'STRAVA' ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                    disabled={activity.dataSource === 'STRAVA'}
+                                  >
+                                    <Pencil className="w-4 h-4 mr-2" /> Edit
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
+                                    onClick={() => handleDeleteActivity(activity._id)} 
+                                    className={`text-red-600 ${activity.dataSource === 'STRAVA' ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                    disabled={activity.dataSource === 'STRAVA'}
+                                  >
+                                    <Trash2 className="w-4 h-4 mr-2" /> Delete
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
                             </div>
                           </div>
                           <h3 className="font-semibold text-base mb-0.5 truncate">{activity.name}</h3>
@@ -529,7 +546,7 @@ export default function Dashboard() {
         </div>
 
         {/* Right Column */}
-        <div className="space-y-6 flex-1 min-h-0">
+        <div className="space-y-6">
           {/* Current Goal Section */}
           <Card>
             <CardHeader>

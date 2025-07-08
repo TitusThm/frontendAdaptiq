@@ -431,14 +431,14 @@ export default function Calender() {
                 </div>
             )}
 
-            <div className="flex flex-1 min-h-0 gap-6 p-6">
+            <div className="flex flex-1 gap-6 p-6 max-w-[2000px] mx-auto">
                 {/* Left side - Chat Interface */}
-                <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6 relative h-[calc(100vh)]">
+                <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6 relative max-h-[80vh] min-h-[500px]">
                     <h2 className="text-2xl font-bold mb-6 text-center">
                         <span className="text-black">ASK </span>
                         <span className="text-purple-600">Q</span>
                     </h2>
-                    <div className="flex-1 overflow-y-auto space-y-4 min-h-0 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+                    <div className="flex-1 overflow-y-auto space-y-4 min-h-0 pr-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
                         {chatHistory.map((message, index) => (
                             <div 
                                 key={index} 
@@ -460,8 +460,12 @@ export default function Calender() {
                                 </p>
                             </div>
                         ))}
+                        {/* Add some bottom padding to ensure last message isn't hidden behind input */}
+                        <div className="h-4"></div>
                     </div>
-                    <div className="mt-4 flex gap-4 relative">
+                    
+                    {/* Sticky input at bottom */}
+                    <div className="mt-4 flex gap-4 relative bg-white border-t pt-4">
                         <Input
                             value={input}
                             onChange={e => setInput(e.target.value)}
@@ -489,7 +493,7 @@ export default function Calender() {
                 </div>
 
                 {/* Right side - Calendar View */}
-                <div className="flex-1 min-h-0 bg-white rounded-lg shadow-lg p-6 flex flex-col">
+                <div className="flex-1 bg-white rounded-lg shadow-lg p-6 flex flex-col">
                     <div className="flex justify-between items-center mb-6">
                         <h2 className="text-2xl font-bold">Training Calendar</h2>
                         <div className="flex items-center gap-4">
@@ -515,16 +519,16 @@ export default function Calender() {
                         </div>
                     </div>
                     
-                    <div className="calendar-wrapper flex-1 min-h-0 overflow-y-auto">
-                        <div className="overflow-x-auto">
-                            <div className="grid grid-cols-7 gap-4 mb-4">
+                    <div className="calendar-wrapper">
+                        <div>
+                            <div className="grid grid-cols-7 gap-2 md:gap-4 mb-2 md:mb-4">
                                 {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
-                                    <div key={day} className="text-center font-medium text-gray-500">
+                                    <div key={day} className="text-center font-medium text-gray-500 text-sm md:text-base">
                                         {day}
                                     </div>
                                 ))}
                             </div>
-                            <div className="grid grid-cols-7 gap-4">
+                            <div className="grid grid-cols-7 gap-2 md:gap-4">
                                 {Array.from({ length: 35 }, (_, i) => {
                                     // Get the first day of the current month
                                     const firstDayOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
@@ -542,7 +546,7 @@ export default function Calender() {
                                         <div
                                             key={i}
                                             className={`
-                                                min-h-20 max-h-24 h-auto p-2 rounded-lg relative cursor-pointer break-words overflow-y-auto
+                                                aspect-square p-1 md:p-2 rounded-lg relative cursor-pointer break-words
                                                 ${!isCurrentMonth ? 'text-gray-300' : ''}
                                                 ${isSelected ? 'ring-2 ring-purple-600' : ''}
                                                 ${isToday ? 'bg-orange-50 ring-2 ring-orange-400' : ''}
@@ -558,14 +562,14 @@ export default function Calender() {
                                                 }
                                             }}
                                         >
-                                            <div className="absolute top-2 left-2 right-2 flex justify-between items-center">
-                                                <span className="font-medium">
+                                            <div className="absolute top-1 md:top-2 left-1 md:left-2 right-1 md:right-2 flex justify-between items-center">
+                                                <span className="font-medium text-sm md:text-base">
                                                     {d.getDate()}
                                                 </span>
                                                 {hasTraining && getIconForType(trainingPlans[dateStr].type)}
                                             </div>
                                             {hasTraining && (
-                                                <div className="mt-6 text-xs sm:text-sm md:text-base line-clamp-2" title={trainingPlans[dateStr].title || formatSessionType(trainingPlans[dateStr].type)}>
+                                                <div className="mt-5 md:mt-6 text-[10px] md:text-sm line-clamp-2" title={trainingPlans[dateStr].title || formatSessionType(trainingPlans[dateStr].type)}>
                                                     {trainingPlans[dateStr].title || formatSessionType(trainingPlans[dateStr].type)}
                                                 </div>
                                             )}
@@ -576,7 +580,7 @@ export default function Calender() {
                         </div>
                     </div>
 
-                    <div className="flex justify-end gap-4 mt-4">
+                    <div className="flex justify-end gap-4 mt-6 pt-4 border-t">
                         <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
                             {loading ? 'Generating...' : 'Create new plan'}
                         </Button>
