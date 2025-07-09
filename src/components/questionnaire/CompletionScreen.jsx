@@ -13,14 +13,18 @@ import { Button } from "../ui/button";
  * @param {Object} props
  * @param {Function} props.onBack - Callback function to return to previous question
  */
-export default function CompletionScreen({ onBack }) {
+export default function CompletionScreen({ onBack, onProceed }) {
   const navigate = useNavigate();
 
   /**
    * Handles navigation to the dashboard page
    */
   const handleDashboardClick = () => {
-    navigate('/dashboard');
+    if (onProceed) {
+      onProceed();
+    } else {
+      navigate('/dashboard');
+    }
   };
 
   return (

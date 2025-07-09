@@ -9,9 +9,10 @@ import { getUserActivities, deleteActivity } from "../../services/activityServic
 import { format } from "date-fns";
 import { useAuth } from "../../contexts/AuthContext";
 import { getNextTrainingSession, getTrainingPlans } from "../../services/trainingPlanService";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "../../components/ui/dropdown-menu";
 import { formatSessionType, formatGoalType, formatIntensity } from "../../utils/formatters";
+import { TrainingPlanLoader } from "../../components/TrainingPlanLoader";
 
 export default function Dashboard() {
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
@@ -31,6 +32,8 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [editActivity, setEditActivity] = useState(null);
   const [detailActivity, setDetailActivity] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [isPlanCreating, setIsPlanCreating] = useState(false);
 
   const fetchActivities = async () => {
     try {
@@ -225,6 +228,35 @@ export default function Dashboard() {
     // eslint-disable-next-line
   }, [token]);
 
+  // Handle training plan creation from questionnaire
+  useEffect(() => {
+    const creating = searchParams.get('creating');
+    
+    if (creating === 'true') {
+      setIsPlanCreating(true);
+      
+      // Check for hideLoadingScreen flag every 100ms
+      const checkForHideFlag = () => {
+        const shouldHide = sessionStorage.getItem('hideLoadingScreen');
+        if (shouldHide === 'true') {
+          setIsPlanCreating(false);
+          sessionStorage.removeItem('hideLoadingScreen');
+          // Remove the parameter from URL now that we're done
+          setSearchParams({});
+          fetchTrainingPlan();
+          fetchNextSession();
+        }
+      };
+      
+      // Check every 100ms for the hide flag
+      const hideInterval = setInterval(checkForHideFlag, 100);
+      
+      return () => {
+        clearInterval(hideInterval);
+      };
+    }
+  }, [searchParams]);
+
   // Format pace from m/s to min/km
   const formatPace = (speedMps) => {
     if (!speedMps) return '—';
@@ -365,6 +397,9 @@ export default function Dashboard() {
 
   return (
     <div className="container mx-auto p-4 sm:p-6 max-w-7xl pb-16 sm:pb-12">
+      {/* Training Plan Creation Loading Overlay */}
+      {isPlanCreating && <TrainingPlanLoader />}
+      
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-4xl font-bold text-purple-600">Your Training Overview</h1>
         <div className="flex gap-2 items-center">
@@ -594,317 +629,317 @@ export default function Dashboard() {
                     return (
                       <div
                         className="absolute left-0 top-1/2 -translate-y-1/2 h-2 bg-purple-500 rounded-full"
-                        style={{ width: `${percent}%` }}
-                      />
-                    );
-                  })()}
-                  {/* Dots for sessions */}
-                  {trainingPlan.trainingSessions.map((session) => {
-                    const start = new Date(goal.startDate);
-                    const end = new Date(goal.endDate);
-                    const sessionDate = new Date(session.scheduledDate);
-                    const total = end - start;
-                    const offset = sessionDate - start;
-                    const left = total > 0 ? Math.max(0, Math.min(100, (offset / total) * 100)) : 0;
-                    const isCompleted = session.completed;
-                    return (
-                      <div
-                        key={session._id}
-                        className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center ${isCompleted ? 'z-20' : 'z-10'}`}
-                        style={{ left: `calc(${left}% - 8px)` }}
-                        title={`${formatSessionType(session.type)} on ${sessionDate.toLocaleDateString()}${isCompleted ? ' (completed)' : ''}`}
-                      >
-                        <div className={`w-3 h-3 rounded-full border-2 ${isCompleted ? 'bg-purple-500 border-purple-700' : 'bg-white border-purple-400'}`} />
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <Progress value={goalProgress} className="mb-4" />
-              )}
-              <div className="flex justify-between items-stretch gap-4">
-                <div className="p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center bg-gray-100 border-2 border-gray-200">
-                  <div className="flex items-center gap-2 mb-1">
-                    <p className="text-sm font-medium text-gray-600">
-                      Days Left
-                    </p>
-                    <Calendar className="w-5 h-5 text-gray-600" />
+                        style={{ width: `${percent}%`}}
+                        />
+                      );
+                    })()}
+                    {/* Dots for sessions */}
+                    {trainingPlan.trainingSessions.map((session) => {
+                      const start = new Date(goal.startDate);
+                      const end = new Date(goal.endDate);
+                      const sessionDate = new Date(session.scheduledDate);
+                      const total = end - start;
+                      const offset = sessionDate - start;
+                      const left = total > 0 ? Math.max(0, Math.min(100, (offset / total) * 100)) : 0;
+                      const isCompleted = session.completed;
+                      return (
+                        <div
+                          key={session._id}
+                          className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center ${isCompleted ? 'z-20' : 'z-10'}`}
+                          style={{ left: `calc(${left}% - 8px)` }}
+                          title={`${formatSessionType(session.type)} on ${sessionDate.toLocaleDateString()}${isCompleted ? ' (completed)' : ''}`}
+                        >
+                          <div className={`w-3 h-3 rounded-full border-2 ${isCompleted ? 'bg-purple-500 border-purple-700' : 'bg-white border-purple-400'}`} />
+                        </div>
+                      );
+                    })}
                   </div>
-                  <p className="text-2xl font-bold text-gray-600">
-                    {daysLeft !== null ? `${daysLeft} days` : '—'}
-                  </p>
-
-                </div>
-                <div className={`p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center ${
-                  workoutStreak === 0 
-                    ? 'bg-gray-100 border-2 border-gray-200' 
-                    : workoutStreak < 5 
-                      ? 'bg-gradient-to-br from-orange-50 to-orange-100 border-2 border-orange-200' 
-                      : workoutStreak < 10 
-                        ? 'bg-gradient-to-br from-orange-100 to-red-100 border-2 border-orange-300'
-                        : 'bg-gradient-to-br from-orange-100 to-orange-200 border-2 border-orange-500 shadow-lg'
-                }`}>
-                                     <div className="flex items-center gap-2 mb-1">
-                     <p className={`text-sm font-medium ${
-                       workoutStreak === 0 ? 'text-gray-600' : 'text-orange-700'
-                     }`}>
-                       {workoutStreak >= 10 ? 'Fire Streak' : 'Streak'}
-                     </p>
-                     {workoutStreak === 0 ? (
-                       <Flame className="w-5 h-5 text-gray-400 stroke-2" style={{fill: 'none'}} />
-                     ) : workoutStreak < 5 ? (
-                       <Flame className="w-5 h-5 text-orange-500" />
-                     ) : workoutStreak < 10 ? (
-                       <div className="flex">
-                         <Flame className="w-5 h-5 text-orange-600 -ml-0" />
-                         <Flame className="w-5 h-5 text-orange-600 -ml-1" />
-                       </div>
-                     ) : (
-                       <div className="flex">
-                         <Flame className="w-5 h-5 text-orange-700 -ml-0" />
-                         <Flame className="w-5 h-5 text-orange-700 -ml-1" />
-                         <Flame className="w-5 h-5 text-orange-700 -ml-1" />
-                       </div>
-                     )}
-                   </div>
-                  <p className={`text-2xl font-bold ${
-                    workoutStreak === 0 
-                      ? 'text-gray-600' 
-                      : workoutStreak < 5 
-                        ? 'text-orange-600' 
-                        : workoutStreak < 10 
-                          ? 'text-red-600'
-                          : 'text-orange-700'
-                  }`}>
-                    {workoutStreak} {workoutStreak === 1 ? 'workout' : 'workouts'}
-                  </p>
-                  {streakMessage && (
-                    <p className={`text-xs mt-1 leading-tight ${
-                      workoutStreak === 0 ? 'text-gray-500' : 'text-orange-600'
-                    }`}>
-                      {streakMessage}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Next Training Session */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Next Training Session</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {isNextSessionLoading ? (
-                  <p>Loading next session...</p>
-                ) : nextSessionError ? (
-                  <p className="text-red-500">{nextSessionError}</p>
-                ) : nextSession ? (
-                  <>
-                    <div>
-                      {/* Type badge */}
-                      {nextSession.type && (
-                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase mb-1 ${
-                          nextSession.type === 'RUNNING' ? 'bg-green-100 text-green-800' :
-                          nextSession.type === 'CYCLING' ? 'bg-blue-100 text-blue-800' :
-                          nextSession.type === 'SWIMMING' ? 'bg-purple-100 text-purple-800' :
-                          nextSession.type === 'MULTI_SPORT' ? 'bg-orange-100 text-orange-800' :
-                          nextSession.type === 'REST' ? 'bg-gray-100 text-gray-800' :
-                          'bg-gray-100 text-gray-800'
-                        }`}>
-                          {(() => {
-                            switch(nextSession.type) {
-                              case 'RUNNING':
-                                return <Footprints className="w-3 h-3" />;
-                              case 'CYCLING':
-                                return <Bike className="w-3 h-3" />;
-                              case 'SWIMMING':
-                                return <Waves className="w-3 h-3" />;
-                              case 'MULTI_SPORT':
-                                return <Layers className="w-3 h-3" />;
-                              case 'REST':
-                                return <Moon className="w-3 h-3" />;
-                              default:
-                                return null;
-                            }
-                          })()}
-                          {formatSessionType(nextSession.type)}
-                        </span>
-                      )}
-                      <h3 className="text-xl font-semibold text-purple-600">
-                        {nextSession.title || '—'}
-                      </h3>
-                      <p className="text-muted-foreground">{nextSession.scheduledDate ? new Date(nextSession.scheduledDate).toLocaleDateString() : '—'}</p>
-                    </div>
-                    <div className="grid grid-cols-3 gap-4">
-                      <div>
-                        <p className="text-sm text-muted-foreground">DISTANCE</p>
-                        <p className="font-semibold">{nextSession.distance ? `${nextSession.distance} km` : '—'}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">DURATION</p>
-                        <p className="font-semibold">{nextSession.duration ? `${nextSession.duration} min` : '—'}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">PACE</p>
-                        <p className="font-semibold">{formatPlannedPace(nextSession.type, nextSession.duration, nextSession.distance)}</p>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 gap-4">
-                      <div>
-                        <p className="text-sm text-muted-foreground">INTENSITY</p>
-                        <p className="font-semibold">{nextSession.intensity ? formatIntensity(nextSession.intensity) : '—'}</p>
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">DESCRIPTION</p>
-                      <p className="text-sm">
-                        {nextSession.description || 'No description provided.'}
+                ) : (
+                  <Progress value={goalProgress} className="mb-4" />
+                )}
+                <div className="flex justify-between items-stretch gap-4">
+                  <div className="p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center bg-gray-100 border-2 border-gray-200">
+                    <div className="flex items-center gap-2 mb-1">
+                      <p className="text-sm font-medium text-gray-600">
+                        Days Left
                       </p>
+                      <Calendar className="w-5 h-5 text-gray-600" />
                     </div>
-                    <div className="flex gap-4 mt-4">
-                      <Button
-                        variant="outline"
-                        className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150
-                          ${
+                    <p className="text-2xl font-bold text-gray-600">
+                      {daysLeft !== null ? `${daysLeft} days` : '—'}
+                    </p>
+  
+                  </div>
+                  <div className={`p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center ${
+                    workoutStreak === 0 
+                      ? 'bg-gray-100 border-2 border-gray-200' 
+                      : workoutStreak < 5 
+                        ? 'bg-gradient-to-br from-orange-50 to-orange-100 border-2 border-orange-200' 
+                        : workoutStreak < 10 
+                          ? 'bg-gradient-to-br from-orange-100 to-red-100 border-2 border-orange-300'
+                          : 'bg-gradient-to-br from-orange-100 to-orange-200 border-2 border-orange-500 shadow-lg'
+                  }`}>
+                                       <div className="flex items-center gap-2 mb-1">
+                       <p className={`text-sm font-medium ${
+                         workoutStreak === 0 ? 'text-gray-600' : 'text-orange-700'
+                       }`}>
+                         {workoutStreak >= 10 ? 'Fire Streak' : 'Streak'}
+                       </p>
+                       {workoutStreak === 0 ? (
+                         <Flame className="w-5 h-5 text-gray-400 stroke-2" style={{fill: 'none'}} />
+                       ) : workoutStreak < 5 ? (
+                         <Flame className="w-5 h-5 text-orange-500" />
+                       ) : workoutStreak < 10 ? (
+                         <div className="flex">
+                           <Flame className="w-5 h-5 text-orange-600 -ml-0" />
+                           <Flame className="w-5 h-5 text-orange-600 -ml-1" />
+                         </div>
+                       ) : (
+                         <div className="flex">
+                           <Flame className="w-5 h-5 text-orange-700 -ml-0" />
+                           <Flame className="w-5 h-5 text-orange-700 -ml-1" />
+                           <Flame className="w-5 h-5 text-orange-700 -ml-1" />
+                         </div>
+                       )}
+                     </div>
+                    <p className={`text-2xl font-bold ${
+                      workoutStreak === 0 
+                        ? 'text-gray-600' 
+                        : workoutStreak < 5 
+                          ? 'text-orange-600' 
+                          : workoutStreak < 10 
+                            ? 'text-red-600'
+                            : 'text-orange-700'
+                    }`}>
+                      {workoutStreak} {workoutStreak === 1 ? 'workout' : 'workouts'}
+                    </p>
+                    {streakMessage && (
+                      <p className={`text-xs mt-1 leading-tight ${
+                        workoutStreak === 0 ? 'text-gray-500' : 'text-orange-600'
+                      }`}>
+                        {streakMessage}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+  
+            {/* Next Training Session */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Next Training Session</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {isNextSessionLoading ? (
+                    <p>Loading next session...</p>
+                  ) : nextSessionError ? (
+                    <p className="text-red-500">{nextSessionError}</p>
+                  ) : nextSession ? (
+                    <>
+                      <div>
+                        {/* Type badge */}
+                        {nextSession.type && (
+                          <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase mb-1 ${
+                            nextSession.type === 'RUNNING' ? 'bg-green-100 text-green-800' :
+                            nextSession.type === 'CYCLING' ? 'bg-blue-100 text-blue-800' :
+                            nextSession.type === 'SWIMMING' ? 'bg-purple-100 text-purple-800' :
+                            nextSession.type === 'MULTI_SPORT' ? 'bg-orange-100 text-orange-800' :
+                            nextSession.type === 'REST' ? 'bg-gray-100 text-gray-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {(() => {
+                              switch(nextSession.type) {
+                                case 'RUNNING':
+                                  return <Footprints className="w-3 h-3" />;
+                                case 'CYCLING':
+                                  return <Bike className="w-3 h-3" />;
+                                case 'SWIMMING':
+                                  return <Waves className="w-3 h-3" />;
+                                case 'MULTI_SPORT':
+                                  return <Layers className="w-3 h-3" />;
+                                case 'REST':
+                                  return <Moon className="w-3 h-3" />;
+                                default:
+                                  return null;
+                              }
+                            })()}
+                            {formatSessionType(nextSession.type)}
+                          </span>
+                        )}
+                        <h3 className="text-xl font-semibold text-purple-600">
+                          {nextSession.title || '—'}
+                        </h3>
+                        <p className="text-muted-foreground">{nextSession.scheduledDate ? new Date(nextSession.scheduledDate).toLocaleDateString() : '—'}</p>
+                      </div>
+                      <div className="grid grid-cols-3 gap-4">
+                        <div>
+                          <p className="text-sm text-muted-foreground">DISTANCE</p>
+                          <p className="font-semibold">{nextSession.distance ? `${nextSession.distance} km` : '—'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">DURATION</p>
+                          <p className="font-semibold">{nextSession.duration ? `${nextSession.duration} min` : '—'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">PACE</p>
+                          <p className="font-semibold">{formatPlannedPace(nextSession.type, nextSession.duration, nextSession.distance)}</p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 gap-4">
+                        <div>
+                          <p className="text-sm text-muted-foreground">INTENSITY</p>
+                          <p className="font-semibold">{nextSession.intensity ? formatIntensity(nextSession.intensity) : '—'}</p>
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">DESCRIPTION</p>
+                        <p className="text-sm">
+                          {nextSession.description || 'No description provided.'}
+                        </p>
+                      </div>
+                      <div className="flex gap-4 mt-4">
+                        <Button
+                          variant="outline"
+                          className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150
+                            ${
+                              !nextSession.scheduledDate ||
+                              new Date(nextSession.scheduledDate).toDateString() !== new Date().toDateString() ||
+                              nextSession.completed
+                                ? 'bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200'
+                                : 'border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg'
+                            }
+                          `}
+                          onClick={() => handleCompleteSession(nextSession)}
+                          disabled={
                             !nextSession.scheduledDate ||
                             new Date(nextSession.scheduledDate).toDateString() !== new Date().toDateString() ||
                             nextSession.completed
-                              ? 'bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200'
-                              : 'border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg'
                           }
-                        `}
-                        onClick={() => handleCompleteSession(nextSession)}
-                        disabled={
-                          !nextSession.scheduledDate ||
-                          new Date(nextSession.scheduledDate).toDateString() !== new Date().toDateString() ||
-                          nextSession.completed
-                        }
-                        title={
-                          !nextSession.scheduledDate ||
-                          new Date(nextSession.scheduledDate).toDateString() !== new Date().toDateString()
-                            ? 'You can only mark this session as done on the scheduled day.'
-                            : nextSession.completed
-                              ? 'Session already completed.'
-                              : 'Mark as done'
-                        }
-                      >
-                        <CheckCircle className="w-5 h-5" />
-                        Done
-                      </Button>
-                      <Button
-                        className="flex-1 flex items-center justify-center gap-2 text-lg font-semibold"
-                        onClick={() => navigate(`/calender?session=${nextSession._id}`)}
-                      >
-                        Open
-                      </Button>
-                    </div>
-                  </>
-                ) : (
-                  <p>No upcoming training session found.</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Sessions to Confirm Tile */}
-          {trainingPlan && trainingPlan.trainingSessions && trainingPlan.trainingSessions.length > 0 && (
-            (() => {
-              // Get last 5 uncompleted sessions before today (excluding today's session)
-              const today = new Date();
-              const todayDateString = today.toDateString();
-              const sessionsToConfirm = trainingPlan.trainingSessions
-                .filter(s => {
-                  const sessionDate = new Date(s.scheduledDate);
-                  const sessionDateString = sessionDate.toDateString();
-                  // Exclude sessions that are completed, scheduled for today, or in the future
-                  return !s.completed && sessionDateString !== todayDateString && sessionDate < today;
-                })
-                .sort((a, b) => new Date(b.scheduledDate) - new Date(a.scheduledDate))
-                .slice(0, 5);
-              return (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Sessions to Confirm</CardTitle>
-                    <CardDescription>Did you complete these recent sessions?</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {sessionsToConfirm.length === 0 ? (
-                        <div className="text-center text-green-700 font-semibold py-4">
-                          All recent sessions are confirmed! Keep up the great work!
-                        </div>
-                      ) : (
-                        sessionsToConfirm.map(session => (
-                          <div key={session._id} className="flex items-center justify-between border-b pb-2 last:border-b-0 last:pb-0">
-                            <div className="flex items-center gap-2">
-                              {/* Type icon */}
-                              {(() => {
-                                switch(session.type) {
-                                  case 'RUNNING':
-                                    return <Footprints className="w-5 h-5 text-green-800" />;
-                                  case 'CYCLING':
-                                    return <Bike className="w-5 h-5 text-blue-800" />;
-                                  case 'SWIMMING':
-                                    return <Waves className="w-5 h-5 text-purple-800" />;
-                                  case 'MULTI_SPORT':
-                                    return <Layers className="w-5 h-5 text-orange-800" />;
-                                  case 'REST':
-                                    return <Moon className="w-5 h-5 text-gray-800" />;
-                                  default:
-                                    return null;
-                                }
-                              })()}
-                              <div>
-                                <div className="font-semibold text-purple-700">{session.title || formatSessionType(session.type)}</div>
-                                <div className="text-sm text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</div>
+                          title={
+                            !nextSession.scheduledDate ||
+                            new Date(nextSession.scheduledDate).toDateString() !== new Date().toDateString()
+                              ? 'You can only mark this session as done on the scheduled day.'
+                              : nextSession.completed
+                                ? 'Session already completed.'
+                                : 'Mark as done'
+                          }
+                        >
+                          <CheckCircle className="w-5 h-5" />
+                          Done
+                        </Button>
+                        <Button
+                          className="flex-1 flex items-center justify-center gap-2 text-lg font-semibold"
+                          onClick={() => navigate(`/calender?session=${nextSession._id}`)}
+                        >
+                          Open
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                    <p>No upcoming training session found.</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+  
+            {/* Sessions to Confirm Tile */}
+            {trainingPlan && trainingPlan.trainingSessions && trainingPlan.trainingSessions.length > 0 && (
+              (() => {
+                // Get last 5 uncompleted sessions before today (excluding today's session)
+                const today = new Date();
+                const todayDateString = today.toDateString();
+                const sessionsToConfirm = trainingPlan.trainingSessions
+                  .filter(s => {
+                    const sessionDate = new Date(s.scheduledDate);
+                    const sessionDateString = sessionDate.toDateString();
+                    // Exclude sessions that are completed, scheduled for today, or in the future
+                    return !s.completed && sessionDateString !== todayDateString && sessionDate < today;
+                  })
+                  .sort((a, b) => new Date(b.scheduledDate) - new Date(a.scheduledDate))
+                  .slice(0, 5);
+                return (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Sessions to Confirm</CardTitle>
+                      <CardDescription>Did you complete these recent sessions?</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        {sessionsToConfirm.length === 0 ? (
+                          <div className="text-center text-green-700 font-semibold py-4">
+                            All recent sessions are confirmed! Keep up the great work!
+                          </div>
+                        ) : (
+                          sessionsToConfirm.map(session => (
+                            <div key={session._id} className="flex items-center justify-between border-b pb-2 last:border-b-0 last:pb-0">
+                              <div className="flex items-center gap-2">
+                                {/* Type icon */}
+                                {(() => {
+                                  switch(session.type) {
+                                    case 'RUNNING':
+                                      return <Footprints className="w-5 h-5 text-green-800" />;
+                                    case 'CYCLING':
+                                      return <Bike className="w-5 h-5 text-blue-800" />;
+                                    case 'SWIMMING':
+                                      return <Waves className="w-5 h-5 text-purple-800" />;
+                                    case 'MULTI_SPORT':
+                                      return <Layers className="w-5 h-5 text-orange-800" />;
+                                    case 'REST':
+                                      return <Moon className="w-5 h-5 text-gray-800" />;
+                                    default:
+                                      return null;
+                                  }
+                                })()}
+                                <div>
+                                  <div className="font-semibold text-purple-700">{session.title || formatSessionType(session.type)}</div>
+                                  <div className="text-sm text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</div>
+                                </div>
+                              </div>
+                              <div className="flex gap-2">
+                                <Button
+                                  variant="outline"
+                                  className="flex items-center gap-2"
+                                  onClick={() => navigate(`/calender?session=${session._id}`)}
+                                >
+                                  Open
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  className="flex items-center gap-2 border-green-600 text-green-700 hover:bg-green-600 hover:text-white"
+                                  onClick={() => handleCompleteSession(session)}
+                                >
+                                  <CheckCircle className="w-4 h-4" />
+                                  Done
+                                </Button>
                               </div>
                             </div>
-                            <div className="flex gap-2">
-                              <Button
-                                variant="outline"
-                                className="flex items-center gap-2"
-                                onClick={() => navigate(`/calender?session=${session._id}`)}
-                              >
-                                Open
-                              </Button>
-                              <Button
-                                variant="outline"
-                                className="flex items-center gap-2 border-green-600 text-green-700 hover:bg-green-600 hover:text-white"
-                                onClick={() => handleCompleteSession(session)}
-                              >
-                                <CheckCircle className="w-4 h-4" />
-                                Done
-                              </Button>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })()
-          )}
+                          ))
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })()
+            )}
+          </div>
         </div>
-      </div>
-
-      <ActivityForm
-        open={isAddActivityOpen || !!editActivity}
-        onOpenChange={val => {
-          setIsAddActivityOpen(val);
-          if (!val) setEditActivity(null);
-        }}
-        onSuccess={() => {
-          fetchActivities();
-          setEditActivity(null);
-        }}
-        activity={editActivity}
-      />
-
-      <ActivityDetails
+  
+        <ActivityForm
+          open={isAddActivityOpen || !!editActivity}
+          onOpenChange={val => {
+            setIsAddActivityOpen(val);
+            if (!val) setEditActivity(null);
+          }}
+          onSuccess={() => {
+            fetchActivities();
+            setEditActivity(null);
+          }}
+          activity={editActivity}
+        />
+  
+  <ActivityDetails
         open={!!detailActivity}
         onOpenChange={val => {
           if (!val) setDetailActivity(null);

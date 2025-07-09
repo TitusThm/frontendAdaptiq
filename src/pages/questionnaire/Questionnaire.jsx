@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import FitnessQuestion from '../../components/questionnaire/FitnessQuestion';
 import WorkoutFrequencyQuestion from '../../components/questionnaire/WorkoutFrequencyQuestion';
@@ -18,6 +18,23 @@ import TargetTimeCycling from '../../components/questionnaire/targetTimeCycling'
 import TargetTimeSwim from '../../components/questionnaire/targetTimeSwim';
 import TargetTimeTriathlon from '../../components/questionnaire/targetTimeTriathlon';
 import { generateTrainingPlanWithAI } from '../../services/trainingPlanService';
+
+// Custom toast function that also triggers loading screen removal
+const showSuccessToastAndHideLoader = (message) => {
+  // Show the toast
+  toast.success(message);
+  
+  // At the exact same moment, hide the loading screen
+  sessionStorage.setItem('hideLoadingScreen', 'true');
+};
+
+const showErrorToastAndHideLoader = (message) => {
+  // Show the toast
+  toast.error(message);
+  
+  // At the exact same moment, hide the loading screen
+  sessionStorage.setItem('hideLoadingScreen', 'true');
+};
 
 /**
  * Main Questionnaire Component
@@ -41,6 +58,7 @@ import { generateTrainingPlanWithAI } from '../../services/trainingPlanService';
 export default function Questionnaire() {
   const navigate = useNavigate();
   const { token, user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   
   // Track current question number
   const [currentStep, setCurrentStep] = useState(1);
@@ -49,7 +67,100 @@ export default function Questionnaire() {
   const [answers, setAnswers] = useState({});
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [planLoading, setPlanLoading] = useState(false); // <-- new state
+  const [showStravaLoading, setShowStravaLoading] = useState(false);
+
+  // Load answers from sessionStorage on component mount (in case we're returning from Strava)
+  useEffect(() => {
+    const savedAnswers = sessionStorage.getItem('questionnaireAnswers');
+    if (savedAnswers) {
+      try {
+        const parsedAnswers = JSON.parse(savedAnswers);
+        console.log('Loaded saved answers from sessionStorage:', parsedAnswers);
+        setAnswers(parsedAnswers);
+      } catch (error) {
+        console.error('Failed to parse saved answers:', error);
+      }
+    }
+  }, []);
+
+  // Save answers to sessionStorage whenever they change
+  useEffect(() => {
+    if (Object.keys(answers).length > 0) {
+      sessionStorage.setItem('questionnaireAnswers', JSON.stringify(answers));
+      console.log('Saved answers to sessionStorage:', answers);
+    }
+  }, [answers]);
+
+  // Check for URL parameters when component mounts (returning from Strava)
+  useEffect(() => {
+    const step = searchParams.get('step');
+    const stravaStatus = searchParams.get('strava');
+
+    if (step === 'completion') {
+      // Go to completion screen first
+      setCurrentStep(8);
+      
+      // Show loading popup overlay
+      setShowStravaLoading(true);
+      
+      // User is returning from Strava connection
+      const stravaConnected = stravaStatus === 'connected';
+      
+      // Load the saved answers from sessionStorage
+      const savedAnswers = sessionStorage.getItem('questionnaireAnswers');
+      let currentAnswers = {};
+      
+      if (savedAnswers) {
+        try {
+          currentAnswers = JSON.parse(savedAnswers);
+          console.log('Using saved answers for Strava return:', currentAnswers);
+        } catch (error) {
+          console.error('Failed to parse saved answers on Strava return:', error);
+        }
+      }
+      
+      // Update answers to include Strava connection status
+      const updatedAnswers = {
+        ...currentAnswers,
+        stravaConnection: { connected: stravaConnected }
+      };
+      setAnswers(updatedAnswers);
+      
+      // Submit all answers to database since we bypassed the normal flow
+      const submitAnswersAsync = async () => {
+        try {
+          setIsSubmitting(true);
+          await questionnaireService.submitAnswers(updatedAnswers);
+          console.log('Questionnaire answers submitted successfully after Strava return:', updatedAnswers);
+          // Clear the saved answers after successful submission
+          sessionStorage.removeItem('questionnaireAnswers');
+          
+          // Hide loading popup and show success/error toast after brief delay
+          setTimeout(() => {
+            setShowStravaLoading(false);
+            if (stravaConnected) {
+              toast.success('Successfully connected to Strava!');
+            } else {
+              toast.error('Failed to connect to Strava');
+            }
+          }, 1500);
+          
+        } catch (error) {
+          console.error('Failed to submit questionnaire answers after Strava return:', error);
+          setShowStravaLoading(false);
+          toast.error('Failed to save your answers. Please try again.');
+        } finally {
+          setIsSubmitting(false);
+        }
+      };
+      
+      // Submit answers to database
+      submitAnswersAsync();
+      
+      // Clear URL parameters
+      setSearchParams({});
+    }
+  }, [searchParams, setSearchParams]);
 
   /**
    * Handles progression to next question and stores answers
@@ -104,24 +215,7 @@ export default function Questionnaire() {
         setIsSubmitting(true);
         await questionnaireService.submitAnswers({ ...newAnswers, eventDate: null });
         toast.success('Your answers have been saved successfully!');
-        setPlanLoading(true); // <-- show loading overlay
-        // Start plan creation in the background (don't await)
-        console.log('Token before generating plan:', token);
-        generateTrainingPlanWithAI({
-          fitnessstatus: newAnswers.fitnessStatus,
-          workoutfrequency: newAnswers.workoutFrequency,
-          specialevent: newAnswers.specialEvent,
-          eventdate: newAnswers.eventDate,
-          sportstoimprove: newAnswers.sportsToImprove,
-          healthissues: newAnswers.healthIssues,
-          targettime: newAnswers.targetTime,
-          today: new Date().toISOString().split('T')[0],
-          token
-        })
-          .then(() => toast.success('Your personalized training plan has been created!'))
-          .catch((error) => console.error('Plan creation failed:', error))
-          .finally(() => setPlanLoading(false)); // <-- hide loading overlay
-        setCurrentStep(prev => prev + 1); // Continue as normal
+        setCurrentStep(prev => prev + 1); // Continue to next step without creating plan
       } catch (error) {
         console.error('Failed to submit questionnaire:', error);
         toast.error('Failed to save your answers. Please try again.');
@@ -136,26 +230,8 @@ export default function Questionnaire() {
       try {
         setIsSubmitting(true);
         await questionnaireService.submitAnswers(newAnswers);
-        toast.success('Your answers have been saved successfully! Your training plan is being created...');
-        setPlanLoading(true); // <-- show loading overlay
-        // Start plan creation in the background (don't await)
-        console.log('Token before generating plan:', token);
-        console.log('New answers:', newAnswers);
-        generateTrainingPlanWithAI({
-          fitnessstatus: newAnswers.fitnessStatus,
-          workoutfrequency: newAnswers.workoutFrequency,
-          specialevent: newAnswers.specialEvent,
-          eventdate: newAnswers.eventDate,
-          sportstoimprove: newAnswers.sportsToImprove,
-          healthissues: newAnswers.healthIssues,
-          targettime: newAnswers.targetTime,
-          today: new Date().toISOString().split('T')[0],
-          token
-        })
-          .then(() => toast.success('Your personalized training plan has been created!'))
-          .catch((error) => console.error('Plan creation failed:', error))
-          .finally(() => setPlanLoading(false)); // <-- hide loading overlay
-        setCurrentStep(prev => prev + 1); // Move to completion screen
+        toast.success('Your answers have been saved successfully!');
+        setCurrentStep(prev => prev + 1); // Move to completion screen without creating plan
       } catch (error) {
         console.error('Failed to submit questionnaire:', error);
         toast.error('Failed to save your answers. Please try again.');
@@ -173,6 +249,39 @@ export default function Questionnaire() {
    */
   const handleBack = () => {
     setCurrentStep(prev => prev - 1);
+  };
+
+  const handleCreatePlanAndGoToDashboard = async () => {
+    
+    // Clear any existing sessionStorage data to ensure clean state
+    sessionStorage.removeItem('trainingPlanStatus');
+    sessionStorage.removeItem('hideLoadingScreen');
+    
+    // Navigate to dashboard immediately with a flag to show loading
+    const targetUrl = '/dashboard?creating=true';
+    navigate(targetUrl);
+    
+    // Start plan creation in the background
+    try {
+      await generateTrainingPlanWithAI({
+        fitnessstatus: answers.fitnessStatus,
+        workoutfrequency: answers.workoutFrequency,
+        specialevent: answers.specialEvent,
+        eventdate: answers.eventDate,
+        sportstoimprove: answers.sportsToImprove,
+        healthissues: answers.healthIssues,
+        targettime: answers.targetTime,
+        today: new Date().toISOString().split('T')[0],
+        token
+      });
+      
+      // At this exact moment, show toast and hide loading screen simultaneously
+      showSuccessToastAndHideLoader('Your personalized training plan has been created!');
+      
+    } catch (error) {
+      // At this exact moment, show error toast and hide loading screen simultaneously
+      showErrorToastAndHideLoader('Failed to create your training plan. Please try again.');
+    }
   };
 
   /**
@@ -226,34 +335,36 @@ export default function Questionnaire() {
         if (["marathon", "half-marathon", "running", "cycling", "swimming", "triathlon"].includes(answers.specialEvent)) {
           return <StravaConnection onNext={handleNext} onBack={handleBack} />;
         } else {
-          return <CompletionScreen onBack={handleBack} />;
+          return <CompletionScreen onBack={handleBack} onProceed={handleCreatePlanAndGoToDashboard} />;
         }
       case 8:
-        return <CompletionScreen onBack={handleBack} />;
+        return <CompletionScreen onBack={handleBack} onProceed={handleCreatePlanAndGoToDashboard} />;
       default:
         return null;
     }
   };
 
   return (
-    <>
-      {/* Loading Popup Overlay for plan generation only */}
-      {planLoading && (
-        <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-8 flex flex-col items-center">
-            <svg className="animate-spin h-8 w-8 text-purple-600 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
-            </svg>
-            <span className="text-lg font-semibold text-purple-700">Generating your training plan...</span>
+    <MainLayout>
+      <div className="py-12">
+        {renderQuestion()}
+        
+        {/* Strava Loading Popup Overlay */}
+        {showStravaLoading && (
+          <div className="fixed inset-0 bg-black bg-opacity-10 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg shadow-lg border border-gray-300 p-4 flex flex-col items-center space-y-3 max-w-xs">
+              <div className="relative">
+                <div className="w-6 h-6 border-2 border-orange-200 rounded-full"></div>
+                <div className="absolute top-0 left-0 w-6 h-6 border-2 border-orange-500 rounded-full border-t-transparent animate-spin"></div>
+              </div>
+              <div className="text-center">
+                <p className="text-xs font-medium text-gray-700">Processing Strava Connection</p>
+                <p className="text-[10px] text-gray-500 mt-1">Saving your data...</p>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
-      <MainLayout>
-        <div className="py-12">
-          {renderQuestion()}
-        </div>
-      </MainLayout>
-    </>
+        )}
+      </div>
+    </MainLayout>
   );
 } 
