@@ -15,6 +15,181 @@ import { formatSessionType, formatGoalType, formatIntensity } from "../../utils/
 import { TrainingPlanLoader } from "../../components/TrainingPlanLoader";
 import connectWithStrava from "../../assets/btn_strava_connect_with_orange.svg";
 
+// AI Coach Update Component - Provides dynamic feedback based on training patterns
+const AICoachUpdate = ({ trainingPlan, activities }) => {
+  const navigate = useNavigate();
+
+  const getCoachMessage = () => {
+    // No training plan - encourage user to start with questionnaire
+    if (!trainingPlan || !trainingPlan.trainingSessions) {
+      return {
+        icon: <Info size={24} />,
+        title: "AI Coach",
+        message: "Complete the questionnaire to get personalized training insights!"
+      };
+    }
+
+    const sessions = trainingPlan.trainingSessions;
+    const today = new Date();
+    
+    // Scenario 1: Detect consecutive skipped sessions (intervention needed)
+    // Get the 5 most recent sessions that were scheduled before today
+    const recentSessions = sessions
+      .filter(s => s.scheduledDate && new Date(s.scheduledDate) < today)
+      .sort((a, b) => new Date(b.scheduledDate) - new Date(a.scheduledDate))
+      .slice(0, 5);
+
+    // Count consecutive skips from most recent backwards
+    let consecutiveSkips = 0;
+    for (const session of recentSessions) {
+      if (!session.completed) {
+        consecutiveSkips++;
+      } else {
+        break; // Stop at first completed session
+      }
+    }
+
+    // Trigger intervention after 3+ consecutive skips
+    if (consecutiveSkips >= 3) {
+      return {
+        icon: <Info size={24} />,
+        title: "Training Plan Adjustment",
+        message: "You've missed several sessions. Would you like to create a new plan that better fits your current schedule?",
+        action: () => navigate('/questionnaire'),
+        actionText: "Create New Plan"
+      };
+    }
+
+    // Scenario 2: Performance analysis (comparing actual vs planned intensity)
+    // Only analyze if we have enough completed sessions with linked activities
+    const completedSessions = sessions.filter(s => s.completed && s.activity);
+    if (completedSessions.length >= 3) {
+      const performanceAnalysis = analyzePerformance(completedSessions, activities);
+      
+      // User consistently exceeding planned intensity
+      if (performanceAnalysis.consistentlyTooHard) {
+        return {
+          icon: <Info size={24} />,
+          title: "Performance Analysis",
+          message: "Your recent activities show you're consistently exceeding your planned intensity. Consider adjusting your plan or slowing down a bit.",
+          action: () => navigate('/questionnaire'),
+          actionText: "Adjust Plan"
+        };
+      }
+      
+      // User performing well above current plan level
+      if (performanceAnalysis.consistentlyTooEasy) {
+        return {
+          icon: <Info size={24} />,
+          title: "Performance Analysis",
+          message: "You're performing well above your current plan! Ready for a more challenging training program?",
+          action: () => navigate('/questionnaire'),
+          actionText: "Upgrade Plan"
+        };
+      }
+    }
+
+    // Fallback messages based on completion rate of sessions due so far
+    const sessionsDueSoFar = sessions.filter(s => s.scheduledDate && new Date(s.scheduledDate) <= today);
+    const completedSessionsDue = sessionsDueSoFar.filter(s => s.completed);
+    const completionRate = sessionsDueSoFar.length > 0 ? completedSessionsDue.length / sessionsDueSoFar.length : 1;
+    
+    if (completionRate > 0.8) {
+      return {
+        icon: <Info size={24} />,
+        title: "Great Progress!",
+        message: "You're staying consistent with your training plan. Keep up the excellent work!"
+      };
+    } else if (completionRate > 0.6) {
+      return {
+        icon: <Info size={24} />,
+        title: "Stay Consistent",
+        message: "You're making good progress! Try to stick to your scheduled sessions for optimal results."
+      };
+    } else {
+      return {
+        icon: <Info size={24} />,
+        title: "Get Back on Track",
+        message: "Your training plan is waiting for you. Small consistent steps lead to big achievements!"
+      };
+    }
+  };
+
+  // Analyzes actual performance vs planned sessions to detect patterns
+  const analyzePerformance = (completedSessions, activities) => {
+    let tooHardCount = 0;
+    let tooEasyCount = 0;
+    let totalAnalyzed = 0;
+
+    completedSessions.forEach(session => {
+      const activity = activities.find(a => a._id === session.activity);
+      if (!activity || !session.distance || !session.duration) return;
+
+      totalAnalyzed++;
+      
+      // Distance comparison: actual vs planned (±20% tolerance)
+      const distanceRatio = (activity.distance / 1000) / session.distance;
+      
+      // Pace analysis for running (comparing time per km)
+      let paceRatio = 1; // Default neutral ratio
+      if (session.type === 'RUNNING' && activity.averageSpeed && session.duration) {
+        const plannedPace = session.duration / session.distance; // min/km from plan
+        const actualPace = (activity.duration / 60) / (activity.distance / 1000); // min/km from activity
+        paceRatio = plannedPace / actualPace; // >1 means faster than planned
+      }
+
+      // Classify session difficulty based on distance and pace deviations
+      // "Too hard": >20% more distance OR >15% faster pace
+      if (distanceRatio > 1.2 || paceRatio > 1.15) {
+        tooHardCount++;
+      }
+      // "Too easy": <20% less distance OR >15% slower pace
+      else if (distanceRatio < 0.8 || paceRatio < 0.85) {
+        tooEasyCount++;
+      }
+      // Else: within acceptable range (no action needed)
+    });
+
+    // Require 60% consistency before suggesting plan changes
+    return {
+      consistentlyTooHard: totalAnalyzed >= 3 && tooHardCount / totalAnalyzed > 0.6,
+      consistentlyTooEasy: totalAnalyzed >= 3 && tooEasyCount / totalAnalyzed > 0.6
+    };
+  };
+
+  const coachMessage = getCoachMessage();
+
+  return (
+    <Card className="text-white bg-gradient-to-br from-purple-400 via-purple-600 to-purple-900 shadow-lg border-0 relative overflow-hidden">
+      <CardContent className="pt-6 relative">
+        {/* Background pattern with multiple circles */}
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/8 rounded-full -translate-y-16 translate-x-16"></div>
+        <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
+        <div className="absolute top-1/2 left-1/4 w-16 h-16 bg-purple-400/20 rounded-full -translate-y-8"></div>
+        <div className="absolute bottom-2 right-1/4 w-12 h-12 bg-white/6 rounded-full"></div>
+        
+        <div className="relative z-10">
+          <div className="flex items-center gap-2 mb-2">
+            {coachMessage.icon}
+            <h3 className="text-xl font-semibold">{coachMessage.title}</h3>
+          </div>
+          <p className="mb-3">{coachMessage.message}</p>
+          {coachMessage.action && (
+            <Button 
+              variant="secondary" 
+              size="sm"
+              onClick={coachMessage.action}
+              className="bg-white text-purple-600 hover:bg-gray-100"
+            >
+              {coachMessage.actionText}
+            </Button>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 export default function Dashboard() {
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
   const [activities, setActivities] = useState([]);
@@ -111,7 +286,15 @@ export default function Dashboard() {
     }
   };
 
-  // Calculate workout streak (consecutive completed sessions without missing any)
+  /**
+   * Calculate workout streak (consecutive completed sessions without missing any)
+   * 
+   * Streak Logic:
+   * 1. Only count consecutive completed sessions from past days
+   * 2. Add today's completed sessions to the streak count
+   * 3. Don't let today's incomplete sessions break an existing streak
+   * 4. Only sessions from previous days can break a streak if missed
+   */
   const calculateWorkoutStreak = (trainingSessions) => {
     if (!trainingSessions || trainingSessions.length === 0) {
       return { streak: 0, message: 'No training sessions scheduled yet' };
@@ -127,47 +310,59 @@ export default function Dashboard() {
     const today = new Date();
     today.setHours(0, 0, 0, 0); // Reset time for date comparison
     
-    // Check if there are any sessions scheduled for today or in the past
-    const pastOrTodaySessions = sortedSessions.filter(session => {
+    // Separate today's sessions from past sessions to handle them differently
+    // Past sessions: Can break streak if missed, always count if completed
+    // Today's sessions: Completed ones count toward streak, incomplete ones don't break it
+    const pastSessions = sortedSessions.filter(session => {
       const sessionDate = new Date(session.scheduledDate);
       sessionDate.setHours(0, 0, 0, 0);
-      return sessionDate <= today;
+      return sessionDate < today;
     });
     
-    if (pastOrTodaySessions.length === 0) {
+    const todaySessions = sortedSessions.filter(session => {
+      const sessionDate = new Date(session.scheduledDate);
+      sessionDate.setHours(0, 0, 0, 0);
+      return sessionDate.getTime() === today.getTime();
+    });
+    
+    if (pastSessions.length === 0 && todaySessions.length === 0) {
       return { streak: 0, message: 'Your training plan starts soon!' };
     }
     
-    // Start from the most recent session and count backwards
+    // Calculate base streak from past sessions only
+    // This ensures today's incomplete sessions don't break an existing streak
     let missedWorkoutInfo = null;
-    for (const session of pastOrTodaySessions) {
+    for (const session of pastSessions) {
       const sessionDate = new Date(session.scheduledDate);
       sessionDate.setHours(0, 0, 0, 0);
       
       if (session.completed) {
         streak++;
       } else {
-        // Store missed workout info only if the session is before today (not today itself)
-        if (!missedWorkoutInfo && sessionDate < today) {
+        // Found a missed session - this breaks the streak
+        // Store info about the most recent missed session for user feedback
+        if (!missedWorkoutInfo) {
           const dayName = sessionDate.toLocaleDateString('en-US', { weekday: 'long' });
           const dateString = sessionDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
           missedWorkoutInfo = `You missed a workout on ${dayName}, ${dateString}`;
         }
-        break;
+        break; // Stop counting - streak is broken
       }
     }
     
+    // Add today's completed sessions to the streak
+    // This allows users to see their streak grow in real-time as they complete today's workouts
+    const todayCompletedSessions = todaySessions.filter(session => session.completed);
+    streak += todayCompletedSessions.length;
+    
     // Check if there's a session scheduled for today that's not completed
-    const todaySession = sortedSessions.find(session => {
-      const sessionDate = new Date(session.scheduledDate);
-      sessionDate.setHours(0, 0, 0, 0);
-      return sessionDate.getTime() === today.getTime() && !session.completed;
-    });
+    const todayIncompleteSession = todaySessions.find(session => !session.completed);
 
-    // Set message based on streak and missed workout info
+    // Generate appropriate message based on current streak status and today's sessions
     if (streak > 0) {
-      // User has a positive streak, show motivating message
-      if (todaySession) {
+      // User has an active streak, show motivating messages
+      if (todayIncompleteSession) {
+        // There's still a workout left today - encourage them to maintain streak
         message = 'Complete your workout today to keep the streak going!';
       } else if (streak === 1) {
         message = 'Great start! Keep it going!';
@@ -179,10 +374,11 @@ export default function Dashboard() {
         message = 'Incredible consistency!';
       }
     } else if (streak === 0) {
-      // Streak is 0, check different scenarios
-      if (todaySession) {
+      // No current streak - determine why and provide appropriate guidance
+      if (todayIncompleteSession) {
         message = 'Complete today\'s workout to start your streak!';
       } else if (missedWorkoutInfo) {
+        // They missed a recent workout - show which one
         message = missedWorkoutInfo;
       } else {
         message = 'Complete your first workout to start your streak!';
@@ -446,15 +642,7 @@ export default function Dashboard() {
             </Card>
 
             {/* AI Coach Update */}
-            <Card className="text-white bg-purple-600">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <Info size={24} />
-                  <h3 className="text-xl font-semibold">AI Coach Update</h3>
-                </div>
-                <p>Your plan has been adjusted based on your recent performance. You're making great progress!</p>
-              </CardContent>
-            </Card>
+            <AICoachUpdate trainingPlan={trainingPlan} activities={activities} />
           </div>
 
           {/* Recent Activities Section */}
