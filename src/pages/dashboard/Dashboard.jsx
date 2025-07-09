@@ -286,7 +286,15 @@ export default function Dashboard() {
     }
   };
 
-  // Calculate workout streak (consecutive completed sessions without missing any)
+  /**
+   * Calculate workout streak (consecutive completed sessions without missing any)
+   * 
+   * Streak Logic:
+   * 1. Only count consecutive completed sessions from past days
+   * 2. Add today's completed sessions to the streak count
+   * 3. Don't let today's incomplete sessions break an existing streak
+   * 4. Only sessions from previous days can break a streak if missed
+   */
   const calculateWorkoutStreak = (trainingSessions) => {
     if (!trainingSessions || trainingSessions.length === 0) {
       return { streak: 0, message: 'No training sessions scheduled yet' };
@@ -302,47 +310,59 @@ export default function Dashboard() {
     const today = new Date();
     today.setHours(0, 0, 0, 0); // Reset time for date comparison
     
-    // Check if there are any sessions scheduled for today or in the past
-    const pastOrTodaySessions = sortedSessions.filter(session => {
+    // Separate today's sessions from past sessions to handle them differently
+    // Past sessions: Can break streak if missed, always count if completed
+    // Today's sessions: Completed ones count toward streak, incomplete ones don't break it
+    const pastSessions = sortedSessions.filter(session => {
       const sessionDate = new Date(session.scheduledDate);
       sessionDate.setHours(0, 0, 0, 0);
-      return sessionDate <= today;
+      return sessionDate < today;
     });
     
-    if (pastOrTodaySessions.length === 0) {
+    const todaySessions = sortedSessions.filter(session => {
+      const sessionDate = new Date(session.scheduledDate);
+      sessionDate.setHours(0, 0, 0, 0);
+      return sessionDate.getTime() === today.getTime();
+    });
+    
+    if (pastSessions.length === 0 && todaySessions.length === 0) {
       return { streak: 0, message: 'Your training plan starts soon!' };
     }
     
-    // Start from the most recent session and count backwards
+    // Calculate base streak from past sessions only
+    // This ensures today's incomplete sessions don't break an existing streak
     let missedWorkoutInfo = null;
-    for (const session of pastOrTodaySessions) {
+    for (const session of pastSessions) {
       const sessionDate = new Date(session.scheduledDate);
       sessionDate.setHours(0, 0, 0, 0);
       
       if (session.completed) {
         streak++;
       } else {
-        // Store missed workout info only if the session is before today (not today itself)
-        if (!missedWorkoutInfo && sessionDate < today) {
+        // Found a missed session - this breaks the streak
+        // Store info about the most recent missed session for user feedback
+        if (!missedWorkoutInfo) {
           const dayName = sessionDate.toLocaleDateString('en-US', { weekday: 'long' });
           const dateString = sessionDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
           missedWorkoutInfo = `You missed a workout on ${dayName}, ${dateString}`;
         }
-        break;
+        break; // Stop counting - streak is broken
       }
     }
     
+    // Add today's completed sessions to the streak
+    // This allows users to see their streak grow in real-time as they complete today's workouts
+    const todayCompletedSessions = todaySessions.filter(session => session.completed);
+    streak += todayCompletedSessions.length;
+    
     // Check if there's a session scheduled for today that's not completed
-    const todaySession = sortedSessions.find(session => {
-      const sessionDate = new Date(session.scheduledDate);
-      sessionDate.setHours(0, 0, 0, 0);
-      return sessionDate.getTime() === today.getTime() && !session.completed;
-    });
+    const todayIncompleteSession = todaySessions.find(session => !session.completed);
 
-    // Set message based on streak and missed workout info
+    // Generate appropriate message based on current streak status and today's sessions
     if (streak > 0) {
-      // User has a positive streak, show motivating message
-      if (todaySession) {
+      // User has an active streak, show motivating messages
+      if (todayIncompleteSession) {
+        // There's still a workout left today - encourage them to maintain streak
         message = 'Complete your workout today to keep the streak going!';
       } else if (streak === 1) {
         message = 'Great start! Keep it going!';
@@ -354,10 +374,11 @@ export default function Dashboard() {
         message = 'Incredible consistency!';
       }
     } else if (streak === 0) {
-      // Streak is 0, check different scenarios
-      if (todaySession) {
+      // No current streak - determine why and provide appropriate guidance
+      if (todayIncompleteSession) {
         message = 'Complete today\'s workout to start your streak!';
       } else if (missedWorkoutInfo) {
+        // They missed a recent workout - show which one
         message = missedWorkoutInfo;
       } else {
         message = 'Complete your first workout to start your streak!';
