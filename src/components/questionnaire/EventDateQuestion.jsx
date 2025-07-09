@@ -30,7 +30,16 @@ export default function EventDateQuestion({ onNext, onBack }) {
    * Handler for date selection
    */
   const handleDateSelect = (date) => {
-    setSelectedDate(date);
+    // Create a new date that represents the selected day at noon UTC
+    // This prevents timezone conversion issues
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const day = date.getDate();
+    
+    // Create date at noon UTC to avoid timezone issues
+    const correctedDate = new Date(Date.UTC(year, month, day, 12, 0, 0, 0));
+    
+    setSelectedDate(correctedDate);
   };
 
   // Format the date for display

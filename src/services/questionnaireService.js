@@ -27,7 +27,10 @@ const formatAnswerValue = (value) => {
     return 'none';
   }
   if (value instanceof Date) {
-    return value.toISOString();
+    console.log('Formatting date:', value);
+    const isoString = value.toISOString();
+    console.log('ISO string:', isoString);
+    return isoString;
   }
   if (typeof value === 'object') {
     return JSON.stringify(value);

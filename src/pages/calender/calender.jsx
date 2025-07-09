@@ -85,11 +85,21 @@ export default function Calender() {
                 plan.trainingSessions.forEach(session => {
                     const localDate = new Date(session.scheduledDate);
                     const dateStr = localDate.toLocaleDateString('en-CA');
+                    
+                    // Check if this session is on the goal's end date (race day)
+                    const isOnGoalEndDate = plan.goal && plan.goal.endDate && 
+                        new Date(plan.goal.endDate).toLocaleDateString('en-CA') === dateStr;
+                    
+                    const isRaceDay = session.isRaceDay || isOnGoalEndDate;
+                    
                     plansObject[dateStr] = {
                         ...session, // Store the full session object!
-                        color: getColorForType(session.type)
+                        isRaceDay: isRaceDay, // Update the isRaceDay flag
+                        color: isRaceDay ? 'bg-purple-100 text-purple-800 border-2 border-purple-400' : getColorForType(session.type)
                     };
                 });
+
+                // Race day detection is now handled automatically by checking goal end date
             });
             setTrainingPlans(plansObject);
 
@@ -156,15 +166,17 @@ export default function Calender() {
             case 'RUNNING':
                 return 'bg-green-100 text-green-800';
             case 'CYCLING':
-                return 'bg-blue-100 text-blue-800';
+                return 'bg-yellow-100 text-yellow-800';
             case 'SWIMMING':
-                return 'bg-purple-100 text-purple-800';
+                return 'bg-blue-100 text-blue-800';
             case 'MULTI_SPORT':
                 return 'bg-orange-100 text-orange-800';
+            case 'REST':
+                return 'bg-gray-100 text-gray-800';
             case 'REST_DAY':
                 return 'bg-gray-100 text-gray-800';
             default:
-                return 'bg-gray-100 text-gray-800';
+                return 'bg-yellow-100 text-yellow-800';
         }
     };
 
@@ -550,7 +562,11 @@ export default function Calender() {
                                                 ${!isCurrentMonth ? '!text-gray-400' : ''} 
                                                 ${isSelected ? 'ring-2 ring-purple-600' : ''}
                                                 ${isToday ? 'ring-2 ring-red-400' : ''}
-                                                ${hasTraining ? trainingPlans[dateStr].color : 'hover:bg-gray-50'}
+                                                ${hasTraining ? (
+                                                    trainingPlans[dateStr].isRaceDay 
+                                                        ? 'bg-purple-100 text-purple-800 border-2 border-purple-400 shadow-lg' 
+                                                        : trainingPlans[dateStr].color
+                                                ) : 'hover:bg-gray-50'}
                                             `}
                                             onClick={() => {
                                                 if (hasTraining) {
@@ -566,10 +582,16 @@ export default function Calender() {
                                                 <span className="font-medium text-sm md:text-base">
                                                     {d.getDate()}
                                                 </span>
-                                                {hasTraining && getIconForType(trainingPlans[dateStr].type)}
+                                                {hasTraining && (
+                                                    trainingPlans[dateStr].isRaceDay 
+                                                        ? <Crown className="w-3 h-3 text-purple-600" />
+                                                        : getIconForType(trainingPlans[dateStr].type)
+                                                )}
                                             </div>
                                             {hasTraining && (
-                                                <div className="mt-5 md:mt-6 text-[10px] md:text-sm line-clamp-2" title={trainingPlans[dateStr].title || formatSessionType(trainingPlans[dateStr].type)}>
+                                                <div className={`mt-5 md:mt-6 text-[10px] md:text-sm line-clamp-2 ${
+                                                    trainingPlans[dateStr].isRaceDay ? 'font-bold' : ''
+                                                }`} title={trainingPlans[dateStr].title || formatSessionType(trainingPlans[dateStr].type)}>
                                                     {trainingPlans[dateStr].title || formatSessionType(trainingPlans[dateStr].type)}
                                                 </div>
                                             )}
@@ -581,9 +603,9 @@ export default function Calender() {
                     </div>
 
                     <div className="flex justify-end gap-4 mt-6 pt-4 border-t">
-                        <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
+                        {/* <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
                             {loading ? 'Generating...' : 'Create new plan'}
-                        </Button>
+                        </Button> */}
                         <div className="relative group">
                             <Button 
                                 variant="outline" 
@@ -619,14 +641,31 @@ export default function Calender() {
 // Modal component
 function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
     if (!session) return null;
+    
+    // Check if the session is in the future (after today)
+    const sessionDate = new Date(session.scheduledDate);
+    const today = new Date();
+    // Set today to start of day for accurate comparison
+    today.setHours(0, 0, 0, 0);
+    sessionDate.setHours(0, 0, 0, 0);
+    
+    const isFutureSession = sessionDate > today;
+    const isRaceDay = session.isRaceDay;
+    
     return (
         <Dialog open={open} onOpenChange={onClose}>
-            <DialogContent>
-                <DialogTitle>Training Session Details</DialogTitle>
+            <DialogContent className={isRaceDay ? 'border-purple-400 border-2' : ''}>
+                <DialogTitle className={isRaceDay ? 'text-purple-800' : ''}>
+                    {isRaceDay ? '🏆 Race Day Event Details' : 'Training Session Details'}
+                </DialogTitle>
                 <button onClick={onClose} className="absolute top-4 right-4 text-4xl"></button>
                 <div className="mt-4 space-y-4">
                     <div>
-                        <span className="block text-lg font-bold text-purple-700 mb-2">{session.title || formatSessionType(session.type)}</span>
+                        <span className={`block text-lg font-bold mb-2 ${
+                            isRaceDay ? 'text-purple-700' : 'text-purple-700'
+                        }`}>
+                            {session.title || formatSessionType(session.type)}
+                        </span>
                         <span className="block text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</span>
                     </div>
                     <div>
@@ -645,26 +684,68 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
                     <div>
                         <b>Status:</b> {session.skipped ? <span className="text-red-600 font-semibold">Skipped</span> : session.completed ? <span className="text-green-600 font-semibold">Completed</span> : <span className="text-yellow-600 font-semibold">Planned</span>}
                     </div>
+                    
+                    {/* Show message for race day events */}
+                    {isRaceDay && (
+                        <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 mt-4">
+                            <div className="flex items-center space-x-2">
+                                <Crown className="w-5 h-5 text-purple-600" />
+                                <p className="text-purple-800 text-sm font-medium">
+                                    This is your race day! This special event cannot be marked as completed or skipped through the calendar. 
+                                    Good luck with your {session.title?.toLowerCase().replace('race day - ', '') || 'event'}!
+                                </p>
+                            </div>
+                        </div>
+                    )}
+                    
+                    {/* Show message for future sessions */}
+                    {isFutureSession && !isRaceDay && (
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+                            <div className="flex items-center space-x-2">
+                                <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <p className="text-blue-800 text-sm font-medium">
+                                    This is a future training session. You can only mark sessions as completed or skipped on or after their scheduled date.
+                                </p>
+                            </div>
+                        </div>
+                    )}
                 </div>
-                <div className="flex justify-center mt-6 gap-4">
-                    <Button
-                        variant="destructive"
-                        onClick={() => onSkip(session)}
-                        className="flex items-center gap-2 bg-red-100 text-red-700 hover:bg-red-200 border border-red-300"
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                        Skip
-                    </Button>
-                    <Button
-                        variant="success"
-                        onClick={() => onComplete(session)}
-                        className="flex items-center gap-2 bg-green-100 text-green-700 hover:bg-green-200 border border-green-300"
-                        disabled={session.completed}
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                        {session.completed ? 'Completed' : 'Complete'}
-                    </Button>
-                </div>
+                
+                {/* Only show action buttons for non-race day events */}
+                {!isRaceDay && (
+                    <div className="flex justify-center mt-6 gap-4">
+                        <Button
+                            variant="destructive"
+                            onClick={() => onSkip(session)}
+                            disabled={isFutureSession || session.completed}
+                            className={`flex items-center gap-2 border ${
+                                isFutureSession || session.completed 
+                                    ? 'bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed' 
+                                    : 'bg-red-100 text-red-700 hover:bg-red-200 border-red-300'
+                            }`}
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                            {isFutureSession ? 'Skip' : 'Skip'}
+                        </Button>
+                        <Button
+                            variant="success"
+                            onClick={() => onComplete(session)}
+                            disabled={isFutureSession || session.completed}
+                            className={`flex items-center gap-2 border ${
+                                isFutureSession 
+                                    ? 'bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed'
+                                    : session.completed 
+                                        ? 'bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed'
+                                        : 'bg-green-100 text-green-700 hover:bg-green-200 border-green-300'
+                            }`}
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                            {isFutureSession ? 'Complete' : session.completed ? 'Completed' : 'Complete'}
+                        </Button>
+                    </div>
+                )}
             </DialogContent>
         </Dialog>
     );
