@@ -35,12 +35,6 @@ export default function Dashboard() {
   const [detailActivity, setDetailActivity] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const [isPlanCreating, setIsPlanCreating] = useState(false);
-  const [notification, setNotification] = useState(null);
-  
-  // Debug notification state changes
-  useEffect(() => {
-    console.log('Dashboard - notification state changed:', notification);
-  }, [notification]);
 
   const fetchActivities = async () => {
     try {
@@ -232,25 +226,6 @@ export default function Dashboard() {
     fetchActivities();
     fetchNextSession();
     fetchTrainingPlan();
-    
-    // Check for stored Strava auto-match notifications
-    const storedNotifications = sessionStorage.getItem('stravaAutoMatchNotifications');
-    if (storedNotifications) {
-      try {
-        const notifications = JSON.parse(storedNotifications);
-        if (notifications.length > 0) {
-          // Show the first notification (could be enhanced to show multiple)
-          setNotification(notifications[0]);
-          // Clear the stored notifications
-          sessionStorage.removeItem('stravaAutoMatchNotifications');
-          // Clear notification after 30 seconds
-          setTimeout(() => setNotification(null), 30000);
-        }
-      } catch (error) {
-        console.error('Error parsing stored notifications:', error);
-        sessionStorage.removeItem('stravaAutoMatchNotifications');
-      }
-    }
     // eslint-disable-next-line
   }, [token]);
 
@@ -470,27 +445,14 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            {/* Dynamic Notification / AI Coach Update */}
-            <Card className={`text-white ${notification ? 'bg-green-600' : 'bg-purple-600'}`}>
+            {/* AI Coach Update */}
+            <Card className="text-white bg-purple-600">
               <CardContent className="pt-6">
                 <div className="flex items-center gap-2 mb-2">
                   <Info size={24} />
-                  <h3 className="text-xl font-semibold">
-                    {notification ? 'Session Auto-Matched!' : 'AI Coach Update'}
-                  </h3>
-                  {/* Debug notification state */}
-                  {process.env.NODE_ENV === 'development' && (
-                    <span className="text-xs opacity-50">
-                      (Debug: {notification ? 'HAS_NOTIFICATION' : 'NO_NOTIFICATION'})
-                    </span>
-                  )}
+                  <h3 className="text-xl font-semibold">AI Coach Update</h3>
                 </div>
-                <p>
-                  {notification 
-                    ? notification.message 
-                    : 'Your plan has been adjusted based on your recent performance. You\'re making great progress!'
-                  }
-                </p>
+                <p>Your plan has been adjusted based on your recent performance. You're making great progress!</p>
               </CardContent>
             </Card>
           </div>
@@ -1004,27 +966,11 @@ export default function Dashboard() {
             console.log('Dashboard onSuccess - received activityData:', activityData);
             fetchActivities();
             setEditActivity(null);
-            // Check for auto-match result in the activity data
+            // If there was an auto-match, refresh training session data
             if (activityData?.autoMatchResult?.matched) {
-              console.log('Dashboard onSuccess - Auto-match found:', activityData.autoMatchResult);
-              const match = activityData.autoMatchResult;
-              const sessionType = match.session.type.toLowerCase();
-              const dataSource = match.activity.dataSource === 'STRAVA' ? 'via Strava' : 'manually';
-              const notificationData = {
-                type: 'success',
-                message: `We marked your ${sessionType} session as done, as you added a matching activity ${dataSource}.`,
-                timestamp: new Date()
-              };
-              console.log('Dashboard onSuccess - Setting notification:', notificationData);
-              setNotification(notificationData);
-              // Clear notification after 30 seconds
-              setTimeout(() => setNotification(null), 30000);
-              
-              // Refresh training session data since a session was auto-matched and completed
+              console.log('Dashboard onSuccess - Auto-match found, refreshing training data');
               fetchNextSession();
               fetchTrainingPlan();
-            } else {
-              console.log('Dashboard onSuccess - No auto-match result found in activityData');
             }
           }}
           activity={editActivity}
