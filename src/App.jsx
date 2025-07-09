@@ -16,6 +16,7 @@ import Calender from "./pages/calender/calender";
 import Premium from "./pages/premium/Premium";
 import PremiumSuccess from "./pages/premium/Success";
 import StravaCallback from "./pages/strava/StravaCallback";
+import ResetPassword from "./pages/authentication/ResetPassword";
 
 function App() {
   return (
@@ -105,9 +106,14 @@ function App() {
               </PrivateRoute>
             }
           />
+          <Route path="/strava/callback" element={<StravaCallback />} />
           <Route
-            path="/strava/callback"
-            element={<StravaCallback />}
+            path="/reset-password/:token"
+            element={
+              <HomeLayout>
+                <ResetPassword />
+              </HomeLayout>
+            }
           />
         </Routes>
         <UserProvider>

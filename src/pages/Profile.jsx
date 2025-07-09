@@ -60,8 +60,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { isPremiumUser, handlePremiumError, PREMIUM_FEATURES } from "@/utils/premiumHelper";
+import {
+  isPremiumUser,
+  handlePremiumError,
+  PREMIUM_FEATURES,
+} from "@/utils/premiumHelper";
 import { getTrainingPlans } from "@/services/trainingPlanService";
+import {
+  changePassword,
+  resetPassword,
+  validateCurrentPassword,
+} from "@/api/auth/auth";
+import { Label } from "@/components/ui/label";
 
 // Add this function at the top level, outside the component
 const formatQuestionText = (questionId) => {
@@ -70,14 +80,15 @@ const formatQuestionText = (questionId) => {
     workoutFrequency: "How often do you train per week?",
     specialEvent: "What is your fitness goal?",
     sportsToImprove: "Which sports do you want to improve?",
-    healthIssues: "Do you have any health issues or injuries we should consider?",
-    stravaConnection: "Would you like to connect with Strava?"
+    healthIssues:
+      "Do you have any health issues or injuries we should consider?",
+    stravaConnection: "Would you like to connect with Strava?",
   };
   return questionMap[questionId] || questionId;
 };
 
 const formatAnswer = (question, answer) => {
-  if (question === 'sportsToImprove') {
+  if (question === "sportsToImprove") {
     try {
       return JSON.parse(answer);
     } catch {
@@ -95,20 +106,28 @@ export default function Profile() {
   const [isUploading, setIsUploading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
-  const [premiumModalTrigger, setPremiumModalTrigger] = useState('questionnaire');
+  const [premiumModalTrigger, setPremiumModalTrigger] =
+    useState("questionnaire");
   const [hasActiveTrainingPlan, setHasActiveTrainingPlan] = useState(false);
   const [planEndDate, setPlanEndDate] = useState(null);
   const [isCheckingPlans, setIsCheckingPlans] = useState(false);
   const navigate = useNavigate();
+  const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
 
   // Check if user is premium using helper utility
   const isPremium = isPremiumUser(userData);
 
   const fetchUserAnswers = async () => {
     try {
-      const response = await fetch('http://localhost:3000/api/answers/user', {
+      const response = await fetch("http://localhost:3000/api/answers/user", {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
         },
       });
       const data = await response.json();
@@ -116,47 +135,51 @@ export default function Profile() {
         setUserAnswers(data.data);
       }
     } catch (error) {
-      console.error('Failed to fetch user answers:', error);
-      toast.error('Failed to load your questionnaire answers');
+      console.error("Failed to fetch user answers:", error);
+      toast.error("Failed to load your questionnaire answers");
     }
   };
 
   const checkActiveTrainingPlan = async () => {
     try {
       setIsCheckingPlans(true);
-      const token = localStorage.getItem('authToken');
+      const token = localStorage.getItem("authToken");
       if (!token) return;
 
       const plans = await getTrainingPlans(token);
-      
+
       // Check if any training plan is still active (plan ends on the day of the last session)
       const now = new Date();
       now.setHours(23, 59, 59, 999); // Set to end of today for comparison
-      
+
       let latestPlanEndDate = null;
-      const hasActivePlans = plans.some(plan => {
+      const hasActivePlans = plans.some((plan) => {
         if (!plan.trainingSessions || plan.trainingSessions.length === 0) {
           return false;
         }
-        
+
         // Find the latest session date (plan end date)
-        const planEndDate = new Date(Math.max(...plan.trainingSessions.map(session => 
-          new Date(session.scheduledDate).getTime()
-        )));
-        
+        const planEndDate = new Date(
+          Math.max(
+            ...plan.trainingSessions.map((session) =>
+              new Date(session.scheduledDate).getTime()
+            )
+          )
+        );
+
         // Track the latest plan end date for speech bubble
         if (!latestPlanEndDate || planEndDate > latestPlanEndDate) {
           latestPlanEndDate = planEndDate;
         }
-        
+
         // Plan is active if the last session is today or in the future
         return planEndDate >= now;
       });
-      
+
       setHasActiveTrainingPlan(hasActivePlans);
       setPlanEndDate(latestPlanEndDate);
     } catch (error) {
-      console.error('Failed to check training plans:', error);
+      console.error("Failed to check training plans:", error);
       setHasActiveTrainingPlan(false);
       setPlanEndDate(null);
     } finally {
@@ -244,19 +267,59 @@ export default function Profile() {
   const handleUpdateAnswers = () => {
     // Premium users can always update answers
     if (isPremium) {
-      navigate('/questionnaire');
+      navigate("/questionnaire");
       return;
     }
 
     // Free users can only update if no active training plan
     if (hasActiveTrainingPlan) {
-      setPremiumModalTrigger('questionnaire');
+      setPremiumModalTrigger("questionnaire");
       setShowPremiumModal(true);
       return;
     }
 
     // Free users with no active plan can update
-    navigate('/questionnaire');
+    navigate("/questionnaire");
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      toast.error("New passwords do not match");
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      // First validate the current password
+      await validateCurrentPassword(
+        userData.email,
+        passwordForm.currentPassword
+      );
+
+      // If validation succeeds, proceed with password reset
+      await changePassword({
+        token: localStorage.getItem("authToken"),
+        newPassword: passwordForm.newPassword,
+      });
+
+      toast.success("Password changed successfully");
+      setShowChangePasswordModal(false);
+      setPasswordForm({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+    } catch (error) {
+      if (error.code === "INVALID_CREDENTIALS") {
+        toast.error("Current password is incorrect");
+      } else {
+        toast.error(error.message || "Failed to change password");
+      }
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   // Mock data for demonstration
@@ -277,11 +340,14 @@ export default function Profile() {
   ];
 
   // Transform answers into the format needed for display
-  const personalQuestions = userAnswers.map(answer => ({
+  const personalQuestions = userAnswers.map((answer) => ({
     question: formatQuestionText(answer.question),
     answer: answer.answer,
-    answers: answer.question === 'sportsToImprove' ? formatAnswer(answer.question, answer.answer) : null,
-    color: "bg-purple-600"
+    answers:
+      answer.question === "sportsToImprove"
+        ? formatAnswer(answer.question, answer.answer)
+        : null,
+    color: "bg-purple-600",
   }));
 
   const awards = [
@@ -449,7 +515,7 @@ export default function Profile() {
                 </CardContent>
                 <CardFooter>
                   <div className="w-full relative group">
-                    <Button 
+                    <Button
                       className="w-full"
                       onClick={handleUpdateAnswers}
                       disabled={isCheckingPlans}
@@ -460,7 +526,7 @@ export default function Profile() {
                           Checking...
                         </>
                       ) : (
-                        'Update Answers'
+                        "Update Answers"
                       )}
                     </Button>
                     {!isPremium && hasActiveTrainingPlan && (
@@ -468,7 +534,10 @@ export default function Profile() {
                         <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-purple-600 rotate-45"></div>
                         <Crown className="w-3 h-3 inline mr-1" />
                         {planEndDate ? (
-                          <>Premium feature - Available {new Date(planEndDate).toLocaleDateString()}</>
+                          <>
+                            Premium feature - Available{" "}
+                            {new Date(planEndDate).toLocaleDateString()}
+                          </>
                         ) : (
                           <>Premium feature - Click to upgrade!</>
                         )}
@@ -570,7 +639,10 @@ export default function Profile() {
 
                               <DropdownMenuSeparator />
 
-                              <DropdownMenuItem className="cursor-pointer">
+                              <DropdownMenuItem
+                                onClick={() => setShowChangePasswordModal(true)}
+                                className="cursor-pointer"
+                              >
                                 <Edit className="w-4 h-4 mr-2" />
                                 Change password
                               </DropdownMenuItem>
@@ -599,7 +671,7 @@ export default function Profile() {
                 <CardContent>
                   <div className="flex items-center gap-2 mb-4">
                     <span className="text-lg font-medium">
-                      {userData?.subscription?.type === 'PREMIUM' ? (
+                      {userData?.subscription?.type === "PREMIUM" ? (
                         <div className="flex items-center gap-2">
                           <Crown className="w-5 h-5 text-yellow-500" />
                           <span>ADAPTIQ Premium</span>
@@ -611,44 +683,54 @@ export default function Profile() {
                         </div>
                       )}
                     </span>
-                    {userData?.subscription?.type === 'PREMIUM' && (
-                      userData?.subscription?.endDate ? (
+                    {userData?.subscription?.type === "PREMIUM" &&
+                      (userData?.subscription?.endDate ? (
                         <div className="flex items-center gap-2">
                           <span className="bg-yellow-100 text-yellow-700 text-xs px-2 py-0.5 rounded-full whitespace-nowrap">
-                            Ends {new Date(userData.subscription.endDate).toLocaleDateString()}
+                            Ends{" "}
+                            {new Date(
+                              userData.subscription.endDate
+                            ).toLocaleDateString()}
                           </span>
                         </div>
                       ) : (
                         <span className="bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full">
                           Active
                         </span>
-                      )
-                    )}
+                      ))}
                   </div>
 
-                  {userData?.subscription?.type === 'PREMIUM' && userData?.subscription?.endDate && (
-                    <p className="text-sm text-gray-500 mb-4">
-                      You'll retain Premium access until the end of your billing period.
-                    </p>
-                  )}
+                  {userData?.subscription?.type === "PREMIUM" &&
+                    userData?.subscription?.endDate && (
+                      <p className="text-sm text-gray-500 mb-4">
+                        You'll retain Premium access until the end of your
+                        billing period.
+                      </p>
+                    )}
 
-                  <Button 
-                    variant={userData?.subscription?.type === 'PREMIUM' ? 'outline' : 'default'}
+                  <Button
+                    variant={
+                      userData?.subscription?.type === "PREMIUM"
+                        ? "outline"
+                        : "default"
+                    }
                     className="w-full"
                     onClick={async () => {
-                      if (userData?.subscription?.type === 'PREMIUM') {
+                      if (userData?.subscription?.type === "PREMIUM") {
                         try {
                           const url = await createPortalSession();
                           window.location.href = url;
                         } catch (error) {
-                          toast.error('Failed to open subscription management');
+                          toast.error("Failed to open subscription management");
                         }
                       } else {
-                        navigate('/premium');
+                        navigate("/premium");
                       }
                     }}
                   >
-                    {userData?.subscription?.type === 'PREMIUM' ? 'Manage subscription' : 'Upgrade to Premium'}
+                    {userData?.subscription?.type === "PREMIUM"
+                      ? "Manage subscription"
+                      : "Upgrade to Premium"}
                   </Button>
                 </CardContent>
               </Card>
@@ -779,20 +861,26 @@ export default function Profile() {
               Update Questionnaire
             </h3>
             <p className="text-gray-600 mb-6">
-              You currently have an active training plan{planEndDate ? ` ending ${new Date(planEndDate).toLocaleDateString()}` : ''}. Premium users can update their questionnaire answers anytime during their training plan, while free users need to wait until their current plan is completed.
+              You currently have an active training plan
+              {planEndDate
+                ? ` ending ${new Date(planEndDate).toLocaleDateString()}`
+                : ""}
+              . Premium users can update their questionnaire answers anytime
+              during their training plan, while free users need to wait until
+              their current plan is completed.
             </p>
             <div className="flex gap-3 justify-center">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={() => setShowPremiumModal(false)}
                 className="px-6"
               >
                 Cancel
               </Button>
-              <Button 
+              <Button
                 onClick={() => {
                   setShowPremiumModal(false);
-                  navigate('/premium');
+                  navigate("/premium");
                 }}
                 className="bg-purple-600 hover:bg-purple-700 px-6"
               >
@@ -803,6 +891,100 @@ export default function Profile() {
           </div>
         </div>
       )}
+
+      {/* Change Password Modal */}
+      <Dialog
+        open={showChangePasswordModal}
+        onOpenChange={setShowChangePasswordModal}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="w-5 h-5 text-primary" />
+              Change Password
+            </DialogTitle>
+            <DialogDescription>
+              Please enter your current password and choose a new one.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleChangePassword}>
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="current-password">Current Password</Label>
+                <Input
+                  id="current-password"
+                  type="password"
+                  value={passwordForm.currentPassword}
+                  onChange={(e) =>
+                    setPasswordForm({
+                      ...passwordForm,
+                      currentPassword: e.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="new-password">New Password</Label>
+                <Input
+                  id="new-password"
+                  type="password"
+                  value={passwordForm.newPassword}
+                  onChange={(e) =>
+                    setPasswordForm({
+                      ...passwordForm,
+                      newPassword: e.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="confirm-password">Confirm New Password</Label>
+                <Input
+                  id="confirm-password"
+                  type="password"
+                  value={passwordForm.confirmPassword}
+                  onChange={(e) =>
+                    setPasswordForm({
+                      ...passwordForm,
+                      confirmPassword: e.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setShowChangePasswordModal(false);
+                  setPasswordForm({
+                    currentPassword: "",
+                    newPassword: "",
+                    confirmPassword: "",
+                  });
+                }}
+                disabled={isChangingPassword}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isChangingPassword}>
+                {isChangingPassword ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Changing...
+                  </>
+                ) : (
+                  "Change Password"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
