@@ -603,9 +603,9 @@ export default function Calender() {
                     </div>
 
                     <div className="flex justify-end gap-4 mt-6 pt-4 border-t">
-                        <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
+                        {/* <Button variant="outline" onClick={handleGeneratePlan} disabled={loading}>
                             {loading ? 'Generating...' : 'Create new plan'}
-                        </Button>
+                        </Button> */}
                         <div className="relative group">
                             <Button 
                                 variant="outline" 
@@ -727,7 +727,7 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
                             }`}
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                            {isFutureSession ? 'Skip (Future)' : 'Skip'}
+                            {isFutureSession ? 'Skip' : 'Skip'}
                         </Button>
                         <Button
                             variant="success"
@@ -742,7 +742,7 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
                             }`}
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                            {isFutureSession ? 'Complete (Future)' : session.completed ? 'Completed' : 'Complete'}
+                            {isFutureSession ? 'Complete' : session.completed ? 'Completed' : 'Complete'}
                         </Button>
                     </div>
                 )}
