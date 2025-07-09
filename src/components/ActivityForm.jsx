@@ -110,19 +110,22 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
 
       console.log('Prepared activity data:', activityData);
 
+      let responseData;
       if (activity) {
         // Update existing activity
         console.log('Updating activity with ID:', activity._id);
-        const updatedActivity = await updateActivity(activity._id, activityData);
-        console.log('Activity updated:', updatedActivity);
+        responseData = await updateActivity(activity._id, activityData);
+        console.log('Activity updated:', responseData);
       } else {
         // Create new activity
         console.log('Creating new activity');
-        const newActivity = await createActivity(activityData);
-        console.log('Activity created:', newActivity);
+        responseData = await createActivity(activityData);
+        console.log('Activity created:', responseData);
+        console.log('ActivityForm - responseData.autoMatchResult:', responseData?.autoMatchResult);
       }
       
-      onSuccess?.();
+      console.log('ActivityForm - calling onSuccess with:', responseData);
+      onSuccess?.(responseData);
       onOpenChange(false);
     } catch (error) {
       console.error('Failed to save activity:', error);
