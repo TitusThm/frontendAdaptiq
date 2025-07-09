@@ -527,7 +527,7 @@ export default function Dashboard() {
                                 {activity.dataSource === 'STRAVA' ? 'STRAVA' : 'MANUAL'}
                               </span>
                               <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full text-[10px] font-medium">
-                                {format(new Date(activity.startTime), "MMM d, yyyy")}
+                                {format(new Date(activity.startTime), "dd MMM yyyy")}
                               </span>
                                                               <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
@@ -610,7 +610,7 @@ export default function Dashboard() {
                   {goal ? (goal.description || formatGoalType(goal.type)) : '—'}
                 </span>
                 {goal && goal.endDate && (
-                  <span className="text-base font-normal text-gray-500 text-right">{new Date(goal.endDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                  <span className="text-sm font-normal text-gray-500 text-right">{format(new Date(goal.endDate), "dd MMM yyyy")}</span>
                 )}
               </div>
               {/* Timeline Progress Bar */}
@@ -771,33 +771,35 @@ export default function Dashboard() {
                         <h3 className="text-xl font-semibold text-purple-600">
                           {nextSession.title || '—'}
                         </h3>
-                        <p className="text-muted-foreground">{nextSession.scheduledDate ? new Date(nextSession.scheduledDate).toLocaleDateString() : '—'}</p>
+                        <p className="text-sm text-muted-foreground">{nextSession.scheduledDate ? format(new Date(nextSession.scheduledDate), "EEEE, dd MMM yyyy") : '—'}</p>
                       </div>
                       <div className="grid grid-cols-3 gap-4">
                         <div>
-                          <p className="text-sm text-muted-foreground">DISTANCE</p>
-                          <p className="font-semibold">{nextSession.distance ? `${nextSession.distance} km` : '—'}</p>
+                          <p className="text-sm text-muted-foreground uppercase">DISTANCE</p>
+                          <p className="text-sm font-semibold">{nextSession.distance ? `${nextSession.distance} km` : '—'}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-muted-foreground">DURATION</p>
-                          <p className="font-semibold">{nextSession.duration ? `${nextSession.duration} min` : '—'}</p>
+                          <p className="text-sm text-muted-foreground uppercase">DURATION</p>
+                          <p className="text-sm font-semibold">{nextSession.duration ? `${nextSession.duration} min` : '—'}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-muted-foreground">PACE</p>
-                          <p className="font-semibold">{formatPlannedPace(nextSession.type, nextSession.duration, nextSession.distance)}</p>
+                          <p className="text-sm text-muted-foreground uppercase">PACE</p>
+                          <p className="text-sm font-semibold">{formatPlannedPace(nextSession.type, nextSession.duration, nextSession.distance)}</p>
                         </div>
                       </div>
                       <div className="grid grid-cols-1 gap-4">
                         <div>
-                          <p className="text-sm text-muted-foreground">INTENSITY</p>
-                          <p className="font-semibold">{nextSession.intensity ? formatIntensity(nextSession.intensity) : '—'}</p>
+                          <p className="text-sm text-muted-foreground uppercase">INTENSITY</p>
+                          <p className="text-sm font-semibold">{nextSession.intensity ? formatIntensity(nextSession.intensity) : '—'}</p>
                         </div>
                       </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">DESCRIPTION</p>
-                        <p className="text-sm">
-                          {nextSession.description || 'No description provided.'}
-                        </p>
+                      <div className="grid grid-cols-1 gap-4">
+                        <div>
+                          <p className="text-sm text-muted-foreground uppercase">DESCRIPTION</p>
+                          <p className="text-sm">
+                            {nextSession.description || 'No description provided.'}
+                          </p>
+                        </div>
                       </div>
                       <div className="flex gap-4 mt-4">
                         <Button
@@ -894,7 +896,7 @@ export default function Dashboard() {
                                 })()}
                                 <div>
                                   <div className="font-semibold text-purple-700">{session.title || formatSessionType(session.type)}</div>
-                                  <div className="text-sm text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</div>
+                                  <div className="text-sm text-gray-500">{format(new Date(session.scheduledDate), "EEEE, dd MMM yyyy")}</div>
                                 </div>
                               </div>
                               <div className="flex gap-2">
