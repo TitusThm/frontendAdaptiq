@@ -60,3 +60,89 @@ export const handleGoogle = () => {
 export const handleStrava = () => {
   window.location.href = `http://localhost:3000/auth/strava`;
 };
+
+export const forgotPassword = async ({ email }) => {
+  console.log("HANDLE Password FORGOT");
+
+  const response = await fetch(`${API_URL}/auth/forgot-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email,
+    }),
+  });
+  const data = await response.json();
+
+  if (!response.ok) {
+    const error = new Error(data.message || "Forgot PW failed");
+    error.code = data.code;
+    throw error;
+  }
+
+  return data;
+};
+
+export const resetPassword = async ({ token, newPassword }) => {
+  console.log("HANDLE Password RESET");
+  console.log(token, newPassword);
+
+  const response = await fetch(`${API_URL}/auth/reset-password`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ token, newPassword }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw data;
+  }
+
+  return data;
+};
+
+export const changePassword = async ({ token, newPassword }) => {
+  const response = await fetch(`${API_URL}/auth/change-password`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      newPassword,
+    }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw data;
+  }
+
+  return data;
+};
+
+export const validateCurrentPassword = async (email, currentPassword) => {
+  const response = await fetch(`${API_URL}/auth/login`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      email,
+      password: currentPassword,
+      provider: "PASSWORD",
+    }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw data;
+  }
+
+  return data;
+};
