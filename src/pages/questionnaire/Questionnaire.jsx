@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import FitnessQuestion from '../../components/questionnaire/FitnessQuestion';
 import WorkoutFrequencyQuestion from '../../components/questionnaire/WorkoutFrequencyQuestion';
@@ -58,6 +58,7 @@ const showErrorToastAndHideLoader = (message) => {
 export default function Questionnaire() {
   const navigate = useNavigate();
   const { token, user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   
   // Track current question number
   const [currentStep, setCurrentStep] = useState(1);
@@ -66,6 +67,100 @@ export default function Questionnaire() {
   const [answers, setAnswers] = useState({});
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showStravaLoading, setShowStravaLoading] = useState(false);
+
+  // Load answers from sessionStorage on component mount (in case we're returning from Strava)
+  useEffect(() => {
+    const savedAnswers = sessionStorage.getItem('questionnaireAnswers');
+    if (savedAnswers) {
+      try {
+        const parsedAnswers = JSON.parse(savedAnswers);
+        console.log('Loaded saved answers from sessionStorage:', parsedAnswers);
+        setAnswers(parsedAnswers);
+      } catch (error) {
+        console.error('Failed to parse saved answers:', error);
+      }
+    }
+  }, []);
+
+  // Save answers to sessionStorage whenever they change
+  useEffect(() => {
+    if (Object.keys(answers).length > 0) {
+      sessionStorage.setItem('questionnaireAnswers', JSON.stringify(answers));
+      console.log('Saved answers to sessionStorage:', answers);
+    }
+  }, [answers]);
+
+  // Check for URL parameters when component mounts (returning from Strava)
+  useEffect(() => {
+    const step = searchParams.get('step');
+    const stravaStatus = searchParams.get('strava');
+
+    if (step === 'completion') {
+      // Go to completion screen first
+      setCurrentStep(8);
+      
+      // Show loading popup overlay
+      setShowStravaLoading(true);
+      
+      // User is returning from Strava connection
+      const stravaConnected = stravaStatus === 'connected';
+      
+      // Load the saved answers from sessionStorage
+      const savedAnswers = sessionStorage.getItem('questionnaireAnswers');
+      let currentAnswers = {};
+      
+      if (savedAnswers) {
+        try {
+          currentAnswers = JSON.parse(savedAnswers);
+          console.log('Using saved answers for Strava return:', currentAnswers);
+        } catch (error) {
+          console.error('Failed to parse saved answers on Strava return:', error);
+        }
+      }
+      
+      // Update answers to include Strava connection status
+      const updatedAnswers = {
+        ...currentAnswers,
+        stravaConnection: { connected: stravaConnected }
+      };
+      setAnswers(updatedAnswers);
+      
+      // Submit all answers to database since we bypassed the normal flow
+      const submitAnswersAsync = async () => {
+        try {
+          setIsSubmitting(true);
+          await questionnaireService.submitAnswers(updatedAnswers);
+          console.log('Questionnaire answers submitted successfully after Strava return:', updatedAnswers);
+          // Clear the saved answers after successful submission
+          sessionStorage.removeItem('questionnaireAnswers');
+          
+          // Hide loading popup and show success/error toast after brief delay
+          setTimeout(() => {
+            setShowStravaLoading(false);
+            if (stravaConnected) {
+              toast.success('Successfully connected to Strava!');
+            } else {
+              toast.error('Failed to connect to Strava');
+            }
+          }, 1500);
+          
+        } catch (error) {
+          console.error('Failed to submit questionnaire answers after Strava return:', error);
+          setShowStravaLoading(false);
+          toast.error('Failed to save your answers. Please try again.');
+        } finally {
+          setIsSubmitting(false);
+        }
+      };
+      
+      // Submit answers to database
+      submitAnswersAsync();
+      
+      // Clear URL parameters
+      setSearchParams({});
+    }
+  }, [searchParams, setSearchParams]);
 
   /**
    * Handles progression to next question and stores answers
@@ -253,6 +348,22 @@ export default function Questionnaire() {
     <MainLayout>
       <div className="py-12">
         {renderQuestion()}
+        
+        {/* Strava Loading Popup Overlay */}
+        {showStravaLoading && (
+          <div className="fixed inset-0 bg-black bg-opacity-10 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg shadow-lg border border-gray-300 p-4 flex flex-col items-center space-y-3 max-w-xs">
+              <div className="relative">
+                <div className="w-6 h-6 border-2 border-orange-200 rounded-full"></div>
+                <div className="absolute top-0 left-0 w-6 h-6 border-2 border-orange-500 rounded-full border-t-transparent animate-spin"></div>
+              </div>
+              <div className="text-center">
+                <p className="text-xs font-medium text-gray-700">Processing Strava Connection</p>
+                <p className="text-[10px] text-gray-500 mt-1">Saving your data...</p>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </MainLayout>
   );

@@ -14,7 +14,7 @@ import stravaIcon from "@/assets/connect-with-strava.svg";
  *
  * Provides interface for connecting user's Strava account to the application.
  * Users can either:
- * - Connect their Strava account (OAuth flow to be implemented)
+ * - Connect their Strava account (OAuth flow)
  * - Skip the connection if they don't want to share their data
  *
  * @param {Object} props
@@ -27,17 +27,16 @@ export default function StravaConnection({ onNext, onBack }) {
 
   /**
    * Initiates the Strava connection process
-   * Currently implements a mock connection with a loading state
-   * TODO: Implement actual Strava OAuth flow
+   * Shows loading state and redirects to Strava OAuth
    */
   const handleConnect = () => {
     setIsConnecting(true);
-    // Here you would implement the actual Strava OAuth flow
-    // For now, we'll just simulate a connection
-    setTimeout(() => {
-      setIsConnecting(false);
-      onNext({ connected: true });
-    }, 1000);
+    
+    // Set a flag in sessionStorage to indicate we came from questionnaire
+    sessionStorage.setItem('stravaRedirectSource', 'questionnaire');
+    
+    // Redirect to Strava OAuth (same URL as dashboard button)
+    window.location.href = "https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all";
   };
 
   /**
@@ -47,6 +46,30 @@ export default function StravaConnection({ onNext, onBack }) {
     onNext({ connected: false });
   };
 
+  // Show loading card if connecting
+  if (isConnecting) {
+    return (
+      <Card className="max-w-3xl mx-auto">
+        <CardContent className="pt-12 pb-12">
+          <div className="flex flex-col items-center space-y-6">
+            {/* Discrete loading card */}
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 flex flex-col items-center space-y-4 max-w-sm">
+              <div className="relative">
+                <div className="w-8 h-8 border-2 border-orange-200 rounded-full"></div>
+                <div className="absolute top-0 left-0 w-8 h-8 border-2 border-orange-500 rounded-full border-t-transparent animate-spin"></div>
+              </div>
+              <div className="text-center">
+                <p className="text-sm font-medium text-gray-700">Connecting to Strava</p>
+                <p className="text-xs text-gray-500 mt-1">Redirecting to Strava authorization...</p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Default state - show connection options
   return (
     <Card className="max-w-3xl mx-auto">
       <CardHeader>
@@ -64,7 +87,7 @@ export default function StravaConnection({ onNext, onBack }) {
 
       <CardContent className="space-y-6">
         <div className="flex flex-col items-center space-y-4">
-          {/* Strava connect button with loading state */}
+          {/* Strava connect button */}
           <Button
             onClick={handleConnect}
             disabled={isConnecting}
