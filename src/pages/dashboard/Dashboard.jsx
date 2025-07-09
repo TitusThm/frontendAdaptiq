@@ -13,6 +13,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "../../components/ui/dropdown-menu";
 import { formatSessionType, formatGoalType, formatIntensity } from "../../utils/formatters";
 import { TrainingPlanLoader } from "../../components/TrainingPlanLoader";
+import connectWithStrava from "../../assets/btn_strava_connect_with_orange.svg";
 
 export default function Dashboard() {
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
@@ -421,12 +422,6 @@ export default function Dashboard() {
               </Button>
             ))}
           </div>
-          <a href="https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all">
-            <Button className="hidden bg-orange-500 sm:flex">
-              <Plus className="mr-2" size={20} />
-              Get Strava Data
-            </Button>
-          </a>
         </div>
       </div>
       
@@ -461,7 +456,17 @@ export default function Dashboard() {
 
           {/* Recent Activities Section */}
           <section className="flex flex-col">
-            <h2 className="text-2xl font-bold mb-3">Recent Activities</h2>
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="text-2xl font-bold">Recent Activities</h2>
+              <a href="https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all" 
+                className="hidden sm:block hover:opacity-90 transition-opacity">
+                <img 
+                  src={connectWithStrava} 
+                  alt="Connect with Strava" 
+                  className="h-8"
+                />
+              </a>
+            </div>
             <Button 
               className="w-full mb-3" 
               variant="secondary"
@@ -614,10 +619,10 @@ export default function Dashboard() {
                 )}
               </div>
               {/* Timeline Progress Bar */}
-              {goal && trainingPlan && trainingPlan.trainingSessions && goal.startDate && goal.endDate ? (
+              {goal && goal.startDate && goal.endDate ? (
                 <div className="relative w-full h-6 mb-4 flex items-center">
-                  {/* Bar background */}
-                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-2 bg-gray-200 rounded-full" />
+                  {/* Bar background with subtle shadow */}
+                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-2 bg-gray-200 rounded-full shadow-inner" />
                   {/* Bar fill up to today */}
                   {(() => {
                     const start = new Date(goal.startDate);
@@ -628,47 +633,67 @@ export default function Dashboard() {
                     const percent = total > 0 ? Math.max(0, Math.min(100, (elapsed / total) * 100)) : 0;
                     return (
                       <div
-                        className="absolute left-0 top-1/2 -translate-y-1/2 h-2 bg-purple-500 rounded-full"
+                        className="absolute left-0 top-1/2 -translate-y-1/2 h-2 bg-gradient-to-r from-purple-600 to-purple-400 rounded-full shadow-[0_0_8px_rgba(168,85,247,0.4)] transition-all duration-500"
                         style={{ width: `${percent}%`}}
-                        />
-                      );
-                    })()}
-                    {/* Dots for sessions */}
-                    {trainingPlan.trainingSessions.map((session) => {
-                      const start = new Date(goal.startDate);
-                      const end = new Date(goal.endDate);
-                      const sessionDate = new Date(session.scheduledDate);
-                      const total = end - start;
-                      const offset = sessionDate - start;
-                      const left = total > 0 ? Math.max(0, Math.min(100, (offset / total) * 100)) : 0;
-                      const isCompleted = session.completed;
-                      return (
-                        <div
-                          key={session._id}
-                          className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center ${isCompleted ? 'z-20' : 'z-10'}`}
-                          style={{ left: `calc(${left}% - 8px)` }}
-                          title={`${formatSessionType(session.type)} on ${sessionDate.toLocaleDateString()}${isCompleted ? ' (completed)' : ''}`}
-                        >
-                          <div className={`w-3 h-3 rounded-full border-2 ${isCompleted ? 'bg-purple-500 border-purple-700' : 'bg-white border-purple-400'}`} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <Progress value={goalProgress} className="mb-4" />
-                )}
+                      />
+                    );
+                  })()}
+                </div>
+              ) : (
+                <Progress value={goalProgress} className="mb-4" />
+              )}
                 <div className="flex justify-between items-stretch gap-4">
-                  <div className="p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center bg-gray-100 border-2 border-gray-200">
+                  <div className={`p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center ${
+                    daysLeft === null 
+                      ? 'bg-gray-100 border-2 border-gray-200' 
+                      : daysLeft > 30 
+                        ? 'bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-200' 
+                        : daysLeft > 14
+                          ? 'bg-gradient-to-br from-blue-100 to-purple-100 border-2 border-blue-300'
+                          : 'bg-gradient-to-br from-purple-100 to-purple-200 border-2 border-purple-300 shadow-lg'
+                  }`}>
                     <div className="flex items-center gap-2 mb-1">
-                      <p className="text-sm font-medium text-gray-600">
+                      <p className={`text-sm font-medium ${
+                        daysLeft === null 
+                          ? 'text-gray-600' 
+                          : daysLeft > 30 
+                            ? 'text-blue-700'
+                            : 'text-purple-700'
+                      }`}>
                         Days Left
                       </p>
-                      <Calendar className="w-5 h-5 text-gray-600" />
+                      <Calendar className={`w-5 h-5 ${
+                        daysLeft === null 
+                          ? 'text-gray-400' 
+                          : daysLeft > 30 
+                            ? 'text-blue-600'
+                            : 'text-purple-600'
+                      }`} />
                     </div>
-                    <p className="text-2xl font-bold text-gray-600">
+                    <p className={`text-2xl font-bold ${
+                      daysLeft === null 
+                        ? 'text-gray-600' 
+                        : daysLeft > 30 
+                          ? 'text-blue-700' 
+                          : daysLeft > 14
+                            ? 'text-blue-800'
+                            : 'text-purple-700'
+                    }`}>
                       {daysLeft !== null ? `${daysLeft} days` : '—'}
                     </p>
-  
+                    {daysLeft !== null && (
+                      <p className={`text-xs mt-1 leading-tight ${
+                        daysLeft > 30 
+                          ? 'text-blue-600' 
+                          : 'text-purple-600'
+                      }`}>
+                        {daysLeft > 30 
+                          ? 'Plenty of time to achieve your goal!' 
+                          : daysLeft > 14 
+                            ? 'Keep pushing, you\'re on track!' 
+                            : 'Final stretch, give it your all!'}
+                      </p>
+                    )}
                   </div>
                   <div className={`p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center ${
                     workoutStreak === 0 
