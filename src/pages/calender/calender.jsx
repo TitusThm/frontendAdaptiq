@@ -3,7 +3,7 @@ import { Button } from "../../components/ui/button";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { ChevronLeft, ChevronRight, Crown, Calendar as CalendarIcon, Footprints, Bike, Waves, Layers, Moon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Calendar as CalendarIcon, Footprints, Bike, Waves, Layers, Moon, CheckCircle, X, Undo2 } from "lucide-react";
 import { Dialog } from "../../components/ui/dialog";
 import { DialogContent, DialogTitle } from "../../components/ui/dialog";
 import {
@@ -340,15 +340,27 @@ export default function Calender() {
         }
     };
 
-    // Mark session as skipped
+    /**
+     * Toggles session skip status (skip ↔ planned)
+     * - If session is planned → marks as skipped
+     * - If session is skipped → marks as planned (undo)
+     * - Always clears linked activity when skipping/undoing
+     * - Only works for sessions on or before today
+     */
     const handleSkipSession = async (session) => {
         const dateStr = new Date(session.scheduledDate).toLocaleDateString('en-CA');
+        const isSkipping = !session.skipped; // Toggle: false → true (skip), true → false (undo)
+        
         try {
-            await updateTrainingSession(token, session._id, { completed: false, activity: null });
+            await updateTrainingSession(token, session._id, { 
+                completed: false, 
+                skipped: isSkipping,
+                activity: null // Always clear activity when skipping or undoing skip
+            });
             setTrainingPlans(prev => {
                 const updated = { ...prev };
                 if (updated[dateStr]) {
-                  updated[dateStr] = { ...updated[dateStr], skipped: true, completed: false };
+                  updated[dateStr] = { ...updated[dateStr], skipped: isSkipping, completed: false };
                 }
                 return updated;
               });
@@ -359,16 +371,29 @@ export default function Calender() {
             setIsModalOpen(false);
     };
 
-    // Mark session as completed
+    /**
+     * Toggles session completion status (complete ↔ planned)
+     * - If session is planned → marks as completed
+     * - If session is completed → marks as planned (undo)
+     * - Preserves linked activity when completing, clears when undoing
+     * - Always resets skipped status to false
+     * - Only works for sessions on or before today
+     */
     const handleCompleteSession = async (session) => {
         const dateStr = new Date(session.scheduledDate).toLocaleDateString('en-CA');
+        const isCompleting = !session.completed; // Toggle: false → true (complete), true → false (undo)
+        
         try {
-          await updateTrainingSession(token, session._id, { completed: true, skipped: false });
+          await updateTrainingSession(token, session._id, { 
+            completed: isCompleting, 
+            skipped: false,
+            activity: isCompleting ? session.activity : null // Keep activity if completing, clear if undoing
+          });
           // Update frontend state
           setTrainingPlans(prev => {
             const updated = { ...prev };
             if (updated[dateStr]) {
-              updated[dateStr] = { ...updated[dateStr], completed: true, skipped: false };
+              updated[dateStr] = { ...updated[dateStr], completed: isCompleting, skipped: false };
             }
             return updated;
           });
@@ -638,7 +663,21 @@ export default function Calender() {
     );
 }
 
-// Modal component
+/**
+ * Training Session Modal Component
+ * 
+ * Displays session details and provides action buttons for status management:
+ * - FUTURE SESSIONS: View-only (buttons disabled)
+ * - TODAY/PAST SESSIONS: Full editing capability
+ *   • Skip button: Red "Skip" → Orange "Undo" (toggles skip status)
+ *   • Done button: Green "Done" → Orange "Undo" (toggles completion status)
+ * - RACE DAYS: No action buttons (special events)
+ * 
+ * Button colors indicate action type:
+ * - Green: Mark as completed
+ * - Red: Mark as skipped  
+ * - Orange: Undo any previous action (return to planned state)
+ */
 function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
     if (!session) return null;
     
@@ -715,34 +754,70 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
                 
                 {/* Only show action buttons for non-race day events */}
                 {!isRaceDay && (
-                    <div className="flex justify-center mt-6 gap-4">
+                    <div className="flex gap-4 mt-6">
                         <Button
-                            variant="destructive"
+                            variant="outline"
                             onClick={() => onSkip(session)}
-                            disabled={isFutureSession || session.completed}
-                            className={`flex items-center gap-2 border ${
-                                isFutureSession || session.completed 
-                                    ? 'bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed' 
-                                    : 'bg-red-100 text-red-700 hover:bg-red-200 border-red-300'
+                            disabled={isFutureSession}
+                            className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150 ${
+                                isFutureSession
+                                    ? 'bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200'
+                                    : session.skipped
+                                        ? 'border-orange-600 text-orange-700 hover:bg-orange-600 hover:text-white hover:shadow-lg'
+                                        : 'border-red-600 text-red-700 hover:bg-red-600 hover:text-white hover:shadow-lg'
                             }`}
+                            title={
+                                isFutureSession
+                                    ? 'You can only mark this session as skipped on or after the scheduled date.'
+                                    : session.skipped
+                                        ? 'Mark as incomplete (undo skip)'
+                                        : session.completed
+                                            ? 'Change status from completed to skipped'
+                                            : 'Mark as skipped'
+                            }
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                            {isFutureSession ? 'Skip' : 'Skip'}
+                            {session.skipped ? (
+                                <>
+                                    <Undo2 className="w-5 h-5" />
+                                    Undo
+                                </>
+                            ) : (
+                                <>
+                                    <X className="w-5 h-5" />
+                                    Skip
+                                </>
+                            )}
                         </Button>
                         <Button
-                            variant="success"
+                            variant="outline"
                             onClick={() => onComplete(session)}
-                            disabled={isFutureSession || session.completed}
-                            className={`flex items-center gap-2 border ${
-                                isFutureSession 
-                                    ? 'bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed'
-                                    : session.completed 
-                                        ? 'bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed'
-                                        : 'bg-green-100 text-green-700 hover:bg-green-200 border-green-300'
+                            disabled={isFutureSession}
+                            className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150 ${
+                                isFutureSession
+                                    ? 'bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200'
+                                    : session.completed
+                                        ? 'border-orange-600 text-orange-700 hover:bg-orange-600 hover:text-white hover:shadow-lg'
+                                        : 'border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg'
                             }`}
+                            title={
+                                isFutureSession
+                                    ? 'You can only mark this session as done on or after the scheduled date.'
+                                    : session.completed
+                                        ? 'Mark as incomplete (undo completion)'
+                                        : 'Mark as done'
+                            }
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                            {isFutureSession ? 'Complete' : session.completed ? 'Completed' : 'Complete'}
+                            {session.completed ? (
+                                <>
+                                    <Undo2 className="w-5 h-5" />
+                                    Undo
+                                </>
+                            ) : (
+                                <>
+                                    <CheckCircle className="w-5 h-5" />
+                                    Done
+                                </>
+                            )}
                         </Button>
                     </div>
                 )}
