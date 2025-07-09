@@ -13,6 +13,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "../../components/ui/dropdown-menu";
 import { formatSessionType, formatGoalType, formatIntensity } from "../../utils/formatters";
 import { TrainingPlanLoader } from "../../components/TrainingPlanLoader";
+import connectWithStrava from "../../assets/btn_strava_connect_with_orange.svg";
 
 export default function Dashboard() {
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
@@ -334,7 +335,7 @@ export default function Dashboard() {
   const handleSkipSession = async (session) => {
     if (!session) return; // Guard: no session provided
     try {
-      // Send update to backend to mark session as not completed ("skipped")
+      // Send update to backend to mark session as not completed ("skipped") and clear activity link
       const res = await fetch(`http://localhost:3000/api/training-sessions/${session._id}`,
         {
           method: 'PUT',
@@ -343,7 +344,10 @@ export default function Dashboard() {
             'Content-Type': 'application/json'
           },
           credentials: 'include', // Send cookies if needed
-          body: JSON.stringify({ completed: false })
+          body: JSON.stringify({ 
+            completed: false,
+            activity: null // Clear the activity reference so session can be matched again
+          })
         }
       );
       if (!res.ok) throw new Error('Failed to update session');
@@ -421,12 +425,6 @@ export default function Dashboard() {
               </Button>
             ))}
           </div>
-          <a href="https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all">
-            <Button className="hidden bg-orange-500 sm:flex">
-              <Plus className="mr-2" size={20} />
-              Get Strava Data
-            </Button>
-          </a>
         </div>
       </div>
       
@@ -448,7 +446,7 @@ export default function Dashboard() {
             </Card>
 
             {/* AI Coach Update */}
-            <Card className="bg-purple-600 text-white">
+            <Card className="text-white bg-purple-600">
               <CardContent className="pt-6">
                 <div className="flex items-center gap-2 mb-2">
                   <Info size={24} />
@@ -461,7 +459,17 @@ export default function Dashboard() {
 
           {/* Recent Activities Section */}
           <section className="flex flex-col">
-            <h2 className="text-2xl font-bold mb-3">Recent Activities</h2>
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="text-2xl font-bold">Recent Activities</h2>
+              <a href="https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all" 
+                className="hidden sm:block hover:opacity-90 transition-opacity">
+                <img 
+                  src={connectWithStrava} 
+                  alt="Connect with Strava" 
+                  className="h-8"
+                />
+              </a>
+            </div>
             <Button 
               className="w-full mb-3" 
               variant="secondary"
@@ -527,7 +535,7 @@ export default function Dashboard() {
                                 {activity.dataSource === 'STRAVA' ? 'STRAVA' : 'MANUAL'}
                               </span>
                               <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full text-[10px] font-medium">
-                                {format(new Date(activity.startTime), "MMM d, yyyy")}
+                                {format(new Date(activity.startTime), "dd MMM yyyy")}
                               </span>
                                                               <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
@@ -610,14 +618,14 @@ export default function Dashboard() {
                   {goal ? (goal.description || formatGoalType(goal.type)) : '—'}
                 </span>
                 {goal && goal.endDate && (
-                  <span className="text-base font-normal text-gray-500 text-right">{new Date(goal.endDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                  <span className="text-sm font-normal text-gray-500 text-right">{format(new Date(goal.endDate), "dd MMM yyyy")}</span>
                 )}
               </div>
               {/* Timeline Progress Bar */}
-              {goal && trainingPlan && trainingPlan.trainingSessions && goal.startDate && goal.endDate ? (
+              {goal && goal.startDate && goal.endDate ? (
                 <div className="relative w-full h-6 mb-4 flex items-center">
-                  {/* Bar background */}
-                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-2 bg-gray-200 rounded-full" />
+                  {/* Bar background with subtle shadow */}
+                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-2 bg-gray-200 rounded-full shadow-inner" />
                   {/* Bar fill up to today */}
                   {(() => {
                     const start = new Date(goal.startDate);
@@ -628,47 +636,67 @@ export default function Dashboard() {
                     const percent = total > 0 ? Math.max(0, Math.min(100, (elapsed / total) * 100)) : 0;
                     return (
                       <div
-                        className="absolute left-0 top-1/2 -translate-y-1/2 h-2 bg-purple-500 rounded-full"
+                        className="absolute left-0 top-1/2 -translate-y-1/2 h-2 bg-gradient-to-r from-purple-600 to-purple-400 rounded-full shadow-[0_0_8px_rgba(168,85,247,0.4)] transition-all duration-500"
                         style={{ width: `${percent}%`}}
-                        />
-                      );
-                    })()}
-                    {/* Dots for sessions */}
-                    {trainingPlan.trainingSessions.map((session) => {
-                      const start = new Date(goal.startDate);
-                      const end = new Date(goal.endDate);
-                      const sessionDate = new Date(session.scheduledDate);
-                      const total = end - start;
-                      const offset = sessionDate - start;
-                      const left = total > 0 ? Math.max(0, Math.min(100, (offset / total) * 100)) : 0;
-                      const isCompleted = session.completed;
-                      return (
-                        <div
-                          key={session._id}
-                          className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center ${isCompleted ? 'z-20' : 'z-10'}`}
-                          style={{ left: `calc(${left}% - 8px)` }}
-                          title={`${formatSessionType(session.type)} on ${sessionDate.toLocaleDateString()}${isCompleted ? ' (completed)' : ''}`}
-                        >
-                          <div className={`w-3 h-3 rounded-full border-2 ${isCompleted ? 'bg-purple-500 border-purple-700' : 'bg-white border-purple-400'}`} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <Progress value={goalProgress} className="mb-4" />
-                )}
+                      />
+                    );
+                  })()}
+                </div>
+              ) : (
+                <Progress value={goalProgress} className="mb-4" />
+              )}
                 <div className="flex justify-between items-stretch gap-4">
-                  <div className="p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center bg-gray-100 border-2 border-gray-200">
+                  <div className={`p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center ${
+                    daysLeft === null 
+                      ? 'bg-gray-100 border-2 border-gray-200' 
+                      : daysLeft > 30 
+                        ? 'bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-200' 
+                        : daysLeft > 14
+                          ? 'bg-gradient-to-br from-blue-100 to-purple-100 border-2 border-blue-300'
+                          : 'bg-gradient-to-br from-purple-100 to-purple-200 border-2 border-purple-300 shadow-lg'
+                  }`}>
                     <div className="flex items-center gap-2 mb-1">
-                      <p className="text-sm font-medium text-gray-600">
+                      <p className={`text-sm font-medium ${
+                        daysLeft === null 
+                          ? 'text-gray-600' 
+                          : daysLeft > 30 
+                            ? 'text-blue-700'
+                            : 'text-purple-700'
+                      }`}>
                         Days Left
                       </p>
-                      <Calendar className="w-5 h-5 text-gray-600" />
+                      <Calendar className={`w-5 h-5 ${
+                        daysLeft === null 
+                          ? 'text-gray-400' 
+                          : daysLeft > 30 
+                            ? 'text-blue-600'
+                            : 'text-purple-600'
+                      }`} />
                     </div>
-                    <p className="text-2xl font-bold text-gray-600">
+                    <p className={`text-2xl font-bold ${
+                      daysLeft === null 
+                        ? 'text-gray-600' 
+                        : daysLeft > 30 
+                          ? 'text-blue-700' 
+                          : daysLeft > 14
+                            ? 'text-blue-800'
+                            : 'text-purple-700'
+                    }`}>
                       {daysLeft !== null ? `${daysLeft} days` : '—'}
                     </p>
-  
+                    {daysLeft !== null && (
+                      <p className={`text-xs mt-1 leading-tight ${
+                        daysLeft > 30 
+                          ? 'text-blue-600' 
+                          : 'text-purple-600'
+                      }`}>
+                        {daysLeft > 30 
+                          ? 'Plenty of time to achieve your goal!' 
+                          : daysLeft > 14 
+                            ? 'Keep pushing, you\'re on track!' 
+                            : 'Final stretch, give it your all!'}
+                      </p>
+                    )}
                   </div>
                   <div className={`p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center ${
                     workoutStreak === 0 
@@ -771,33 +799,35 @@ export default function Dashboard() {
                         <h3 className="text-xl font-semibold text-purple-600">
                           {nextSession.title || '—'}
                         </h3>
-                        <p className="text-muted-foreground">{nextSession.scheduledDate ? new Date(nextSession.scheduledDate).toLocaleDateString() : '—'}</p>
+                        <p className="text-sm text-muted-foreground">{nextSession.scheduledDate ? format(new Date(nextSession.scheduledDate), "EEEE, dd MMM yyyy") : '—'}</p>
                       </div>
                       <div className="grid grid-cols-3 gap-4">
                         <div>
-                          <p className="text-sm text-muted-foreground">DISTANCE</p>
-                          <p className="font-semibold">{nextSession.distance ? `${nextSession.distance} km` : '—'}</p>
+                          <p className="text-sm text-muted-foreground uppercase">DISTANCE</p>
+                          <p className="text-sm font-semibold">{nextSession.distance ? `${nextSession.distance} km` : '—'}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-muted-foreground">DURATION</p>
-                          <p className="font-semibold">{nextSession.duration ? `${nextSession.duration} min` : '—'}</p>
+                          <p className="text-sm text-muted-foreground uppercase">DURATION</p>
+                          <p className="text-sm font-semibold">{nextSession.duration ? `${nextSession.duration} min` : '—'}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-muted-foreground">PACE</p>
-                          <p className="font-semibold">{formatPlannedPace(nextSession.type, nextSession.duration, nextSession.distance)}</p>
+                          <p className="text-sm text-muted-foreground uppercase">PACE</p>
+                          <p className="text-sm font-semibold">{formatPlannedPace(nextSession.type, nextSession.duration, nextSession.distance)}</p>
                         </div>
                       </div>
                       <div className="grid grid-cols-1 gap-4">
                         <div>
-                          <p className="text-sm text-muted-foreground">INTENSITY</p>
-                          <p className="font-semibold">{nextSession.intensity ? formatIntensity(nextSession.intensity) : '—'}</p>
+                          <p className="text-sm text-muted-foreground uppercase">INTENSITY</p>
+                          <p className="text-sm font-semibold">{nextSession.intensity ? formatIntensity(nextSession.intensity) : '—'}</p>
                         </div>
                       </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">DESCRIPTION</p>
-                        <p className="text-sm">
-                          {nextSession.description || 'No description provided.'}
-                        </p>
+                      <div className="grid grid-cols-1 gap-4">
+                        <div>
+                          <p className="text-sm text-muted-foreground uppercase">DESCRIPTION</p>
+                          <p className="text-sm">
+                            {nextSession.description || 'No description provided.'}
+                          </p>
+                        </div>
                       </div>
                       <div className="flex gap-4 mt-4">
                         <Button
@@ -894,7 +924,7 @@ export default function Dashboard() {
                                 })()}
                                 <div>
                                   <div className="font-semibold text-purple-700">{session.title || formatSessionType(session.type)}</div>
-                                  <div className="text-sm text-gray-500">{new Date(session.scheduledDate).toLocaleDateString()}</div>
+                                  <div className="text-sm text-gray-500">{format(new Date(session.scheduledDate), "EEEE, dd MMM yyyy")}</div>
                                 </div>
                               </div>
                               <div className="flex gap-2">
@@ -932,9 +962,16 @@ export default function Dashboard() {
             setIsAddActivityOpen(val);
             if (!val) setEditActivity(null);
           }}
-          onSuccess={() => {
+          onSuccess={(activityData) => {
+            console.log('Dashboard onSuccess - received activityData:', activityData);
             fetchActivities();
             setEditActivity(null);
+            // If there was an auto-match, refresh training session data
+            if (activityData?.autoMatchResult?.matched) {
+              console.log('Dashboard onSuccess - Auto-match found, refreshing training data');
+              fetchNextSession();
+              fetchTrainingPlan();
+            }
           }}
           activity={editActivity}
         />

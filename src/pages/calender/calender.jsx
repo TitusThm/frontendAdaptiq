@@ -344,7 +344,7 @@ export default function Calender() {
     const handleSkipSession = async (session) => {
         const dateStr = new Date(session.scheduledDate).toLocaleDateString('en-CA');
         try {
-            await updateTrainingSession(token, session._id, { completed: false, skipped: true });
+            await updateTrainingSession(token, session._id, { completed: false, activity: null });
             setTrainingPlans(prev => {
                 const updated = { ...prev };
                 if (updated[dateStr]) {
