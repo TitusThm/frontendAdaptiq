@@ -3,7 +3,7 @@ import { Button } from "../../components/ui/button";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { ChevronLeft, ChevronRight, Crown, Calendar as CalendarIcon, Footprints, Bike, Waves, Layers, Moon, CheckCircle, X, Undo2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Calendar as CalendarIcon, Footprints, Bike, Waves, Layers, Moon, CheckCircle, X } from "lucide-react";
 import { Dialog } from "../../components/ui/dialog";
 import { DialogContent, DialogTitle } from "../../components/ui/dialog";
 import {
@@ -341,26 +341,24 @@ export default function Calender() {
     };
 
     /**
-     * Toggles session skip status (skip ↔ planned)
-     * - If session is planned → marks as skipped
-     * - If session is skipped → marks as planned (undo)
-     * - Always clears linked activity when skipping/undoing
+     * Marks session as skipped
+     * - Sets session status to skipped (completed: false, skipped: true)
+     * - Clears any linked activity
      * - Only works for sessions on or before today
      */
     const handleSkipSession = async (session) => {
         const dateStr = new Date(session.scheduledDate).toLocaleDateString('en-CA');
-        const isSkipping = !session.skipped; // Toggle: false → true (skip), true → false (undo)
         
         try {
             await updateTrainingSession(token, session._id, { 
                 completed: false, 
-                skipped: isSkipping,
-                activity: null // Always clear activity when skipping or undoing skip
+                skipped: true,
+                activity: null // Clear activity when marking as skipped
             });
             setTrainingPlans(prev => {
                 const updated = { ...prev };
                 if (updated[dateStr]) {
-                  updated[dateStr] = { ...updated[dateStr], skipped: isSkipping, completed: false };
+                  updated[dateStr] = { ...updated[dateStr], skipped: true, completed: false };
                 }
                 return updated;
               });
@@ -372,28 +370,25 @@ export default function Calender() {
     };
 
     /**
-     * Toggles session completion status (complete ↔ planned)
-     * - If session is planned → marks as completed
-     * - If session is completed → marks as planned (undo)
-     * - Preserves linked activity when completing, clears when undoing
-     * - Always resets skipped status to false
+     * Marks session as completed
+     * - Sets session status to completed (completed: true, skipped: false)
+     * - Preserves any linked activity
      * - Only works for sessions on or before today
      */
     const handleCompleteSession = async (session) => {
         const dateStr = new Date(session.scheduledDate).toLocaleDateString('en-CA');
-        const isCompleting = !session.completed; // Toggle: false → true (complete), true → false (undo)
         
         try {
           await updateTrainingSession(token, session._id, { 
-            completed: isCompleting, 
+            completed: true, 
             skipped: false,
-            activity: isCompleting ? session.activity : null // Keep activity if completing, clear if undoing
+            activity: session.activity // Preserve existing activity link
           });
           // Update frontend state
           setTrainingPlans(prev => {
             const updated = { ...prev };
             if (updated[dateStr]) {
-              updated[dateStr] = { ...updated[dateStr], completed: isCompleting, skipped: false };
+              updated[dateStr] = { ...updated[dateStr], completed: true, skipped: false };
             }
             return updated;
           });
@@ -667,16 +662,14 @@ export default function Calender() {
  * Training Session Modal Component
  * 
  * Displays session details and provides action buttons for status management:
- * - FUTURE SESSIONS: View-only (buttons disabled)
- * - TODAY/PAST SESSIONS: Full editing capability
- *   • Skip button: Red "Skip" → Orange "Undo" (toggles skip status)
- *   • Done button: Green "Done" → Orange "Undo" (toggles completion status)
+ * - FUTURE SESSIONS: Both buttons disabled (view-only)
+ * - TODAY/PAST SESSIONS: 
+ *   • Planned status: Both buttons available
+ *   • Completed status: "Done" button greyed out, "Skip" button available
+ *   • Skipped status: "Skip" button greyed out, "Done" button available
  * - RACE DAYS: No action buttons (special events)
  * 
- * Button colors indicate action type:
- * - Green: Mark as completed
- * - Red: Mark as skipped  
- * - Orange: Undo any previous action (return to planned state)
+ * Users can change status by clicking the opposite action button.
  */
 function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
     if (!session) return null;
@@ -758,66 +751,42 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
                         <Button
                             variant="outline"
                             onClick={() => onSkip(session)}
-                            disabled={isFutureSession}
+                            disabled={isFutureSession || session.skipped}
                             className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150 ${
-                                isFutureSession
+                                isFutureSession || session.skipped
                                     ? 'bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200'
-                                    : session.skipped
-                                        ? 'border-orange-600 text-orange-700 hover:bg-orange-600 hover:text-white hover:shadow-lg'
-                                        : 'border-red-600 text-red-700 hover:bg-red-600 hover:text-white hover:shadow-lg'
+                                    : 'border-red-600 text-red-700 hover:bg-red-600 hover:text-white hover:shadow-lg'
                             }`}
                             title={
                                 isFutureSession
                                     ? 'You can only mark this session as skipped on or after the scheduled date.'
                                     : session.skipped
-                                        ? 'Mark as incomplete (undo skip)'
-                                        : session.completed
-                                            ? 'Change status from completed to skipped'
-                                            : 'Mark as skipped'
+                                        ? 'Session already skipped. Use "Done" to change status.'
+                                        : 'Mark as skipped'
                             }
                         >
-                            {session.skipped ? (
-                                <>
-                                    <Undo2 className="w-5 h-5" />
-                                    Undo
-                                </>
-                            ) : (
-                                <>
-                                    <X className="w-5 h-5" />
-                                    Skip
-                                </>
-                            )}
+                            <X className="w-5 h-5" />
+                            Skip
                         </Button>
                         <Button
                             variant="outline"
                             onClick={() => onComplete(session)}
-                            disabled={isFutureSession}
+                            disabled={isFutureSession || session.completed}
                             className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150 ${
-                                isFutureSession
+                                isFutureSession || session.completed
                                     ? 'bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200'
-                                    : session.completed
-                                        ? 'border-orange-600 text-orange-700 hover:bg-orange-600 hover:text-white hover:shadow-lg'
-                                        : 'border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg'
+                                    : 'border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg'
                             }`}
                             title={
                                 isFutureSession
                                     ? 'You can only mark this session as done on or after the scheduled date.'
                                     : session.completed
-                                        ? 'Mark as incomplete (undo completion)'
+                                        ? 'Session already completed. Use "Skip" to change status.'
                                         : 'Mark as done'
                             }
                         >
-                            {session.completed ? (
-                                <>
-                                    <Undo2 className="w-5 h-5" />
-                                    Undo
-                                </>
-                            ) : (
-                                <>
-                                    <CheckCircle className="w-5 h-5" />
-                                    Done
-                                </>
-                            )}
+                            <CheckCircle className="w-5 h-5" />
+                            Done
                         </Button>
                     </div>
                 )}
