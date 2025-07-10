@@ -134,12 +134,6 @@ const formatAnswer = (question, answer) => {
   if (answer === 'half-marathon') {
     return 'Half-Marathon';
   }
-  if (answer === '10k') {
-    return '10K';
-  }
-  if (answer === '5k') {
-    return '5K';
-  }
   
   // Handle event date formatting for fitness goals
   if (question === 'specialEvent' && typeof answer === 'string' && answer.includes('2025-07-20')) {
@@ -205,6 +199,7 @@ export default function Profile() {
     newPassword: "",
     confirmPassword: "",
   });
+  const [isUpdatingPrivacy, setIsUpdatingPrivacy] = useState(false);
 
   // Check if user is premium using helper utility
   const isPremium = isPremiumUser(userData);
@@ -429,6 +424,41 @@ export default function Profile() {
       }
     } finally {
       setIsChangingPassword(false);
+    }
+  };
+
+  const handlePrivacyChange = async (checked) => {
+    if (isUpdatingPrivacy) return;
+
+    setIsUpdatingPrivacy(true);
+    try {
+      const response = await fetch("http://localhost:3000/user/privacy", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
+        },
+        body: JSON.stringify({ privacy: checked }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update privacy setting");
+      }
+
+      const data = await response.json();
+      
+      // Update local user data
+      setUserData(prev => ({
+        ...prev,
+        privacy: data.privacy
+      }));
+
+      toast.success("Privacy setting updated successfully");
+    } catch (error) {
+      console.error("Failed to update privacy setting:", error);
+      toast.error("Failed to update privacy setting");
+    } finally {
+      setIsUpdatingPrivacy(false);
     }
   };
 
@@ -909,30 +939,44 @@ export default function Profile() {
                 </CardHeader>
                 <CardContent className="p-4 pt-2">
                   {userData?.authProviders?.some((auth) => auth.provider === "STRAVA") ? (
-                    <div className="flex items-center justify-between p-3 bg-orange-50 border border-orange-200 rounded-lg">
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 bg-orange-500 rounded flex items-center justify-center">
-                          <svg className="w-3 h-3 text-white" viewBox="0 0 24 24" fill="currentColor">
+                    <div className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-orange-50 border border-green-200 rounded-xl hover:shadow-md transition-all duration-200">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center shadow-sm">
+                          <svg className="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.599h4.172L10.463 0l-7.519 13.828h4.172"/>
                           </svg>
                         </div>
-                        <span className="font-medium text-orange-700 text-sm">STRAVA</span>
+                        <div>
+                          <span className="font-semibold text-gray-800 text-sm">STRAVA</span>
+                          <p className="text-xs text-gray-600">Activity tracking enabled</p>
+                        </div>
                       </div>
-                      <Button variant="outline" size="sm" className="border-orange-200 text-orange-700 hover:bg-orange-100 text-xs px-2 py-1">
-                        Disconnect
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                        <span className="text-sm font-medium text-green-700">Connected</span>
+                      </div>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between p-3 border-2 border-dashed border-gray-200 rounded-lg hover:border-orange-300 transition-colors">
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 bg-gray-100 rounded flex items-center justify-center">
-                          <svg className="w-3 h-3 text-gray-400" viewBox="0 0 24 24" fill="currentColor">
+                    <div className="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-orange-50 border border-gray-200 rounded-xl hover:shadow-md hover:border-orange-300 transition-all duration-200">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-gray-200 rounded-lg flex items-center justify-center">
+                          <svg className="w-4 h-4 text-gray-500" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.599h4.172L10.463 0l-7.519 13.828h4.172"/>
                           </svg>
                         </div>
-                        <span className="font-medium text-gray-600 text-sm">STRAVA</span>
+                        <div>
+                          <span className="font-semibold text-gray-700 text-sm">STRAVA</span>
+                          <p className="text-xs text-gray-500">Connect to sync activities</p>
+                        </div>
                       </div>
-                      <Button variant="outline" size="sm" className="text-orange-600 border-orange-200 hover:bg-orange-50 text-xs px-2 py-1">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="bg-orange-500 hover:bg-orange-600 text-white border-orange-500 hover:border-orange-600 text-xs px-3 py-1.5"
+                        onClick={() => {
+                          window.location.href = "https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all";
+                        }}
+                      >
                         Connect
                       </Button>
                     </div>
@@ -966,21 +1010,27 @@ export default function Profile() {
 
               {/* Privacy Settings */}
               <Card className="shadow-lg border-0">
-                <CardHeader className="pb-3">
+                <CardHeader className="pb-2">
                   <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-indigo-100 rounded-lg">
-                      <Shield className="w-4 h-4 text-indigo-600" />
+                    <div className="p-1.5 bg-gray-100 rounded-lg">
+                      <Shield className="w-4 h-4 text-gray-600" />
                     </div>
                     <CardTitle className="text-base">Privacy</CardTitle>
                   </div>
                 </CardHeader>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between p-3 bg-gradient-to-br from-indigo-50 to-purple-100 border border-indigo-200 rounded-lg">
+                <CardContent className="p-4 pt-2">
+                  <div className="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors">
                     <div>
-                      <p className="font-medium text-indigo-800 text-sm">Research Data</p>
-                      <p className="text-xs text-indigo-600">Allow anonymous data for research</p>
+                      <p className="font-medium text-gray-800 text-sm">Research Data</p>
+                      <p className="text-xs text-gray-500">Allow anonymous data for research</p>
                     </div>
-                    <input type="checkbox" className="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500" />
+                    <input 
+                      type="checkbox" 
+                      className="w-4 h-4 text-gray-600 rounded focus:ring-gray-400" 
+                      checked={userData?.privacy || false}
+                      onChange={(e) => handlePrivacyChange(e.target.checked)}
+                      disabled={isUpdatingPrivacy}
+                    />
                   </div>
                 </CardContent>
               </Card>
