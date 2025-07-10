@@ -85,6 +85,8 @@ const formatQuestionText = (questionId) => {
     healthIssues:
       "Do you have any health issues or injuries we should consider?",
     stravaConnection: "Would you like to connect with Strava?",
+    eventDate: "Eventdate",
+    targetTime: "Targettime",
   };
   return questionMap[questionId] || questionId;
 };
@@ -100,12 +102,43 @@ const formatAnswer = (question, answer) => {
     }
   }
   
-  // Handle special raw answer values first
-  if (answer === 'eventDate') {
-    return 'Eventdate';
+  // Handle eventDate formatting
+  if (question === 'eventDate' && typeof answer === 'string' && answer.includes('T')) {
+    try {
+      const date = new Date(answer);
+      const day = date.getDate().toString().padStart(2, '0');
+      const month = date.toLocaleDateString('en-US', { month: 'short' });
+      const year = date.getFullYear();
+      return `${day} ${month} ${year}`;
+    } catch {
+      return answer;
+    }
   }
-  if (answer === 'targetTime') {
-    return 'Targettime';
+  
+  // Handle capitalization for specific answers
+  if (answer === 'beginner') {
+    return 'Beginner';
+  }
+  if (answer === 'marathon') {
+    return 'Marathon';
+  }
+  if (answer === 'intermediate') {
+    return 'Intermediate';
+  }
+  if (answer === 'advanced') {
+    return 'Advanced';
+  }
+  if (answer === 'triathlon') {
+    return 'Triathlon';
+  }
+  if (answer === 'half-marathon') {
+    return 'Half-Marathon';
+  }
+  if (answer === '10k') {
+    return '10K';
+  }
+  if (answer === '5k') {
+    return '5K';
   }
   
   // Handle event date formatting for fitness goals
@@ -496,15 +529,17 @@ export default function Profile() {
   };
 
   // Transform answers into the format needed for display
-  const personalQuestions = userAnswers.map((answer) => ({
-    question: formatQuestionText(answer.question),
-    answer: answer.answer,
-    answers:
-      answer.question === "sportsToImprove"
-        ? formatAnswer(answer.question, answer.answer)
-        : null,
-    color: "bg-purple-600",
-  }));
+  const personalQuestions = userAnswers
+    .filter((answer) => answer.question !== 'stravaConnection')
+    .map((answer) => ({
+      question: formatQuestionText(answer.question),
+      answer: formatAnswer(answer.question, answer.answer),
+      answers:
+        answer.question === "sportsToImprove"
+          ? formatAnswer(answer.question, answer.answer)
+          : null,
+      color: "bg-purple-600",
+    }));
 
   const awards = [
     { icon: Trophy, color: "text-yellow-500", name: "Achievement" },
