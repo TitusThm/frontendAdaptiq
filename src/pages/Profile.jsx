@@ -67,6 +67,7 @@ import {
 } from "@/utils/premiumHelper";
 import { getTrainingPlans } from "@/services/trainingPlanService";
 import { getUserActivities } from "@/services/activityService";
+import { getUserWeeklyGoals, updateSessionCompletion } from "@/services/weeklyGoalsService";
 import {
   changePassword,
   resetPassword,
@@ -156,10 +157,12 @@ export default function Profile() {
   const [planEndDate, setPlanEndDate] = useState(null);
   const [isCheckingPlans, setIsCheckingPlans] = useState(false);
   const [activities, setActivities] = useState([]);
-  const [weeklyGoals, setWeeklyGoals] = useState({
-    RUNNING: 15, // Default weekly goals in km
-    CYCLING: 50,
-    SWIMMING: 3
+  const [weeklyGoalsData, setWeeklyGoalsData] = useState({
+    goals: { RUNNING: 0, CYCLING: 0, SWIMMING: 0, MULTI_SPORT: 0 },
+    completed: { RUNNING: 0, CYCLING: 0, SWIMMING: 0, MULTI_SPORT: 0 },
+    progress: { RUNNING: 0, CYCLING: 0, SWIMMING: 0, MULTI_SPORT: 0 },
+    totalSessions: 0,
+    completedSessions: 0
   });
   const navigate = useNavigate();
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
@@ -246,6 +249,7 @@ export default function Profile() {
       await fetchUserAnswers(); // Fetch answers after user data is loaded
       await checkActiveTrainingPlan(); // Check for active training plans
       await fetchActivities(); // Fetch user activities
+      await fetchWeeklyGoals(); // Fetch weekly goals
     } catch (error) {
       console.error("Failed to fetch user data:", error);
     } finally {
@@ -257,43 +261,22 @@ export default function Profile() {
     try {
       const data = await getUserActivities();
       setActivities(data);
-      
-      // Calculate weekly goals from training plan if available
-      const token = localStorage.getItem('authToken');
-      if (token) {
-        const plans = await getTrainingPlans(token);
-        if (plans && plans.length > 0 && plans[0].trainingSessions) {
-          const weeklyPlanGoals = calculateWeeklyGoalsFromPlan(plans[0].trainingSessions);
-          setWeeklyGoals(prev => ({ ...prev, ...weeklyPlanGoals }));
-        }
-      }
     } catch (error) {
       console.error('Failed to fetch activities:', error);
     }
   };
 
-  const calculateWeeklyGoalsFromPlan = (sessions) => {
-    const goals = { RUNNING: 0, CYCLING: 0, SWIMMING: 0 };
-    const weeklySessionsByType = { RUNNING: [], CYCLING: [], SWIMMING: [] };
-    
-    // Group sessions by type and week
-    sessions.forEach(session => {
-      if (goals.hasOwnProperty(session.type)) {
-        weeklySessionsByType[session.type].push(session);
+  const fetchWeeklyGoals = async () => {
+    try {
+      const token = localStorage.getItem('authToken');
+      if (token) {
+        const data = await getUserWeeklyGoals(token);
+        setWeeklyGoalsData(data);
       }
-    });
-    
-    // Calculate average weekly distance for each type
-    Object.keys(goals).forEach(type => {
-      const typeSessions = weeklySessionsByType[type];
-      if (typeSessions.length > 0) {
-        const totalDistance = typeSessions.reduce((sum, s) => sum + (s.distance || 0), 0);
-        const weeks = Math.max(1, Math.ceil(typeSessions.length / 7)); // Estimate weeks
-        goals[type] = Math.round(totalDistance / weeks);
-      }
-    });
-    
-    return goals;
+    } catch (error) {
+      console.error('Failed to fetch weekly goals:', error);
+      // Keep default values if fetch fails
+    }
   };
 
   useEffect(() => {
@@ -430,7 +413,7 @@ export default function Profile() {
     return { start: monday, end: sunday };
   };
 
-  // Calculate weekly distances by sport type
+  // Calculate weekly distances by sport type from user activities
   const getWeeklyDistances = () => {
     if (!activities || activities.length === 0) {
       return { RUNNING: 0, CYCLING: 0, SWIMMING: 0 };
@@ -638,38 +621,51 @@ export default function Profile() {
               {/* Weekly Goals - Circle Diagrams */}
               <Card className="shadow-lg border-0">
                 <CardHeader className="pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-purple-100 rounded-lg">
-                      <Activity className="w-6 h-6 text-purple-600" />
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-purple-100 rounded-lg">
+                        <Activity className="w-6 h-6 text-purple-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-xl">Weekly Goals</CardTitle>
+                        <p className="text-gray-600 text-sm">Track your progress across different sports</p>
+                      </div>
                     </div>
-                    <div>
-                      <CardTitle className="text-xl">Weekly Goals</CardTitle>
-                      <p className="text-gray-600 text-sm">Track your progress across different sports</p>
+                    <div className="flex items-center gap-2">
+                      {/* Removed edit/save buttons as per edit hint */}
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent className="p-8">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                  {/* Removed isEditingGoals block as per edit hint */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                     <CircleProgress
                       sport="Running"
-                      actual={weeklyDistances.RUNNING}
-                      goal={weeklyGoals.RUNNING}
+                      actual={weeklyGoalsData.completed.RUNNING}
+                      goal={weeklyGoalsData.goals.RUNNING}
                       color="text-green-500"
                       icon={User}
                     />
                     <CircleProgress
                       sport="Cycling"
-                      actual={weeklyDistances.CYCLING}
-                      goal={weeklyGoals.CYCLING}
+                      actual={weeklyGoalsData.completed.CYCLING}
+                      goal={weeklyGoalsData.goals.CYCLING}
                       color="text-yellow-500"
                       icon={Bike}
                     />
                     <CircleProgress
                       sport="Swimming"
-                      actual={weeklyDistances.SWIMMING}
-                      goal={weeklyGoals.SWIMMING}
+                      actual={weeklyGoalsData.completed.SWIMMING}
+                      goal={weeklyGoalsData.goals.SWIMMING}
                       color="text-blue-500"
                       icon={Waves}
+                    />
+                    <CircleProgress
+                      sport="Multi-Sport"
+                      actual={weeklyGoalsData.completed.MULTI_SPORT}
+                      goal={weeklyGoalsData.goals.MULTI_SPORT}
+                      color="text-purple-500"
+                      icon={Trophy}
                     />
                   </div>
                   
@@ -678,25 +674,21 @@ export default function Profile() {
                     <div className="grid grid-cols-3 gap-4 text-center">
                       <div>
                         <p className="text-2xl font-bold text-purple-600">
-                          {(weeklyDistances.RUNNING + weeklyDistances.CYCLING + weeklyDistances.SWIMMING).toFixed(1)}
+                          {(weeklyGoalsData.completed.RUNNING + weeklyGoalsData.completed.CYCLING + weeklyGoalsData.completed.SWIMMING + weeklyGoalsData.completed.MULTI_SPORT).toFixed(1)}
                         </p>
-                        <p className="text-sm text-gray-600">Total km this week</p>
+                        <p className="text-sm text-gray-600">Completed km this week</p>
                       </div>
                       <div>
                         <p className="text-2xl font-bold text-green-600">
-                          {activities.filter(a => {
-                            const date = new Date(a.startTime);
-                            const { start, end } = getWeekRange();
-                            return date >= start && date <= end;
-                          }).length}
+                          {weeklyGoalsData.completedSessions}
                         </p>
-                        <p className="text-sm text-gray-600">Activities completed</p>
+                        <p className="text-sm text-gray-600">Sessions completed this week</p>
                       </div>
                       <div>
                         <p className="text-2xl font-bold text-blue-600">
-                          {Math.round(((weeklyDistances.RUNNING + weeklyDistances.CYCLING + weeklyDistances.SWIMMING) / (weeklyGoals.RUNNING + weeklyGoals.CYCLING + weeklyGoals.SWIMMING)) * 100) || 0}%
+                          {weeklyGoalsData.totalSessions > 0 ? Math.round((weeklyGoalsData.completedSessions / weeklyGoalsData.totalSessions) * 100) : 0}%
                         </p>
-                        <p className="text-sm text-gray-600">Weekly goal progress</p>
+                        <p className="text-sm text-gray-600">Training plan progress this week</p>
                       </div>
                     </div>
                   </div>
