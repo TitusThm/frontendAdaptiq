@@ -67,6 +67,7 @@ import {
 } from "@/utils/premiumHelper";
 import { getTrainingPlans } from "@/services/trainingPlanService";
 import { getUserActivities } from "@/services/activityService";
+import { getUserWeeklyGoals, updateSessionCompletion } from "@/services/weeklyGoalsService";
 import {
   changePassword,
   resetPassword,
@@ -84,6 +85,8 @@ const formatQuestionText = (questionId) => {
     healthIssues:
       "Do you have any health issues or injuries we should consider?",
     stravaConnection: "Would you like to connect with Strava?",
+    eventDate: "Eventdate",
+    targetTime: "Targettime",
   };
   return questionMap[questionId] || questionId;
 };
@@ -99,12 +102,37 @@ const formatAnswer = (question, answer) => {
     }
   }
   
-  // Handle special raw answer values first
-  if (answer === 'eventDate') {
-    return 'Eventdate';
+  // Handle eventDate formatting
+  if (question === 'eventDate' && typeof answer === 'string' && answer.includes('T')) {
+    try {
+      const date = new Date(answer);
+      const day = date.getDate().toString().padStart(2, '0');
+      const month = date.toLocaleDateString('en-US', { month: 'short' });
+      const year = date.getFullYear();
+      return `${day} ${month} ${year}`;
+    } catch {
+      return answer;
+    }
   }
-  if (answer === 'targetTime') {
-    return 'Targettime';
+  
+  // Handle capitalization for specific answers
+  if (answer === 'beginner') {
+    return 'Beginner';
+  }
+  if (answer === 'marathon') {
+    return 'Marathon';
+  }
+  if (answer === 'intermediate') {
+    return 'Intermediate';
+  }
+  if (answer === 'advanced') {
+    return 'Advanced';
+  }
+  if (answer === 'triathlon') {
+    return 'Triathlon';
+  }
+  if (answer === 'half-marathon') {
+    return 'Half-Marathon';
   }
   
   // Handle event date formatting for fitness goals
@@ -156,10 +184,12 @@ export default function Profile() {
   const [planEndDate, setPlanEndDate] = useState(null);
   const [isCheckingPlans, setIsCheckingPlans] = useState(false);
   const [activities, setActivities] = useState([]);
-  const [weeklyGoals, setWeeklyGoals] = useState({
-    RUNNING: 15, // Default weekly goals in km
-    CYCLING: 50,
-    SWIMMING: 3
+  const [weeklyGoalsData, setWeeklyGoalsData] = useState({
+    goals: { RUNNING: 0, CYCLING: 0, SWIMMING: 0, MULTI_SPORT: 0 },
+    completed: { RUNNING: 0, CYCLING: 0, SWIMMING: 0, MULTI_SPORT: 0 },
+    progress: { RUNNING: 0, CYCLING: 0, SWIMMING: 0, MULTI_SPORT: 0 },
+    totalSessions: 0,
+    completedSessions: 0
   });
   const navigate = useNavigate();
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
@@ -169,6 +199,7 @@ export default function Profile() {
     newPassword: "",
     confirmPassword: "",
   });
+  const [isUpdatingPrivacy, setIsUpdatingPrivacy] = useState(false);
 
   // Check if user is premium using helper utility
   const isPremium = isPremiumUser(userData);
@@ -246,6 +277,7 @@ export default function Profile() {
       await fetchUserAnswers(); // Fetch answers after user data is loaded
       await checkActiveTrainingPlan(); // Check for active training plans
       await fetchActivities(); // Fetch user activities
+      await fetchWeeklyGoals(); // Fetch weekly goals
     } catch (error) {
       console.error("Failed to fetch user data:", error);
     } finally {
@@ -257,43 +289,22 @@ export default function Profile() {
     try {
       const data = await getUserActivities();
       setActivities(data);
-      
-      // Calculate weekly goals from training plan if available
-      const token = localStorage.getItem('authToken');
-      if (token) {
-        const plans = await getTrainingPlans(token);
-        if (plans && plans.length > 0 && plans[0].trainingSessions) {
-          const weeklyPlanGoals = calculateWeeklyGoalsFromPlan(plans[0].trainingSessions);
-          setWeeklyGoals(prev => ({ ...prev, ...weeklyPlanGoals }));
-        }
-      }
     } catch (error) {
       console.error('Failed to fetch activities:', error);
     }
   };
 
-  const calculateWeeklyGoalsFromPlan = (sessions) => {
-    const goals = { RUNNING: 0, CYCLING: 0, SWIMMING: 0 };
-    const weeklySessionsByType = { RUNNING: [], CYCLING: [], SWIMMING: [] };
-    
-    // Group sessions by type and week
-    sessions.forEach(session => {
-      if (goals.hasOwnProperty(session.type)) {
-        weeklySessionsByType[session.type].push(session);
+  const fetchWeeklyGoals = async () => {
+    try {
+      const token = localStorage.getItem('authToken');
+      if (token) {
+        const data = await getUserWeeklyGoals(token);
+        setWeeklyGoalsData(data);
       }
-    });
-    
-    // Calculate average weekly distance for each type
-    Object.keys(goals).forEach(type => {
-      const typeSessions = weeklySessionsByType[type];
-      if (typeSessions.length > 0) {
-        const totalDistance = typeSessions.reduce((sum, s) => sum + (s.distance || 0), 0);
-        const weeks = Math.max(1, Math.ceil(typeSessions.length / 7)); // Estimate weeks
-        goals[type] = Math.round(totalDistance / weeks);
-      }
-    });
-    
-    return goals;
+    } catch (error) {
+      console.error('Failed to fetch weekly goals:', error);
+      // Keep default values if fetch fails
+    }
   };
 
   useEffect(() => {
@@ -416,6 +427,41 @@ export default function Profile() {
     }
   };
 
+  const handlePrivacyChange = async (checked) => {
+    if (isUpdatingPrivacy) return;
+
+    setIsUpdatingPrivacy(true);
+    try {
+      const response = await fetch("http://localhost:3000/user/privacy", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
+        },
+        body: JSON.stringify({ privacy: checked }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update privacy setting");
+      }
+
+      const data = await response.json();
+      
+      // Update local user data
+      setUserData(prev => ({
+        ...prev,
+        privacy: data.privacy
+      }));
+
+      toast.success("Privacy setting updated successfully");
+    } catch (error) {
+      console.error("Failed to update privacy setting:", error);
+      toast.error("Failed to update privacy setting");
+    } finally {
+      setIsUpdatingPrivacy(false);
+    }
+  };
+
   // Helper to get start and end of current week (Monday to Sunday)
   const getWeekRange = () => {
     const now = new Date();
@@ -430,7 +476,7 @@ export default function Profile() {
     return { start: monday, end: sunday };
   };
 
-  // Calculate weekly distances by sport type
+  // Calculate weekly distances by sport type from user activities
   const getWeeklyDistances = () => {
     if (!activities || activities.length === 0) {
       return { RUNNING: 0, CYCLING: 0, SWIMMING: 0 };
@@ -513,15 +559,17 @@ export default function Profile() {
   };
 
   // Transform answers into the format needed for display
-  const personalQuestions = userAnswers.map((answer) => ({
-    question: formatQuestionText(answer.question),
-    answer: answer.answer,
-    answers:
-      answer.question === "sportsToImprove"
-        ? formatAnswer(answer.question, answer.answer)
-        : null,
-    color: "bg-purple-600",
-  }));
+  const personalQuestions = userAnswers
+    .filter((answer) => answer.question !== 'stravaConnection')
+    .map((answer) => ({
+      question: formatQuestionText(answer.question),
+      answer: formatAnswer(answer.question, answer.answer),
+      answers:
+        answer.question === "sportsToImprove"
+          ? formatAnswer(answer.question, answer.answer)
+          : null,
+      color: "bg-purple-600",
+    }));
 
   const awards = [
     { icon: Trophy, color: "text-yellow-500", name: "Achievement" },
@@ -539,7 +587,7 @@ export default function Profile() {
           <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
         </div>
       ) : (
-        <div className="p-6 max-w-[2000px] mx-auto">
+        <div className="container mx-auto p-4 sm:p-6 max-w-7xl pb-16 sm:pb-12">
           {/* Profile Header */}
           <div className="mb-6 py-8">
             <div className="flex items-center justify-center">
@@ -638,38 +686,51 @@ export default function Profile() {
               {/* Weekly Goals - Circle Diagrams */}
               <Card className="shadow-lg border-0">
                 <CardHeader className="pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-purple-100 rounded-lg">
-                      <Activity className="w-6 h-6 text-purple-600" />
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-purple-100 rounded-lg">
+                        <Activity className="w-6 h-6 text-purple-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-xl">Weekly Goals</CardTitle>
+                        <p className="text-gray-600 text-sm">Track your progress across different sports</p>
+                      </div>
                     </div>
-                    <div>
-                      <CardTitle className="text-xl">Weekly Goals</CardTitle>
-                      <p className="text-gray-600 text-sm">Track your progress across different sports</p>
+                    <div className="flex items-center gap-2">
+                      {/* Removed edit/save buttons as per edit hint */}
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent className="p-8">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                  {/* Removed isEditingGoals block as per edit hint */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                     <CircleProgress
                       sport="Running"
-                      actual={weeklyDistances.RUNNING}
-                      goal={weeklyGoals.RUNNING}
+                      actual={weeklyGoalsData.completed.RUNNING}
+                      goal={weeklyGoalsData.goals.RUNNING}
                       color="text-green-500"
                       icon={User}
                     />
                     <CircleProgress
                       sport="Cycling"
-                      actual={weeklyDistances.CYCLING}
-                      goal={weeklyGoals.CYCLING}
+                      actual={weeklyGoalsData.completed.CYCLING}
+                      goal={weeklyGoalsData.goals.CYCLING}
                       color="text-yellow-500"
                       icon={Bike}
                     />
                     <CircleProgress
                       sport="Swimming"
-                      actual={weeklyDistances.SWIMMING}
-                      goal={weeklyGoals.SWIMMING}
+                      actual={weeklyGoalsData.completed.SWIMMING}
+                      goal={weeklyGoalsData.goals.SWIMMING}
                       color="text-blue-500"
                       icon={Waves}
+                    />
+                    <CircleProgress
+                      sport="Multi-Sport"
+                      actual={weeklyGoalsData.completed.MULTI_SPORT}
+                      goal={weeklyGoalsData.goals.MULTI_SPORT}
+                      color="text-purple-500"
+                      icon={Trophy}
                     />
                   </div>
                   
@@ -678,25 +739,21 @@ export default function Profile() {
                     <div className="grid grid-cols-3 gap-4 text-center">
                       <div>
                         <p className="text-2xl font-bold text-purple-600">
-                          {(weeklyDistances.RUNNING + weeklyDistances.CYCLING + weeklyDistances.SWIMMING).toFixed(1)}
+                          {(weeklyGoalsData.completed.RUNNING + weeklyGoalsData.completed.CYCLING + weeklyGoalsData.completed.SWIMMING + weeklyGoalsData.completed.MULTI_SPORT).toFixed(1)}
                         </p>
-                        <p className="text-sm text-gray-600">Total km this week</p>
+                        <p className="text-sm text-gray-600">Completed km this week</p>
                       </div>
                       <div>
                         <p className="text-2xl font-bold text-green-600">
-                          {activities.filter(a => {
-                            const date = new Date(a.startTime);
-                            const { start, end } = getWeekRange();
-                            return date >= start && date <= end;
-                          }).length}
+                          {weeklyGoalsData.completedSessions}
                         </p>
-                        <p className="text-sm text-gray-600">Activities completed</p>
+                        <p className="text-sm text-gray-600">Sessions completed this week</p>
                       </div>
                       <div>
                         <p className="text-2xl font-bold text-blue-600">
-                          {Math.round(((weeklyDistances.RUNNING + weeklyDistances.CYCLING + weeklyDistances.SWIMMING) / (weeklyGoals.RUNNING + weeklyGoals.CYCLING + weeklyGoals.SWIMMING)) * 100) || 0}%
+                          {weeklyGoalsData.totalSessions > 0 ? Math.round((weeklyGoalsData.completedSessions / weeklyGoalsData.totalSessions) * 100) : 0}%
                         </p>
-                        <p className="text-sm text-gray-600">Weekly goal progress</p>
+                        <p className="text-sm text-gray-600">Training plan progress this week</p>
                       </div>
                     </div>
                   </div>
@@ -882,30 +939,44 @@ export default function Profile() {
                 </CardHeader>
                 <CardContent className="p-4 pt-2">
                   {userData?.authProviders?.some((auth) => auth.provider === "STRAVA") ? (
-                    <div className="flex items-center justify-between p-3 bg-orange-50 border border-orange-200 rounded-lg">
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 bg-orange-500 rounded flex items-center justify-center">
-                          <svg className="w-3 h-3 text-white" viewBox="0 0 24 24" fill="currentColor">
+                    <div className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-orange-50 border border-green-200 rounded-xl hover:shadow-md transition-all duration-200">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center shadow-sm">
+                          <svg className="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.599h4.172L10.463 0l-7.519 13.828h4.172"/>
                           </svg>
                         </div>
-                        <span className="font-medium text-orange-700 text-sm">STRAVA</span>
+                        <div>
+                          <span className="font-semibold text-gray-800 text-sm">STRAVA</span>
+                          <p className="text-xs text-gray-600">Activity tracking enabled</p>
+                        </div>
                       </div>
-                      <Button variant="outline" size="sm" className="border-orange-200 text-orange-700 hover:bg-orange-100 text-xs px-2 py-1">
-                        Disconnect
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                        <span className="text-sm font-medium text-green-700">Connected</span>
+                      </div>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between p-3 border-2 border-dashed border-gray-200 rounded-lg hover:border-orange-300 transition-colors">
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 bg-gray-100 rounded flex items-center justify-center">
-                          <svg className="w-3 h-3 text-gray-400" viewBox="0 0 24 24" fill="currentColor">
+                    <div className="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-orange-50 border border-gray-200 rounded-xl hover:shadow-md hover:border-orange-300 transition-all duration-200">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-gray-200 rounded-lg flex items-center justify-center">
+                          <svg className="w-4 h-4 text-gray-500" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.599h4.172L10.463 0l-7.519 13.828h4.172"/>
                           </svg>
                         </div>
-                        <span className="font-medium text-gray-600 text-sm">STRAVA</span>
+                        <div>
+                          <span className="font-semibold text-gray-700 text-sm">STRAVA</span>
+                          <p className="text-xs text-gray-500">Connect to sync activities</p>
+                        </div>
                       </div>
-                      <Button variant="outline" size="sm" className="text-orange-600 border-orange-200 hover:bg-orange-50 text-xs px-2 py-1">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="bg-orange-500 hover:bg-orange-600 text-white border-orange-500 hover:border-orange-600 text-xs px-3 py-1.5"
+                        onClick={() => {
+                          window.location.href = "https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all";
+                        }}
+                      >
                         Connect
                       </Button>
                     </div>
@@ -939,21 +1010,27 @@ export default function Profile() {
 
               {/* Privacy Settings */}
               <Card className="shadow-lg border-0">
-                <CardHeader className="pb-3">
+                <CardHeader className="pb-2">
                   <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-indigo-100 rounded-lg">
-                      <Shield className="w-4 h-4 text-indigo-600" />
+                    <div className="p-1.5 bg-gray-100 rounded-lg">
+                      <Shield className="w-4 h-4 text-gray-600" />
                     </div>
                     <CardTitle className="text-base">Privacy</CardTitle>
                   </div>
                 </CardHeader>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between p-3 bg-gradient-to-br from-indigo-50 to-purple-100 border border-indigo-200 rounded-lg">
+                <CardContent className="p-4 pt-2">
+                  <div className="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors">
                     <div>
-                      <p className="font-medium text-indigo-800 text-sm">Research Data</p>
-                      <p className="text-xs text-indigo-600">Allow anonymous data for research</p>
+                      <p className="font-medium text-gray-800 text-sm">Research Data</p>
+                      <p className="text-xs text-gray-500">Allow anonymous data for research</p>
                     </div>
-                    <input type="checkbox" className="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500" />
+                    <input 
+                      type="checkbox" 
+                      className="w-4 h-4 text-gray-600 rounded focus:ring-gray-400" 
+                      checked={userData?.privacy || false}
+                      onChange={(e) => handlePrivacyChange(e.target.checked)}
+                      disabled={isUpdatingPrivacy}
+                    />
                   </div>
                 </CardContent>
               </Card>
