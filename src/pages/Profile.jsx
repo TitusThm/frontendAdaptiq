@@ -587,7 +587,7 @@ export default function Profile() {
           <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
         </div>
       ) : (
-        <div className="p-6 max-w-[2000px] mx-auto">
+        <div className="container mx-auto p-4 sm:p-6 max-w-7xl pb-16 sm:pb-12">
           {/* Profile Header */}
           <div className="mb-6 py-8">
             <div className="flex items-center justify-center">
