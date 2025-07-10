@@ -89,8 +89,9 @@ const formatQuestionText = (questionId) => {
 };
 
 const formatAnswer = (question, answer) => {
+
   // Handle sportsToImprove (multiple selection)
-  if (question === "sportsToImprove") {
+  if (question === 'sportsToImprove') {
     try {
       return JSON.parse(answer);
     } catch {
@@ -511,58 +512,6 @@ export default function Profile() {
     );
   };
 
-  // Hardcoded fitness profile questions with proper formatting
-  const personalQuestions = [
-    {
-      id: 'fitnessStatus',
-      question: 'What is your current fitness status?',
-      answer: 'Professional',
-      icon: Activity,
-    },
-    {
-      id: 'workoutFrequency',
-      question: 'How often do you train per week?',
-      answer: '1-2',
-      icon: Calendar,
-    },
-    {
-      id: 'specialEvent',
-      question: 'What is your fitness goal?',
-      answer: 'Triathlon',
-      icon: Trophy,
-    },
-    {
-      id: 'eventDate',
-      question: 'Eventdate',
-      answer: '20 Jul 2025',
-      icon: Calendar,
-    },
-    {
-      id: 'targetTime',
-      question: 'Targettime',
-      answer: '3 hours',
-      icon: User,
-    },
-    {
-      id: 'healthIssues',
-      question: 'Do you have any health issues or injuries we should consider?',
-      answer: 'None',
-      icon: Shield,
-    },
-    {
-      id: 'workoutFrequency2',
-      question: 'How often do you train per week?',
-      answer: '3-4',
-      icon: Calendar,
-    },
-    {
-      id: 'stravaConnection',
-      question: 'Would you like to connect with Strava?',
-      answer: 'Not Connected',
-      icon: Activity,
-    }
-  ];
-
   // Transform answers into the format needed for display
   const personalQuestions = userAnswers.map((answer) => ({
     question: formatQuestionText(answer.question),
@@ -643,7 +592,7 @@ export default function Profile() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="center" className="w-56">
                       <DropdownMenuItem
-                        onClick={() => document.getElementById("profile-upload").click()}
+                        onClick={() => document.getElementById("profile-upload-top").click()}
                         disabled={isUploading}
                         className="cursor-pointer"
                       >
@@ -661,7 +610,10 @@ export default function Profile() {
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem className="cursor-pointer">
+                      <DropdownMenuItem 
+                        onClick={() => setShowChangePasswordModal(true)}
+                        className="cursor-pointer"
+                      >
                         <Edit className="w-4 h-4 mr-2" />
                         Change password
                       </DropdownMenuItem>
@@ -669,7 +621,7 @@ export default function Profile() {
                   </DropdownMenu>
                 )}
                 <input
-                  id="profile-upload"
+                  id="profile-upload-top"
                   type="file"
                   onChange={handleUpload}
                   accept="image/*"
@@ -768,19 +720,19 @@ export default function Profile() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {personalQuestions.map((item, index) => {
                       return (
-                        <div key={index} className={`${colors.bg} ${colors.border} border rounded-2xl p-6 hover:shadow-lg hover:scale-[1.02] transition-all duration-300`}>
+                        <div key={index} className="bg-gradient-to-br from-indigo-50 to-purple-100 border-indigo-200 border rounded-2xl p-6 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
                           <div className="flex items-start gap-4">
-                            <div className={`p-3 ${colors.iconBg} rounded-xl flex-shrink-0`}>
-                              <div className={colors.icon}>
-                                <item.icon className="w-5 h-5" />
+                            <div className="p-3 bg-indigo-100 rounded-xl flex-shrink-0">
+                              <div className="text-indigo-600">
+                                <User className="w-5 h-5" />
                               </div>
                             </div>
                             <div className="flex-1 min-w-0">
-                              <h3 className={`font-bold ${colors.text} mb-3 text-sm leading-relaxed`}>
+                              <h3 className="font-bold text-indigo-800 mb-3 text-sm leading-relaxed">
                                 {item.question}
                               </h3>
-                              <div className={`bg-white/70 backdrop-blur-sm ${colors.border} border rounded-xl px-4 py-3 shadow-sm`}>
-                                <p className={`${colors.text} font-semibold text-sm`}>
+                              <div className="bg-white/70 backdrop-blur-sm border-indigo-200 border rounded-xl px-4 py-3 shadow-sm">
+                                <p className="text-indigo-800 font-semibold text-sm">
                                   {item.answer}
                                 </p>
                               </div>
@@ -815,149 +767,36 @@ export default function Profile() {
                       onClick={handleUpdateAnswers}
                       disabled={isCheckingPlans}
                     >
-                      {isCheckingPlans ? (
-                        <>
-                          <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                          Checking...
-                        </>
-                      ) : (
-                        <>
-                          <Edit className="w-5 h-5 mr-2" />
-                          Update Fitness Profile
-                        </>
-                      )}
-                    </Button>
-                    {!isPremium && hasActiveTrainingPlan && (
-                      <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-indigo-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                        <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-indigo-600 rotate-45"></div>
-                        <Crown className="w-3 h-3 inline mr-1" />
-                        {planEndDate ? (
-                          <>Premium feature - Available {new Date(planEndDate).toLocaleDateString()}</>
+                        {isCheckingPlans ? (
+                          <>
+                            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                            Checking...
+                          </>
                         ) : (
-                          <>Premium feature - Click to upgrade!</>
+                          <>
+                            <Edit className="w-5 h-5 mr-2" />
+                            Update Fitness Profile
+                          </>
                         )}
-                      </div>
-                    )}
-                  </div>
+                      </Button>
+                      {!isPremium && hasActiveTrainingPlan && (
+                        <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-indigo-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                          <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-indigo-600 rotate-45"></div>
+                          <Crown className="w-3 h-3 inline mr-1" />
+                          {planEndDate ? (
+                            <>Premium feature - Available {new Date(planEndDate).toLocaleDateString()}</>
+                          ) : (
+                            <>Premium feature - Click to upgrade!</>
+                          )}
+                        </div>
+                      )}
+                    </div>
                 </CardFooter>
               </Card>
             </div>
 
             {/* Right Column - Sidebar */}
             <div className="space-y-6">
-              {/* Profile */}
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-start gap-6">
-                    <div className="relative">
-                      <Avatar className="w-24 h-24">
-                        <AvatarImage
-                          src={
-                            userData?.profilePicture?.filepath
-                              ? getProxiedImageUrl(
-                                  userData?.profilePicture?.filepath
-                                )
-                              : null
-                          }
-                          referrerPolicy="no-referrer"
-                          crossOrigin="anonymous"
-                        />
-                        <AvatarFallback className="text-2xl font-bold bg-gray-200">
-                          {userData?.firstName?.charAt(0) || "D"}
-                        </AvatarFallback>
-                      </Avatar>
-
-                      {/* Upload overlay when uploading */}
-                      {isUploading && (
-                        <div className="absolute inset-0 bg-black bg-opacity-50 rounded-full flex items-center justify-center">
-                          <Loader2 className="w-6 h-6 text-white animate-spin" />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col gap-1 items-start justify-center">
-                      {/* User name */}
-                      <div className="flex items-center gap-4">
-                        <h1 className="text-2xl font-bold">
-                          {userData?.firstName + " " + userData?.lastName ||
-                            "User Name"}
-                        </h1>
-                      </div>
-                      {/* Settings dropdown for password users */}
-                      {userData?.authProviders?.some(
-                        (auth) => auth.provider === "PASSWORD"
-                      ) && (
-                        <div className="mt-2">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="text-gray-600 hover:text-gray-900 w-full"
-                                disabled={isUploading}
-                                title="Profile settings"
-                              >
-                                {isUploading ? (
-                                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                                ) : (
-                                  <Settings className="w-4 h-4 mr-2" />
-                                )}
-                                Settings
-                                <ChevronDown className="w-4 h-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start" className="w-48">
-                              <DropdownMenuItem
-                                onClick={() =>
-                                  document
-                                    .getElementById("profile-upload")
-                                    .click()
-                                }
-                                disabled={isUploading}
-                                className="cursor-pointer"
-                              >
-                                <Camera className="w-4 h-4 mr-2" />
-                                Change profile picture
-                              </DropdownMenuItem>
-
-                              {userData?.profilePicture?.filepath && (
-                                <DropdownMenuItem
-                                  onClick={handleDeleteClick}
-                                  disabled={isUploading}
-                                  variant="destructive"
-                                  className="cursor-pointer"
-                                >
-                                  <Trash2 className="w-4 h-4 mr-2" />
-                                  Remove profile picture
-                                </DropdownMenuItem>
-                              )}
-
-                              <DropdownMenuSeparator />
-
-                              <DropdownMenuItem
-                                onClick={() => setShowChangePasswordModal(true)}
-                                className="cursor-pointer"
-                              >
-                                <Edit className="w-4 h-4 mr-2" />
-                                Change password
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-
-                          {/* Hidden file input */}
-                          <input
-                            id="profile-upload"
-                            type="file"
-                            onChange={handleUpload}
-                            accept="image/*"
-                            className="hidden"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
               {/* Subscription Plan */}
               <Card>
                 <CardHeader>
@@ -1025,11 +864,11 @@ export default function Profile() {
                   >
                     <Zap className="w-4 h-4 mr-2" />
                     {userData?.subscription?.type === "PREMIUM"
-                      ? "Manage"
-                      : "Upgrade"}
+                      ? "Manage subscription"
+                      : "Upgrade to Premium"}
                   </Button>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
 
               {/* Connected Apps */}
               <Card className="shadow-lg border-0">
