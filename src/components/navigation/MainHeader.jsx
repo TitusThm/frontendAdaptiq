@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import User from "./User";
+import NotificationDropdown from "./NotificationDropdown";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { getUser } from "@/api/user/user";
@@ -87,7 +88,10 @@ export default function MainHeader() {
       {/* Right Side */}
       <div className="flex items-center gap-4">
         {userData ? (
-          <User user={userData} />
+          <>
+            <NotificationDropdown />
+            <User user={userData} />
+          </>
         ) : (
           <Skeleton className="w-10 h-10" />
         )}

@@ -60,9 +60,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { isPremiumUser, handlePremiumError, PREMIUM_FEATURES } from "@/utils/premiumHelper";
+import {
+  isPremiumUser,
+  handlePremiumError,
+  PREMIUM_FEATURES,
+} from "@/utils/premiumHelper";
 import { getTrainingPlans } from "@/services/trainingPlanService";
 import { getUserActivities } from "@/services/activityService";
+import {
+  changePassword,
+  resetPassword,
+  validateCurrentPassword,
+} from "@/api/auth/auth";
+import { Label } from "@/components/ui/label";
 
 // Add this function at the top level, outside the component
 const formatQuestionText = (questionId) => {
@@ -71,15 +81,16 @@ const formatQuestionText = (questionId) => {
     workoutFrequency: "How often do you train per week?",
     specialEvent: "What is your fitness goal?",
     sportsToImprove: "Which sports do you want to improve?",
-    healthIssues: "Do you have any health issues or injuries we should consider?",
-    stravaConnection: "Would you like to connect with Strava?"
+    healthIssues:
+      "Do you have any health issues or injuries we should consider?",
+    stravaConnection: "Would you like to connect with Strava?",
   };
   return questionMap[questionId] || questionId;
 };
 
 const formatAnswer = (question, answer) => {
   // Handle sportsToImprove (multiple selection)
-  if (question === 'sportsToImprove') {
+  if (question === "sportsToImprove") {
     try {
       return JSON.parse(answer);
     } catch {
@@ -138,7 +149,8 @@ export default function Profile() {
   const [isUploading, setIsUploading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
-  const [premiumModalTrigger, setPremiumModalTrigger] = useState('questionnaire');
+  const [premiumModalTrigger, setPremiumModalTrigger] =
+    useState("questionnaire");
   const [hasActiveTrainingPlan, setHasActiveTrainingPlan] = useState(false);
   const [planEndDate, setPlanEndDate] = useState(null);
   const [isCheckingPlans, setIsCheckingPlans] = useState(false);
@@ -149,15 +161,22 @@ export default function Profile() {
     SWIMMING: 3
   });
   const navigate = useNavigate();
+  const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
 
   // Check if user is premium using helper utility
   const isPremium = isPremiumUser(userData);
 
   const fetchUserAnswers = async () => {
     try {
-      const response = await fetch('http://localhost:3000/api/answers/user', {
+      const response = await fetch("http://localhost:3000/api/answers/user", {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
         },
       });
       const data = await response.json();
@@ -165,47 +184,51 @@ export default function Profile() {
         setUserAnswers(data.data);
       }
     } catch (error) {
-      console.error('Failed to fetch user answers:', error);
-      toast.error('Failed to load your questionnaire answers');
+      console.error("Failed to fetch user answers:", error);
+      toast.error("Failed to load your questionnaire answers");
     }
   };
 
   const checkActiveTrainingPlan = async () => {
     try {
       setIsCheckingPlans(true);
-      const token = localStorage.getItem('authToken');
+      const token = localStorage.getItem("authToken");
       if (!token) return;
 
       const plans = await getTrainingPlans(token);
-      
+
       // Check if any training plan is still active (plan ends on the day of the last session)
       const now = new Date();
       now.setHours(23, 59, 59, 999); // Set to end of today for comparison
-      
+
       let latestPlanEndDate = null;
-      const hasActivePlans = plans.some(plan => {
+      const hasActivePlans = plans.some((plan) => {
         if (!plan.trainingSessions || plan.trainingSessions.length === 0) {
           return false;
         }
-        
+
         // Find the latest session date (plan end date)
-        const planEndDate = new Date(Math.max(...plan.trainingSessions.map(session => 
-          new Date(session.scheduledDate).getTime()
-        )));
-        
+        const planEndDate = new Date(
+          Math.max(
+            ...plan.trainingSessions.map((session) =>
+              new Date(session.scheduledDate).getTime()
+            )
+          )
+        );
+
         // Track the latest plan end date for speech bubble
         if (!latestPlanEndDate || planEndDate > latestPlanEndDate) {
           latestPlanEndDate = planEndDate;
         }
-        
+
         // Plan is active if the last session is today or in the future
         return planEndDate >= now;
       });
-      
+
       setHasActiveTrainingPlan(hasActivePlans);
       setPlanEndDate(latestPlanEndDate);
     } catch (error) {
-      console.error('Failed to check training plans:', error);
+      console.error("Failed to check training plans:", error);
       setHasActiveTrainingPlan(false);
       setPlanEndDate(null);
     } finally {
@@ -337,19 +360,59 @@ export default function Profile() {
   const handleUpdateAnswers = () => {
     // Premium users can always update answers
     if (isPremium) {
-      navigate('/questionnaire');
+      navigate("/questionnaire");
       return;
     }
 
     // Free users can only update if no active training plan
     if (hasActiveTrainingPlan) {
-      setPremiumModalTrigger('questionnaire');
+      setPremiumModalTrigger("questionnaire");
       setShowPremiumModal(true);
       return;
     }
 
     // Free users with no active plan can update
-    navigate('/questionnaire');
+    navigate("/questionnaire");
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      toast.error("New passwords do not match");
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      // First validate the current password
+      await validateCurrentPassword(
+        userData.email,
+        passwordForm.currentPassword
+      );
+
+      // If validation succeeds, proceed with password reset
+      await changePassword({
+        token: localStorage.getItem("authToken"),
+        newPassword: passwordForm.newPassword,
+      });
+
+      toast.success("Password changed successfully");
+      setShowChangePasswordModal(false);
+      setPasswordForm({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+    } catch (error) {
+      if (error.code === "INVALID_CREDENTIALS") {
+        toast.error("Current password is incorrect");
+      } else {
+        toast.error(error.message || "Failed to change password");
+      }
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   // Helper to get start and end of current week (Monday to Sunday)
@@ -500,14 +563,16 @@ export default function Profile() {
     }
   ];
 
-  // Consistent color scheme for all cards
-  const colors = {
-    bg: 'bg-gradient-to-br from-indigo-50 to-purple-100',
-    border: 'border-indigo-200',
-    text: 'text-indigo-800',
-    icon: 'text-indigo-600',
-    iconBg: 'bg-indigo-100'
-  };
+  // Transform answers into the format needed for display
+  const personalQuestions = userAnswers.map((answer) => ({
+    question: formatQuestionText(answer.question),
+    answer: answer.answer,
+    answers:
+      answer.question === "sportsToImprove"
+        ? formatAnswer(answer.question, answer.answer)
+        : null,
+    color: "bg-purple-600",
+  }));
 
   const awards = [
     { icon: Trophy, color: "text-yellow-500", name: "Achievement" },
@@ -743,88 +808,225 @@ export default function Profile() {
                     </div>
                   )}
                 </CardContent>
-                {personalQuestions.length > 0 && (
-                  <CardFooter className="p-8 pt-0">
-                    <div className="w-full relative group">
-                      <Button 
-                        className="w-full py-4 text-lg font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl"
-                        onClick={handleUpdateAnswers}
-                        disabled={isCheckingPlans}
-                      >
-                        {isCheckingPlans ? (
-                          <>
-                            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                            Checking...
-                          </>
-                        ) : (
-                          <>
-                            <Edit className="w-5 h-5 mr-2" />
-                            Update Fitness Profile
-                          </>
-                        )}
-                      </Button>
-                      {!isPremium && hasActiveTrainingPlan && (
-                        <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-indigo-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                          <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-indigo-600 rotate-45"></div>
-                          <Crown className="w-3 h-3 inline mr-1" />
-                          {planEndDate ? (
-                            <>Premium feature - Available {new Date(planEndDate).toLocaleDateString()}</>
-                          ) : (
-                            <>Premium feature - Click to upgrade!</>
-                          )}
-                        </div>
+                <CardFooter>
+                  <div className="w-full relative group">
+                    <Button 
+                      className="w-full py-4 text-lg font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl"
+                      onClick={handleUpdateAnswers}
+                      disabled={isCheckingPlans}
+                    >
+                      {isCheckingPlans ? (
+                        <>
+                          <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                          Checking...
+                        </>
+                      ) : (
+                        <>
+                          <Edit className="w-5 h-5 mr-2" />
+                          Update Fitness Profile
+                        </>
                       )}
-                    </div>
-                  </CardFooter>
-                )}
+                    </Button>
+                    {!isPremium && hasActiveTrainingPlan && (
+                      <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-indigo-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-indigo-600 rotate-45"></div>
+                        <Crown className="w-3 h-3 inline mr-1" />
+                        {planEndDate ? (
+                          <>Premium feature - Available {new Date(planEndDate).toLocaleDateString()}</>
+                        ) : (
+                          <>Premium feature - Click to upgrade!</>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </CardFooter>
               </Card>
             </div>
 
             {/* Right Column - Sidebar */}
             <div className="space-y-6">
-              {/* Subscription Plan */}
-              <div className="bg-gradient-to-br from-purple-600 via-purple-700 to-blue-600 rounded-2xl shadow-xl overflow-hidden">
-                <div className="p-6 text-white">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-xl font-bold">
-                      {userData?.subscription?.type === 'PREMIUM' ? 'ADAPTIQ Premium' : 'ADAPTIQ Free'}
-                    </h3>
-                    {userData?.subscription?.type === 'PREMIUM' ? (
-                      <Crown className="w-6 h-6 text-yellow-300" />
-                    ) : (
-                      <Crown className="w-6 h-6 text-white/30" />
-                    )}
-                  </div>
-                  
-                  {userData?.subscription?.type === 'PREMIUM' && userData?.subscription?.endDate && (
-                    <div className="mb-4 p-3 bg-white/10 rounded-lg border border-white/20">
-                      <div className="flex items-center gap-2 mb-1">
-                        <Calendar className="w-4 h-4" />
-                        <span className="font-medium text-sm">Expires:</span>
-                      </div>
-                      <p className="font-bold">
-                        {new Date(userData.subscription.endDate).toLocaleDateString()}
-                      </p>
-                    </div>
-                  )}
+              {/* Profile */}
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex items-start gap-6">
+                    <div className="relative">
+                      <Avatar className="w-24 h-24">
+                        <AvatarImage
+                          src={
+                            userData?.profilePicture?.filepath
+                              ? getProxiedImageUrl(
+                                  userData?.profilePicture?.filepath
+                                )
+                              : null
+                          }
+                          referrerPolicy="no-referrer"
+                          crossOrigin="anonymous"
+                        />
+                        <AvatarFallback className="text-2xl font-bold bg-gray-200">
+                          {userData?.firstName?.charAt(0) || "D"}
+                        </AvatarFallback>
+                      </Avatar>
 
-                  <Button 
-                    className="w-full bg-white text-purple-700 hover:bg-gray-100 font-semibold"
+                      {/* Upload overlay when uploading */}
+                      {isUploading && (
+                        <div className="absolute inset-0 bg-black bg-opacity-50 rounded-full flex items-center justify-center">
+                          <Loader2 className="w-6 h-6 text-white animate-spin" />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-1 items-start justify-center">
+                      {/* User name */}
+                      <div className="flex items-center gap-4">
+                        <h1 className="text-2xl font-bold">
+                          {userData?.firstName + " " + userData?.lastName ||
+                            "User Name"}
+                        </h1>
+                      </div>
+                      {/* Settings dropdown for password users */}
+                      {userData?.authProviders?.some(
+                        (auth) => auth.provider === "PASSWORD"
+                      ) && (
+                        <div className="mt-2">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="text-gray-600 hover:text-gray-900 w-full"
+                                disabled={isUploading}
+                                title="Profile settings"
+                              >
+                                {isUploading ? (
+                                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                                ) : (
+                                  <Settings className="w-4 h-4 mr-2" />
+                                )}
+                                Settings
+                                <ChevronDown className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start" className="w-48">
+                              <DropdownMenuItem
+                                onClick={() =>
+                                  document
+                                    .getElementById("profile-upload")
+                                    .click()
+                                }
+                                disabled={isUploading}
+                                className="cursor-pointer"
+                              >
+                                <Camera className="w-4 h-4 mr-2" />
+                                Change profile picture
+                              </DropdownMenuItem>
+
+                              {userData?.profilePicture?.filepath && (
+                                <DropdownMenuItem
+                                  onClick={handleDeleteClick}
+                                  disabled={isUploading}
+                                  variant="destructive"
+                                  className="cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4 mr-2" />
+                                  Remove profile picture
+                                </DropdownMenuItem>
+                              )}
+
+                              <DropdownMenuSeparator />
+
+                              <DropdownMenuItem
+                                onClick={() => setShowChangePasswordModal(true)}
+                                className="cursor-pointer"
+                              >
+                                <Edit className="w-4 h-4 mr-2" />
+                                Change password
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+
+                          {/* Hidden file input */}
+                          <input
+                            id="profile-upload"
+                            type="file"
+                            onChange={handleUpload}
+                            accept="image/*"
+                            className="hidden"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              {/* Subscription Plan */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Subscription plan</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-2 mb-4">
+                    <span className="text-lg font-medium">
+                      {userData?.subscription?.type === "PREMIUM" ? (
+                        <div className="flex items-center gap-2">
+                          <Crown className="w-5 h-5 text-yellow-500" />
+                          <span>ADAPTIQ Premium</span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <Badge className="w-5 h-5 text-purple-600" />
+                          <span>ADAPTIQ Free</span>
+                        </div>
+                      )}
+                    </span>
+                    {userData?.subscription?.type === "PREMIUM" &&
+                      (userData?.subscription?.endDate ? (
+                        <div className="flex items-center gap-2">
+                          <span className="bg-yellow-100 text-yellow-700 text-xs px-2 py-0.5 rounded-full whitespace-nowrap">
+                            Ends{" "}
+                            {new Date(
+                              userData.subscription.endDate
+                            ).toLocaleDateString()}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full">
+                          Active
+                        </span>
+                      ))}
+                  </div>
+
+                  {userData?.subscription?.type === "PREMIUM" &&
+                    userData?.subscription?.endDate && (
+                      <p className="text-sm text-gray-500 mb-4">
+                        You'll retain Premium access until the end of your
+                        billing period.
+                      </p>
+                    )}
+
+                  <Button
+                    variant={
+                      userData?.subscription?.type === "PREMIUM"
+                        ? "outline"
+                        : "default"
+                    }
+                    className="w-full"
                     onClick={async () => {
-                      if (userData?.subscription?.type === 'PREMIUM') {
+                      if (userData?.subscription?.type === "PREMIUM") {
                         try {
                           const url = await createPortalSession();
                           window.location.href = url;
                         } catch (error) {
-                          toast.error('Failed to open subscription management');
+                          toast.error("Failed to open subscription management");
                         }
                       } else {
-                        navigate('/premium');
+                        navigate("/premium");
                       }
                     }}
                   >
                     <Zap className="w-4 h-4 mr-2" />
-                    {userData?.subscription?.type === 'PREMIUM' ? 'Manage' : 'Upgrade'}
+                    {userData?.subscription?.type === "PREMIUM"
+                      ? "Manage"
+                      : "Upgrade"}
                   </Button>
                 </div>
               </div>
@@ -991,20 +1193,26 @@ export default function Profile() {
               Update Questionnaire
             </h3>
             <p className="text-gray-600 mb-6">
-              You currently have an active training plan{planEndDate ? ` ending ${new Date(planEndDate).toLocaleDateString()}` : ''}. Premium users can update their questionnaire answers anytime during their training plan, while free users need to wait until their current plan is completed.
+              You currently have an active training plan
+              {planEndDate
+                ? ` ending ${new Date(planEndDate).toLocaleDateString()}`
+                : ""}
+              . Premium users can update their questionnaire answers anytime
+              during their training plan, while free users need to wait until
+              their current plan is completed.
             </p>
             <div className="flex gap-3 justify-center">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={() => setShowPremiumModal(false)}
                 className="px-6"
               >
                 Cancel
               </Button>
-              <Button 
+              <Button
                 onClick={() => {
                   setShowPremiumModal(false);
-                  navigate('/premium');
+                  navigate("/premium");
                 }}
                 className="bg-purple-600 hover:bg-purple-700 px-6"
               >
@@ -1015,6 +1223,100 @@ export default function Profile() {
           </div>
         </div>
       )}
+
+      {/* Change Password Modal */}
+      <Dialog
+        open={showChangePasswordModal}
+        onOpenChange={setShowChangePasswordModal}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="w-5 h-5 text-primary" />
+              Change Password
+            </DialogTitle>
+            <DialogDescription>
+              Please enter your current password and choose a new one.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleChangePassword}>
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="current-password">Current Password</Label>
+                <Input
+                  id="current-password"
+                  type="password"
+                  value={passwordForm.currentPassword}
+                  onChange={(e) =>
+                    setPasswordForm({
+                      ...passwordForm,
+                      currentPassword: e.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="new-password">New Password</Label>
+                <Input
+                  id="new-password"
+                  type="password"
+                  value={passwordForm.newPassword}
+                  onChange={(e) =>
+                    setPasswordForm({
+                      ...passwordForm,
+                      newPassword: e.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="confirm-password">Confirm New Password</Label>
+                <Input
+                  id="confirm-password"
+                  type="password"
+                  value={passwordForm.confirmPassword}
+                  onChange={(e) =>
+                    setPasswordForm({
+                      ...passwordForm,
+                      confirmPassword: e.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setShowChangePasswordModal(false);
+                  setPasswordForm({
+                    currentPassword: "",
+                    newPassword: "",
+                    confirmPassword: "",
+                  });
+                }}
+                disabled={isChangingPassword}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isChangingPassword}>
+                {isChangingPassword ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Changing...
+                  </>
+                ) : (
+                  "Change Password"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -10,13 +10,42 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import googleIcon from "@/assets/googleIcon.svg";
 import stravaIcon from "@/assets/connect-with-strava.svg";
-import { handleGoogle, handleStrava } from "@/api/auth/auth";
-import { Mail } from "lucide-react";
+import { handleGoogle, handleStrava, forgotPassword } from "@/api/auth/auth";
+import { Mail, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { useState } from "react";
+import { toast } from "sonner";
 // import adaptiq from "@/assets/adaptiq.svg";
 
 export default function AuthenticationForm({ title, type, handlePassword }) {
   const navigate = useNavigate();
+  const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [forgotPasswordEmail, setForgotPasswordEmail] = useState("");
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    try {
+      await forgotPassword({ email: forgotPasswordEmail });
+      toast.success(
+        `Password reset instructions sent to ${forgotPasswordEmail}`
+      );
+      setShowForgotPasswordModal(false);
+      setForgotPasswordEmail("");
+    } catch (error) {
+      toast.error(error.message || "Failed to send reset instructions");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6 h-full justify-center">
@@ -88,12 +117,13 @@ export default function AuthenticationForm({ title, type, handlePassword }) {
                   <div className="flex items-center">
                     <Label htmlFor="password">Password</Label>
                     {type === "login" && (
-                      <a
-                        href="#"
-                        className="ml-auto text-sm underline-offset-4 hover:underline"
+                      <Button
+                        variant="link"
+                        onClick={() => setShowForgotPasswordModal(true)}
+                        className="ml-auto text-sm underline-offset-4 hover:underline text-gray-500"
                       >
                         Forgot your password?
-                      </a>
+                      </Button>
                     )}
                   </div>
                   <Input
@@ -140,6 +170,53 @@ export default function AuthenticationForm({ title, type, handlePassword }) {
         By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
         and <a href="#">Privacy Policy</a>.
       </div>
+
+      {/* Forgot Password Modal */}
+      <Dialog
+        open={showForgotPasswordModal}
+        onOpenChange={setShowForgotPasswordModal}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset Password</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleForgotPassword}>
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="forgot-password-email">Email</Label>
+                <Input
+                  id="forgot-password-email"
+                  value={forgotPasswordEmail}
+                  onChange={(e) => setForgotPasswordEmail(e.target.value)}
+                  type="email"
+                  placeholder="m@example.com"
+                  required
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowForgotPasswordModal(false)}
+                disabled={isLoading}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  "Send Email"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

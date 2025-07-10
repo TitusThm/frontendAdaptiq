@@ -37,6 +37,21 @@ export default function StravaCallback() {
         })
         .then(data => {
           console.log("Strava callback - API success, data:", data);
+          
+          // Check for auto-matched sessions from Strava import
+          if (data.matchedSessions && data.matchedSessions.length > 0) {
+            console.log("Strava callback - Found matched sessions:", data.matchedSessions);
+            // Store the notification data for the dashboard to pick up
+            const notifications = data.matchedSessions.map(match => ({
+              type: 'success',
+              message: `We marked your ${match.session.type.toLowerCase()} session as done, as you uploaded a matching activity via Strava.`,
+              timestamp: new Date(),
+              sessionTitle: match.session.title,
+              activityName: match.activity.name
+            }));
+            sessionStorage.setItem('stravaAutoMatchNotifications', JSON.stringify(notifications));
+          }
+          
           // Clean up the redirect source flag only after success
           sessionStorage.removeItem('stravaRedirectSource');
           
