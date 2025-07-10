@@ -1,6 +1,5 @@
 import React, { createContext, useState, useEffect, useContext } from "react";
 import { getUser } from "../api/user/user";
-import { toast } from "sonner";
 
 const UserContext = createContext();
 
@@ -21,7 +20,6 @@ export function UserProvider({ children }) {
       } catch (err) {
         console.error("Failed to load user:", err);
         setError(err.message);
-        toast.error("Failed to load user data");
       } finally {
         setLoading(false);
       }
