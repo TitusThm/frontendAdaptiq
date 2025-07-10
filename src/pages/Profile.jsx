@@ -67,13 +67,18 @@ import {
 } from "@/utils/premiumHelper";
 import { getTrainingPlans } from "@/services/trainingPlanService";
 import { getUserActivities } from "@/services/activityService";
-import { getUserWeeklyGoals, updateSessionCompletion } from "@/services/weeklyGoalsService";
+import {
+  getUserWeeklyGoals,
+  updateSessionCompletion,
+} from "@/services/weeklyGoalsService";
 import {
   changePassword,
   resetPassword,
   validateCurrentPassword,
 } from "@/api/auth/auth";
 import { Label } from "@/components/ui/label";
+import * as LucideIcons from "lucide-react";
+import { getAchievements } from "@/api/achievement/achievements";
 
 // Add this function at the top level, outside the component
 const formatQuestionText = (questionId) => {
@@ -92,81 +97,88 @@ const formatQuestionText = (questionId) => {
 };
 
 const formatAnswer = (question, answer) => {
-
   // Handle sportsToImprove (multiple selection)
-  if (question === 'sportsToImprove') {
+  if (question === "sportsToImprove") {
     try {
       return JSON.parse(answer);
     } catch {
       return [answer];
     }
   }
-  
+
   // Handle eventDate formatting
-  if (question === 'eventDate' && typeof answer === 'string' && answer.includes('T')) {
+  if (
+    question === "eventDate" &&
+    typeof answer === "string" &&
+    answer.includes("T")
+  ) {
     try {
       const date = new Date(answer);
-      const day = date.getDate().toString().padStart(2, '0');
-      const month = date.toLocaleDateString('en-US', { month: 'short' });
+      const day = date.getDate().toString().padStart(2, "0");
+      const month = date.toLocaleDateString("en-US", { month: "short" });
       const year = date.getFullYear();
       return `${day} ${month} ${year}`;
     } catch {
       return answer;
     }
   }
-  
+
   // Handle capitalization for specific answers
-  if (answer === 'beginner') {
-    return 'Beginner';
+  if (answer === "beginner") {
+    return "Beginner";
   }
-  if (answer === 'marathon') {
-    return 'Marathon';
+  if (answer === "marathon") {
+    return "Marathon";
   }
-  if (answer === 'intermediate') {
-    return 'Intermediate';
+  if (answer === "intermediate") {
+    return "Intermediate";
   }
-  if (answer === 'advanced') {
-    return 'Advanced';
+  if (answer === "advanced") {
+    return "Advanced";
   }
-  if (answer === 'triathlon') {
-    return 'Triathlon';
+  if (answer === "triathlon") {
+    return "Triathlon";
   }
-  if (answer === 'half-marathon') {
-    return 'Half-Marathon';
+  if (answer === "half-marathon") {
+    return "Half-Marathon";
   }
-  
+
   // Handle event date formatting for fitness goals
-  if (question === 'specialEvent' && typeof answer === 'string' && answer.includes('2025-07-20')) {
+  if (
+    question === "specialEvent" &&
+    typeof answer === "string" &&
+    answer.includes("2025-07-20")
+  ) {
     try {
       const date = new Date(answer);
-      const day = date.getDate().toString().padStart(2, '0');
-      const month = date.toLocaleDateString('en-US', { month: 'short' });
+      const day = date.getDate().toString().padStart(2, "0");
+      const month = date.toLocaleDateString("en-US", { month: "short" });
       const year = date.getFullYear();
       return `Triathlon - ${day} ${month} ${year}`;
     } catch {
       return answer;
     }
   }
-  
+
   // Handle target time for fitness goals
-  if (question === 'specialEvent' && answer === '3') {
-    return 'Target time: 3 hours';
+  if (question === "specialEvent" && answer === "3") {
+    return "Target time: 3 hours";
   }
-  
+
   // Handle Strava connection status
-  if (question === 'stravaConnection') {
+  if (question === "stravaConnection") {
     try {
       const parsed = JSON.parse(answer);
-      return parsed.connected ? 'Connected' : 'Not Connected';
+      return parsed.connected ? "Connected" : "Not Connected";
     } catch {
       // If it's not JSON, check if it contains "connected"
-      if (answer.includes('connected')) {
-        return answer.includes('true') ? 'Connected' : 'Not Connected';
+      if (answer.includes("connected")) {
+        return answer.includes("true") ? "Connected" : "Not Connected";
       }
-      return 'Not Connected';
+      return "Not Connected";
     }
   }
-  
+
   return answer;
 };
 
@@ -189,7 +201,7 @@ export default function Profile() {
     completed: { RUNNING: 0, CYCLING: 0, SWIMMING: 0, MULTI_SPORT: 0 },
     progress: { RUNNING: 0, CYCLING: 0, SWIMMING: 0, MULTI_SPORT: 0 },
     totalSessions: 0,
-    completedSessions: 0
+    completedSessions: 0,
   });
   const navigate = useNavigate();
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
@@ -200,9 +212,22 @@ export default function Profile() {
     confirmPassword: "",
   });
   const [isUpdatingPrivacy, setIsUpdatingPrivacy] = useState(false);
+  const [achievements, setAchievements] = useState([]);
 
   // Check if user is premium using helper utility
   const isPremium = isPremiumUser(userData);
+
+  const fetchAchievements = async () => {
+    try {
+      const response = await getAchievements();
+      if (response.success) {
+        setAchievements(response.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch achievements:", error);
+      toast.error("Failed to load achievements");
+    }
+  };
 
   const fetchUserAnswers = async () => {
     try {
@@ -290,19 +315,19 @@ export default function Profile() {
       const data = await getUserActivities();
       setActivities(data);
     } catch (error) {
-      console.error('Failed to fetch activities:', error);
+      console.error("Failed to fetch activities:", error);
     }
   };
 
   const fetchWeeklyGoals = async () => {
     try {
-      const token = localStorage.getItem('authToken');
+      const token = localStorage.getItem("authToken");
       if (token) {
         const data = await getUserWeeklyGoals(token);
         setWeeklyGoalsData(data);
       }
     } catch (error) {
-      console.error('Failed to fetch weekly goals:', error);
+      console.error("Failed to fetch weekly goals:", error);
       // Keep default values if fetch fails
     }
   };
@@ -310,7 +335,9 @@ export default function Profile() {
   useEffect(() => {
     if (authUser) {
       setIsLoading(true);
-      fetchUserData();
+      Promise.all([fetchAchievements(), fetchUserData()]).finally(() => {
+        setIsLoading(false);
+      });
     }
   }, [authUser]);
 
@@ -446,11 +473,11 @@ export default function Profile() {
       }
 
       const data = await response.json();
-      
+
       // Update local user data
-      setUserData(prev => ({
+      setUserData((prev) => ({
         ...prev,
-        privacy: data.privacy
+        privacy: data.privacy,
       }));
 
       toast.success("Privacy setting updated successfully");
@@ -481,21 +508,21 @@ export default function Profile() {
     if (!activities || activities.length === 0) {
       return { RUNNING: 0, CYCLING: 0, SWIMMING: 0 };
     }
-    
+
     const { start, end } = getWeekRange();
     const distances = { RUNNING: 0, CYCLING: 0, SWIMMING: 0 };
-    
+
     activities
-      .filter(activity => {
+      .filter((activity) => {
         const activityDate = new Date(activity.startTime);
         return activityDate >= start && activityDate <= end;
       })
-      .forEach(activity => {
+      .forEach((activity) => {
         if (distances.hasOwnProperty(activity.type)) {
           distances[activity.type] += (activity.distance || 0) / 1000; // Convert to km
         }
       });
-    
+
     return distances;
   };
 
@@ -535,13 +562,15 @@ export default function Profile() {
               strokeDashoffset={strokeDashoffset}
               className={color}
               style={{
-                transition: 'stroke-dashoffset 0.5s ease-in-out',
+                transition: "stroke-dashoffset 0.5s ease-in-out",
               }}
             />
           </svg>
           {/* Icon and percentage in center */}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <Icon className={`w-8 h-8 mb-1 ${color.replace('text-', 'text-')}`} />
+            <Icon
+              className={`w-8 h-8 mb-1 ${color.replace("text-", "text-")}`}
+            />
             <span className="text-lg font-bold text-gray-800">
               {Math.round(percentage)}%
             </span>
@@ -560,7 +589,7 @@ export default function Profile() {
 
   // Transform answers into the format needed for display
   const personalQuestions = userAnswers
-    .filter((answer) => answer.question !== 'stravaConnection')
+    .filter((answer) => answer.question !== "stravaConnection")
     .map((answer) => ({
       question: formatQuestionText(answer.question),
       answer: formatAnswer(answer.question, answer.answer),
@@ -597,7 +626,9 @@ export default function Profile() {
                     <AvatarImage
                       src={
                         userData?.profilePicture?.filepath
-                          ? getProxiedImageUrl(userData?.profilePicture?.filepath)
+                          ? getProxiedImageUrl(
+                              userData?.profilePicture?.filepath
+                            )
                           : null
                       }
                       referrerPolicy="no-referrer"
@@ -613,7 +644,7 @@ export default function Profile() {
                     </div>
                   )}
                 </div>
-                
+
                 <h2 className="text-4xl font-bold mb-2 text-gray-900">
                   {userData?.firstName + " " + userData?.lastName || "Welcome"}
                 </h2>
@@ -622,7 +653,9 @@ export default function Profile() {
                 </p>
 
                 {/* Settings Menu */}
-                {userData?.authProviders?.some((auth) => auth.provider === "PASSWORD") && (
+                {userData?.authProviders?.some(
+                  (auth) => auth.provider === "PASSWORD"
+                ) && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
@@ -640,7 +673,9 @@ export default function Profile() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="center" className="w-56">
                       <DropdownMenuItem
-                        onClick={() => document.getElementById("profile-upload-top").click()}
+                        onClick={() =>
+                          document.getElementById("profile-upload-top").click()
+                        }
                         disabled={isUploading}
                         className="cursor-pointer"
                       >
@@ -649,7 +684,7 @@ export default function Profile() {
                       </DropdownMenuItem>
                       {userData?.profilePicture?.filepath && (
                         <DropdownMenuItem
-                          onClick={handleDeleteClick}
+                          onClick={handleDeleteProfilePicture}
                           disabled={isUploading}
                           className="cursor-pointer text-red-600"
                         >
@@ -658,7 +693,7 @@ export default function Profile() {
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem 
+                      <DropdownMenuItem
                         onClick={() => setShowChangePasswordModal(true)}
                         className="cursor-pointer"
                       >
@@ -693,7 +728,9 @@ export default function Profile() {
                       </div>
                       <div>
                         <CardTitle className="text-xl">Weekly Goals</CardTitle>
-                        <p className="text-gray-600 text-sm">Track your progress across different sports</p>
+                        <p className="text-gray-600 text-sm">
+                          Track your progress across different sports
+                        </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -733,27 +770,45 @@ export default function Profile() {
                       icon={Trophy}
                     />
                   </div>
-                  
+
                   {/* Summary stats */}
                   <div className="mt-8 pt-6 border-t border-gray-100">
                     <div className="grid grid-cols-3 gap-4 text-center">
                       <div>
                         <p className="text-2xl font-bold text-purple-600">
-                          {(weeklyGoalsData.completed.RUNNING + weeklyGoalsData.completed.CYCLING + weeklyGoalsData.completed.SWIMMING + weeklyGoalsData.completed.MULTI_SPORT).toFixed(1)}
+                          {(
+                            weeklyGoalsData.completed.RUNNING +
+                            weeklyGoalsData.completed.CYCLING +
+                            weeklyGoalsData.completed.SWIMMING +
+                            weeklyGoalsData.completed.MULTI_SPORT
+                          ).toFixed(1)}
                         </p>
-                        <p className="text-sm text-gray-600">Completed km this week</p>
+                        <p className="text-sm text-gray-600">
+                          Completed km this week
+                        </p>
                       </div>
                       <div>
                         <p className="text-2xl font-bold text-green-600">
                           {weeklyGoalsData.completedSessions}
                         </p>
-                        <p className="text-sm text-gray-600">Sessions completed this week</p>
+                        <p className="text-sm text-gray-600">
+                          Sessions completed this week
+                        </p>
                       </div>
                       <div>
                         <p className="text-2xl font-bold text-blue-600">
-                          {weeklyGoalsData.totalSessions > 0 ? Math.round((weeklyGoalsData.completedSessions / weeklyGoalsData.totalSessions) * 100) : 0}%
+                          {weeklyGoalsData.totalSessions > 0
+                            ? Math.round(
+                                (weeklyGoalsData.completedSessions /
+                                  weeklyGoalsData.totalSessions) *
+                                  100
+                              )
+                            : 0}
+                          %
                         </p>
-                        <p className="text-sm text-gray-600">Training plan progress this week</p>
+                        <p className="text-sm text-gray-600">
+                          Training plan progress this week
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -769,7 +824,9 @@ export default function Profile() {
                     </div>
                     <div>
                       <CardTitle className="text-xl">Fitness Profile</CardTitle>
-                      <p className="text-gray-600 text-sm">Your personalized training preferences</p>
+                      <p className="text-gray-600 text-sm">
+                        Your personalized training preferences
+                      </p>
                     </div>
                   </div>
                 </CardHeader>
@@ -777,7 +834,10 @@ export default function Profile() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {personalQuestions.map((item, index) => {
                       return (
-                        <div key={index} className="bg-gradient-to-br from-indigo-50 to-purple-100 border-indigo-200 border rounded-2xl p-6 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                        <div
+                          key={index}
+                          className="bg-gradient-to-br from-indigo-50 to-purple-100 border-indigo-200 border rounded-2xl p-6 hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                        >
                           <div className="flex items-start gap-4">
                             <div className="p-3 bg-indigo-100 rounded-xl flex-shrink-0">
                               <div className="text-indigo-600">
@@ -799,15 +859,21 @@ export default function Profile() {
                       );
                     })}
                   </div>
-                  
+
                   {personalQuestions.length === 0 && (
                     <div className="text-center py-16">
                       <div className="bg-gradient-to-br from-purple-100 to-indigo-100 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
                         <User className="w-12 h-12 text-purple-600" />
                       </div>
-                      <h3 className="text-2xl font-bold text-gray-800 mb-3">Create Your Fitness Profile</h3>
-                      <p className="text-gray-600 mb-8 max-w-md mx-auto">Complete our questionnaire to get personalized training recommendations tailored to your goals and fitness level.</p>
-                      <Button 
+                      <h3 className="text-2xl font-bold text-gray-800 mb-3">
+                        Create Your Fitness Profile
+                      </h3>
+                      <p className="text-gray-600 mb-8 max-w-md mx-auto">
+                        Complete our questionnaire to get personalized training
+                        recommendations tailored to your goals and fitness
+                        level.
+                      </p>
+                      <Button
                         onClick={handleUpdateAnswers}
                         className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-8 py-3 text-lg font-semibold"
                       >
@@ -819,35 +885,38 @@ export default function Profile() {
                 </CardContent>
                 <CardFooter>
                   <div className="w-full relative group">
-                    <Button 
-                      className="w-full py-4 text-lg font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl"
+                    <Button
+                      className={"w-full"}
                       onClick={handleUpdateAnswers}
                       disabled={isCheckingPlans}
                     >
-                        {isCheckingPlans ? (
+                      {isCheckingPlans ? (
+                        <>
+                          <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                          Checking...
+                        </>
+                      ) : (
+                        <>
+                          <Edit className="w-5 h-5 mr-2" />
+                          Update Fitness Profile
+                        </>
+                      )}
+                    </Button>
+                    {!isPremium && hasActiveTrainingPlan && (
+                      <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-indigo-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-indigo-600 rotate-45"></div>
+                        <Crown className="w-3 h-3 inline mr-1" />
+                        {planEndDate ? (
                           <>
-                            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                            Checking...
+                            Premium feature - Available{" "}
+                            {new Date(planEndDate).toLocaleDateString()}
                           </>
                         ) : (
-                          <>
-                            <Edit className="w-5 h-5 mr-2" />
-                            Update Fitness Profile
-                          </>
+                          <>Premium feature - Click to upgrade!</>
                         )}
-                      </Button>
-                      {!isPremium && hasActiveTrainingPlan && (
-                        <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-indigo-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                          <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-indigo-600 rotate-45"></div>
-                          <Crown className="w-3 h-3 inline mr-1" />
-                          {planEndDate ? (
-                            <>Premium feature - Available {new Date(planEndDate).toLocaleDateString()}</>
-                          ) : (
-                            <>Premium feature - Click to upgrade!</>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                      </div>
+                    )}
+                  </div>
                 </CardFooter>
               </Card>
             </div>
@@ -938,43 +1007,64 @@ export default function Profile() {
                   </div>
                 </CardHeader>
                 <CardContent className="p-4 pt-2">
-                  {userData?.authProviders?.some((auth) => auth.provider === "STRAVA") ? (
+                  {userData?.authProviders?.some(
+                    (auth) => auth.provider === "STRAVA"
+                  ) ? (
                     <div className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-orange-50 border border-green-200 rounded-xl hover:shadow-md transition-all duration-200">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center shadow-sm">
-                          <svg className="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.599h4.172L10.463 0l-7.519 13.828h4.172"/>
+                          <svg
+                            className="w-4 h-4 text-white"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                          >
+                            <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.599h4.172L10.463 0l-7.519 13.828h4.172" />
                           </svg>
                         </div>
                         <div>
-                          <span className="font-semibold text-gray-800 text-sm">STRAVA</span>
-                          <p className="text-xs text-gray-600">Activity tracking enabled</p>
+                          <span className="font-semibold text-gray-800 text-sm">
+                            STRAVA
+                          </span>
+                          <p className="text-xs text-gray-600">
+                            Activity tracking enabled
+                          </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                        <span className="text-sm font-medium text-green-700">Connected</span>
+                        <span className="text-sm font-medium text-green-700">
+                          Connected
+                        </span>
                       </div>
                     </div>
                   ) : (
                     <div className="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-orange-50 border border-gray-200 rounded-xl hover:shadow-md hover:border-orange-300 transition-all duration-200">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 bg-gray-200 rounded-lg flex items-center justify-center">
-                          <svg className="w-4 h-4 text-gray-500" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.599h4.172L10.463 0l-7.519 13.828h4.172"/>
+                          <svg
+                            className="w-4 h-4 text-gray-500"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                          >
+                            <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.599h4.172L10.463 0l-7.519 13.828h4.172" />
                           </svg>
                         </div>
                         <div>
-                          <span className="font-semibold text-gray-700 text-sm">STRAVA</span>
-                          <p className="text-xs text-gray-500">Connect to sync activities</p>
+                          <span className="font-semibold text-gray-700 text-sm">
+                            STRAVA
+                          </span>
+                          <p className="text-xs text-gray-500">
+                            Connect to sync activities
+                          </p>
                         </div>
                       </div>
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
+                      <Button
+                        variant="outline"
+                        size="sm"
                         className="bg-orange-500 hover:bg-orange-600 text-white border-orange-500 hover:border-orange-600 text-xs px-3 py-1.5"
                         onClick={() => {
-                          window.location.href = "https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all";
+                          window.location.href =
+                            "https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all";
                         }}
                       >
                         Connect
@@ -996,14 +1086,28 @@ export default function Profile() {
                 </CardHeader>
                 <CardContent className="p-6">
                   <div className="grid grid-cols-2 gap-4">
-                    {awards.map((award, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center justify-center p-6 bg-gray-50 rounded-xl hover:bg-yellow-50 transition-all duration-200 cursor-pointer group"
-                      >
-                        <award.icon className={`w-10 h-10 ${award.color} group-hover:scale-110 transition-transform`} />
+                    {achievements.length > 0 ? (
+                      achievements.map((achievement, index) => {
+                        const IconComponent =
+                          LucideIcons[achievement.icon] || Trophy;
+                        return (
+                          <div
+                            key={index}
+                            className="flex items-center justify-center p-4 bg-gray-50 rounded-lg group relative"
+                            title={achievement.name}
+                          >
+                            <IconComponent className="w-8 h-8 text-purple-600" />
+                            <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap">
+                              {achievement.name}
+                            </div>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="col-span-2 text-center text-gray-500 py-4">
+                        No achievements yet
                       </div>
-                    ))}
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -1021,12 +1125,16 @@ export default function Profile() {
                 <CardContent className="p-4 pt-2">
                   <div className="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors">
                     <div>
-                      <p className="font-medium text-gray-800 text-sm">Research Data</p>
-                      <p className="text-xs text-gray-500">Allow anonymous data for research</p>
+                      <p className="font-medium text-gray-800 text-sm">
+                        Research Data
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Allow anonymous data for research
+                      </p>
                     </div>
-                    <input 
-                      type="checkbox" 
-                      className="w-4 h-4 text-gray-600 rounded focus:ring-gray-400" 
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 text-gray-600 rounded focus:ring-gray-400"
                       checked={userData?.privacy || false}
                       onChange={(e) => handlePrivacyChange(e.target.checked)}
                       disabled={isUpdatingPrivacy}
@@ -1041,7 +1149,9 @@ export default function Profile() {
                   <div className="text-center mb-4">
                     <Trash2 className="w-8 h-8 text-red-500 mx-auto mb-2" />
                     <h3 className="font-semibold text-gray-800">Danger Zone</h3>
-                    <p className="text-sm text-gray-600">Permanently delete your account</p>
+                    <p className="text-sm text-gray-600">
+                      Permanently delete your account
+                    </p>
                   </div>
                   <Button
                     variant="destructive"
@@ -1067,7 +1177,8 @@ export default function Profile() {
                 Delete Account
               </DialogTitle>
               <DialogDescription>
-                Are you sure you want to delete your account? This action cannot be undone.
+                Are you sure you want to delete your account? This action cannot
+                be undone.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="gap-2">
