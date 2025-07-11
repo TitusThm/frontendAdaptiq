@@ -240,7 +240,8 @@ export default function Analytics() {
               <div className="mb-8">
                 <h3 className="text-lg font-medium mb-3">Planned Distance per Day</h3>
                 <PlannedDistanceChart sessions={trainingPlans.flatMap(plan => plan.trainingSessions)} />
-              </div
+              </div>
+
 
               <div>
                 <h3 className="text-lg font-medium mb-3">Training Sessions This Week</h3>
