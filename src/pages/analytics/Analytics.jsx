@@ -109,40 +109,6 @@ const PlannedDistanceChart = ({ sessions }) => {
   );
 };
 
-// Dummy data for km ran in the last week
-const dummyKmRanLastWeek = [
-  { date: "Mon", km: 5 },
-  { date: "Tue", km: 7 },
-  { date: "Wed", km: 0 },
-  { date: "Thu", km: 10 },
-  { date: "Fri", km: 3 },
-  { date: "Sat", km: 12 },
-  { date: "Sun", km: 8 },
-];
-
-function DummyAreaChart() {
-  return (
-    <div className="mb-8">
-      <h3 className="text-lg font-medium mb-3">Kilometers Ran in the Last Week (Dummy Data)</h3>
-      <ResponsiveContainer width="100%" height={250}>
-        <AreaChart data={dummyKmRanLastWeek} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-          <defs>
-            <linearGradient id="colorKm" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#34d399" stopOpacity={0.8} />
-              <stop offset="95%" stopColor="#34d399" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <XAxis dataKey="date" />
-          <YAxis />
-          <CartesianGrid strokeDasharray="3 3" />
-          <Tooltip />
-          <Area type="monotone" dataKey="km" stroke="#059669" fillOpacity={1} fill="url(#colorKm)" />
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
 export default function Analytics() {
   const { user } = useAuth();
   const [trainingPlans, setTrainingPlans] = useState([]);
@@ -274,8 +240,7 @@ export default function Analytics() {
               <div className="mb-8">
                 <h3 className="text-lg font-medium mb-3">Planned Distance per Day</h3>
                 <PlannedDistanceChart sessions={trainingPlans.flatMap(plan => plan.trainingSessions)} />
-              </div>
-              <DummyAreaChart />
+              </div
 
               <div>
                 <h3 className="text-lg font-medium mb-3">Training Sessions This Week</h3>
