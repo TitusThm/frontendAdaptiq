@@ -221,6 +221,50 @@ export default function Analytics() {
 
   const { totalPlannedDistance, weeklySessions } = getTotalPlannedDistance();
 
+  // Returns true if session is completed
+  const isSessionCompleted = (session) => {
+    return session.completed === true;
+  };
+
+  // Get sessions in a date range
+  const filterSessionsByDate = (sessions, start, end) => {
+    return sessions.filter(session => {
+      const date = new Date(session.scheduledDate);
+      date.setHours(0, 0, 0, 0);
+      return date >= start && date <= end;
+    });
+  };
+
+  // Flatten all sessions
+  const allSessions = trainingPlans.flatMap(plan => plan.trainingSessions);
+
+  // Overall progress
+  const totalSessions = allSessions.length;
+  const completedSessions = allSessions.filter(isSessionCompleted).length;
+  const overallProgress = totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0;
+
+  // Weekly progress
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - now.getDay());
+  weekStart.setHours(0, 0, 0, 0);
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekStart.getDate() + 6);
+  weekEnd.setHours(23, 59, 59, 999);
+
+  const currentWeeklySessions= filterSessionsByDate(allSessions, weekStart, weekEnd);
+  const weeklyCompleted = currentWeeklySessions.filter(isSessionCompleted).length;
+  const weeklyProgress = currentWeeklySessions.length > 0 ? Math.round((weeklyCompleted / currentWeeklySessions.length) * 100) : 0;
+
+  // Monthly progress
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  monthEnd.setHours(23, 59, 59, 999);
+
+  const monthlySessions = filterSessionsByDate(allSessions, monthStart, monthEnd);
+  const monthlyCompleted = monthlySessions.filter(isSessionCompleted).length;
+  const monthlyProgress = monthlySessions.length > 0 ? Math.round((monthlyCompleted / monthlySessions.length) * 100) : 0;
+
   if (loading) {
     return (
       <div className="container mx-auto p-6 max-w-4xl">
@@ -252,21 +296,19 @@ export default function Analytics() {
         {/* Overview Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-xl font-semibold mb-4 text-purple-600">Training Plans</h2>
-            <p className="text-3xl font-bold">{trainingPlans.length}</p>
-            <p className="text-gray-600">Total plans</p>
+            <h2 className="text-xl font-semibold mb-4 text-purple-600">Overall Training Plan Progress</h2>
+            <p className="text-3xl font-bold">{overallProgress}%</p>
+            <p className="text-gray-600">{completedSessions} / {totalSessions} sessions completed</p>
           </div>
-          
           <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-xl font-semibold mb-4 text-purple-600">Activities</h2>
-            <p className="text-3xl font-bold">{activities.length}</p>
-            <p className="text-gray-600">Total activities</p>
+            <h2 className="text-xl font-semibold mb-4 text-purple-600">Weekly Progress</h2>
+            <p className="text-3xl font-bold">{weeklyProgress}%</p>
+            <p className="text-gray-600">{weeklyCompleted} / {weeklySessions.length} sessions completed</p>
           </div>
-
           <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-xl font-semibold mb-4 text-purple-600">Total Planned Distance</h2>
-            <p className="text-3xl font-bold">{totalPlannedDistance} km</p>
-            <p className="text-gray-600">Planned distance</p>
+            <h2 className="text-xl font-semibold mb-4 text-purple-600">Monthly Progress</h2>
+            <p className="text-3xl font-bold">{monthlyProgress}%</p>
+            <p className="text-gray-600">{monthlyCompleted} / {monthlySessions.length} sessions completed</p>
           </div>
         </div>
 
