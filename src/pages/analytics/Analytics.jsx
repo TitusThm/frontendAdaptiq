@@ -94,13 +94,16 @@ const PlannedDistanceChart = ({ sessions, activities }) => {
     distanceByDate[dateStr] += session.distance || 0;
   });
 
-  // Build chart data for all days in the range
+  let cumulativePlanned = 0;
+  let cumulativeActual = 0;
   const chartData = dateList.map(date => {
     const dateStr = date.toLocaleDateString();
+    cumulativePlanned += distanceByDate[dateStr] || 0;
+    cumulativeActual += actualDistanceByDate[dateStr] || 0;
     return {
       date: dateStr,
-      planned: distanceByDate[dateStr] || 0,
-      actual: actualDistanceByDate[dateStr] || 0,
+      planned: cumulativePlanned,
+      actual: cumulativeActual,
     };
   });
 
