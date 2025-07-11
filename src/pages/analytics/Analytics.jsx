@@ -21,7 +21,7 @@ const filterSessionsByDateRange = (sessions, daysBack) => {
 };
 
 // Chart component
-const PlannedDistanceChart = ({ sessions }) => {
+const PlannedDistanceChart = ({ sessions, activities }) => {
   const [range, setRange] = useState("week");
 
   const getFilteredSessions = () => {
@@ -36,6 +36,7 @@ const PlannedDistanceChart = ({ sessions }) => {
         return sessions;
     }
   };
+
   const filteredSessions = getFilteredSessions();
 
   // Generate all dates in the range
@@ -52,6 +53,35 @@ const PlannedDistanceChart = ({ sessions }) => {
     dateList.push(new Date(d));
   }
 
+  // Helper for activities
+  const filterActivitiesByDateRange = (activities, daysBack) => {
+    if (!activities || activities.length === 0) return [];
+    const now = new Date();
+    now.setDate(now.getDate() + 7);
+    const startDate = new Date(now);
+    startDate.setDate(now.getDate() - daysBack + 1);
+    return activities.filter(activity => {
+      const activityDate = new Date(activity.startTime);
+      activityDate.setHours(0, 0, 0, 0);
+      return activityDate >= startDate && activityDate <= now;
+    });
+  };
+
+  // Filter activities for the selected range
+  const filteredActivities = filterActivitiesByDateRange(activities, daysBack);
+
+  // Aggregate actual distances by date
+  const actualDistanceByDate = {};
+  filteredActivities.forEach(activity => {
+    const date = new Date(activity.startTime);
+    date.setHours(0, 0, 0, 0);
+    const dateStr = date.toLocaleDateString();
+    if (!actualDistanceByDate[dateStr]) {
+      actualDistanceByDate[dateStr] = 0;
+    }
+    actualDistanceByDate[dateStr] += activity.distance || 0;
+  });
+
   // Aggregate distances by date
   const distanceByDate = {};
   filteredSessions.forEach(session => {
@@ -67,7 +97,11 @@ const PlannedDistanceChart = ({ sessions }) => {
   // Build chart data for all days in the range
   const chartData = dateList.map(date => {
     const dateStr = date.toLocaleDateString();
-    return { date: dateStr, distance: distanceByDate[dateStr] || 0 };
+    return {
+      date: dateStr,
+      planned: distanceByDate[dateStr] || 0,
+      actual: actualDistanceByDate[dateStr] || 0,
+    };
   });
 
   return (
@@ -87,9 +121,13 @@ const PlannedDistanceChart = ({ sessions }) => {
       <ResponsiveContainer width="100%" height={250}>
         <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
           <defs>
-            <linearGradient id="colorDistance" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="colorPlanned" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="#7c3aed" stopOpacity={0.8} />
               <stop offset="95%" stopColor="#7c3aed" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id="colorActual" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#34d399" stopOpacity={0.8} />
+              <stop offset="95%" stopColor="#34d399" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" />
@@ -98,10 +136,19 @@ const PlannedDistanceChart = ({ sessions }) => {
           <Tooltip />
           <Area
             type="monotone"
-            dataKey="distance"
+            dataKey="planned"
+            name="Planned Distance"
             stroke="#7c3aed"
             fillOpacity={1}
-            fill="url(#colorDistance)"
+            fill="url(#colorPlanned)"
+          />
+          <Area
+            type="monotone"
+            dataKey="actual"
+            name="Actual Distance"
+            stroke="#34d399"
+            fillOpacity={1}
+            fill="url(#colorActual)"
           />
         </AreaChart>
       </ResponsiveContainer>
@@ -239,7 +286,10 @@ export default function Analytics() {
 
               <div className="mb-8">
                 <h3 className="text-lg font-medium mb-3">Planned Distance per Day</h3>
-                <PlannedDistanceChart sessions={trainingPlans.flatMap(plan => plan.trainingSessions)} />
+                <PlannedDistanceChart 
+                sessions={trainingPlans.flatMap(plan => plan.trainingSessions)}
+                activities={activities}
+              />
               </div>
 
 
