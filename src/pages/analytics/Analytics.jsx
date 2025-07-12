@@ -150,7 +150,7 @@ const PlannedDistanceChart = ({ sessions, activities }) => {
             dataKey="actual"
             name="Actual Distance"
             stroke="#34d399"
-            fillOpacity={1}
+            fillOpacity={1} 
             fill="url(#colorActual)"
           />
         </AreaChart>
@@ -286,11 +286,6 @@ export default function Analytics() {
   return (
     <div className="container mx-auto p-6 max-w-4xl">
       <h1 className="text-3xl font-bold mb-6 text-purple-600">Training Analytics</h1>
-      
-      {/* User Info */}
-      <div className="mb-6 p-4 bg-gray-100 rounded-lg">
-        <p className="text-sm text-gray-600">User ID: <span className="font-mono font-bold">{user?.id || user?.sub || 'Not available'}</span></p>
-      </div>
       
       <div className="space-y-8">
         {/* Overview Cards */}
