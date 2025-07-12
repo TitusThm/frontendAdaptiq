@@ -296,7 +296,7 @@ export default function Analytics() {
         {/* Overview Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-xl font-semibold mb-4 text-purple-600">Overall Training Plan Progress</h2>
+            <h2 className="text-xl font-semibold mb-4 text-purple-600">Overall Progress</h2>
             <p className="text-3xl font-bold">{overallProgress}%</p>
             <p className="text-gray-600">{completedSessions} / {totalSessions} sessions completed</p>
           </div>
@@ -361,21 +361,6 @@ export default function Analytics() {
           ) : (
             <p className="text-gray-500">No training sessions planned for this week.</p>
           )}
-        </div>
-
-        {/* Raw Data (for debugging) */}
-        <div>
-          <h3 className="text-lg font-medium mb-2">Training Plans Data</h3>
-          <pre className="bg-gray-100 p-4 rounded text-sm overflow-auto max-h-96">
-            {JSON.stringify(trainingPlans, null, 2)}
-          </pre>
-        </div>
-
-        <div>
-          <h3 className="text-lg font-medium mb-2">Activities Data</h3>
-          <pre className="bg-gray-100 p-4 rounded text-sm overflow-auto max-h-96">
-            {JSON.stringify(activities, null, 2)}
-          </pre>
         </div>
       </div>
     </div>
