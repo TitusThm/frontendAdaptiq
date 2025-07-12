@@ -325,33 +325,12 @@ export default function Analytics() {
               </div>
 
               <div className="mb-8">
-                <h3 className="text-lg font-medium mb-3">Planned Distance per Day</h3>
                 <PlannedDistanceChart 
                 sessions={trainingPlans.flatMap(plan => plan.trainingSessions)}
                 activities={activities}
               />
               </div>
 
-
-              <div>
-                <h3 className="text-lg font-medium mb-3">Training Sessions This Week</h3>
-                <div className="space-y-3">
-                  {weeklySessions.map((session, index) => (
-                    <div key={session._id || index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                      <div>
-                        <p className="font-medium">{session.description}</p>
-                        <p className="text-sm text-gray-600">
-                          {new Date(session.scheduledDate).toLocaleDateString()} • {session.type} • {session.intensity}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold">{session.distance} km</p>
-                        <p className="text-sm text-gray-600">{session.duration} min</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
             </div>
           ) : (
             <p className="text-gray-500">No training sessions planned for this week.</p>
