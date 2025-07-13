@@ -4,21 +4,85 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "./ui/dialog";
-import { Button } from "./ui/button";
 import { format } from "date-fns";
-import { Bike, Waves, Footprints, Layers, Moon } from "lucide-react";
+import { 
+  Bike, 
+  Waves, 
+  Footprints, 
+  Layers, 
+  Moon, 
+  Ruler, 
+  Timer, 
+  Zap, 
+  Clock,
+  MapPin,
+  Info
+} from "lucide-react";
 import { formatSessionType } from "../utils/formatters";
 import { RouteMap } from "./RouteMap";
+import { cn } from "../lib/utils";
+
+// Sport configurations matching ActivityForm
+const sportConfigs = {
+  RUNNING: {
+    icon: Footprints,
+    color: "green",
+    gradient: "from-green-400 to-emerald-600",
+    bgGradient: "from-green-50 to-emerald-50",
+    borderColor: "border-green-200",
+    textColor: "text-green-700",
+    paceUnit: "min/km",
+  },
+  CYCLING: {
+    icon: Bike,
+    color: "blue",
+    gradient: "from-blue-400 to-cyan-600",
+    bgGradient: "from-blue-50 to-cyan-50",
+    borderColor: "border-blue-200",
+    textColor: "text-blue-700",
+    paceUnit: "km/h",
+  },
+  SWIMMING: {
+    icon: Waves,
+    color: "purple",
+    gradient: "from-purple-400 to-violet-600",
+    bgGradient: "from-purple-50 to-violet-50",
+    borderColor: "border-purple-200",
+    textColor: "text-purple-700",
+    paceUnit: "min/100m",
+  },
+  MULTI_SPORT: {
+    icon: Layers,
+    color: "orange",
+    gradient: "from-orange-400 to-amber-600",
+    bgGradient: "from-orange-50 to-amber-50",
+    borderColor: "border-orange-200",
+    textColor: "text-orange-700",
+    paceUnit: "mixed",
+  },
+  REST: {
+    icon: Moon,
+    color: "gray",
+    gradient: "from-gray-400 to-slate-600",
+    bgGradient: "from-gray-50 to-slate-50",
+    borderColor: "border-gray-200",
+    textColor: "text-gray-700",
+    paceUnit: "—",
+  },
+};
 
 export function ActivityDetails({ open, onOpenChange, activity }) {
   if (!activity) return null;
 
+  const currentSportConfig = sportConfigs[activity.type] || sportConfigs.RUNNING;
+  const SportIcon = currentSportConfig.icon;
+
   // Helper functions for formatting
   const formatDistance = (distanceMeters) => {
     if (!distanceMeters) return '—';
-    return `${(distanceMeters / 1000).toFixed(2)} km`;
+    const km = (distanceMeters / 1000).toFixed(2);
+    return `${km} km`;
   };
 
   const formatDuration = (durationSeconds) => {
@@ -28,9 +92,9 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
     const seconds = durationSeconds % 60;
     
     if (hours > 0) {
-      return `${hours}h ${minutes}m ${seconds}s`;
+      return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
     } else {
-      return `${minutes}m ${seconds}s`;
+      return `${minutes}:${seconds.toString().padStart(2, '0')}`;
     }
   };
 
@@ -48,211 +112,184 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
       const minPer100m = (activity.duration / 60) / (activity.distance / 100);
       const min = Math.floor(minPer100m);
       const sec = Math.round((minPer100m - min) * 60);
-      return `${min}:${sec.toString().padStart(2, '0')} /100m`;
+      return `${min}:${sec.toString().padStart(2, '0')} min/100m`;
     }
     return '—';
   };
 
-  const formatSpeed = (speedMps) => {
-    if (!speedMps) return '—';
-    return `${(speedMps * 3.6).toFixed(2)} km/h`;
-  };
-
-  const formatDateTime = (dateTimeString) => {
-    if (!dateTimeString) return '—';
+  const formatStartTime = (dateTimeString) => {
+    if (!dateTimeString) return { date: '—', time: '—' };
     const date = new Date(dateTimeString);
     return {
-      date: format(date, "EEEE, MMMM d, yyyy"),
-      time: format(date, "HH:mm:ss")
+      date: format(date, "EEEE, d MMM yyyy"),
+      time: format(date, "HH:mm")
     };
   };
 
-  const getActivityIcon = (type) => {
-    switch(type) {
-      case 'RUNNING':
-        return <Footprints className="w-3 h-3" />;
-      case 'CYCLING':
-        return <Bike className="w-3 h-3" />;
-      case 'SWIMMING':
-        return <Waves className="w-3 h-3" />;
-      case 'MULTI_SPORT':
-        return <Layers className="w-3 h-3" />;
-      case 'REST':
-        return <Moon className="w-3 h-3" />;
-      default:
-        return <Footprints className="w-3 h-3" />;
-    }
-  };
-
-  const getActivityBadgeColor = (type) => {
-    switch(type) {
-      case 'RUNNING':
-        return 'bg-green-100 text-green-800';
-      case 'CYCLING':
-        return 'bg-blue-100 text-blue-800';
-      case 'SWIMMING':
-        return 'bg-purple-100 text-purple-800';
-      case 'MULTI_SPORT':
-        return 'bg-orange-100 text-orange-800';
-      case 'REST':
-        return 'bg-gray-100 text-gray-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const startDateTime = formatDateTime(activity.startTime);
-  const endDateTime = formatDateTime(activity.endTime);
+  const startDateTime = formatStartTime(activity.startTime);
+  const hasRouteData = activity.route && activity.route.length > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[1200px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <div className="mb-2">
-            <DialogTitle className="text-2xl text-purple-600 mb-3">{activity.name || 'Activity Details'}</DialogTitle>
-            <div className="flex items-center gap-2">
-              <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold uppercase ${getActivityBadgeColor(activity.type)}`}>
-                {getActivityIcon(activity.type)}
-                {formatSessionType(activity.type)}
-              </span>
-              <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                activity.dataSource === 'STRAVA' 
-                  ? 'bg-orange-100 text-orange-700'
-                  : 'bg-gray-100 text-gray-600'
-              }`}>
-                {activity.dataSource === 'STRAVA' ? 'STRAVA' : 'MANUAL'}
-              </span>
+      <DialogContent className="sm:max-w-[900px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="space-y-3 pb-6">
+          <div className="flex items-center gap-3">
+            <div
+              className={`p-2.5 rounded-full bg-gradient-to-br ${currentSportConfig.gradient} shadow-lg`}
+            >
+              <SportIcon className="w-5 h-5 text-white" />
+            </div>
+            <div className="flex-1">
+              <DialogTitle className="text-xl font-bold bg-gradient-to-r from-purple-600 to-purple-800 bg-clip-text text-transparent">
+                {activity.name || 'Activity Details'}
+              </DialogTitle>
+              <div className="space-y-1 mt-2">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm text-gray-600">
+                    {formatSessionType(activity.type)}
+                  </p>
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                    activity.dataSource === 'STRAVA' 
+                      ? 'bg-orange-100 text-orange-700'
+                      : 'bg-gray-100 text-gray-600'
+                  }`}>
+                    {activity.dataSource === 'STRAVA' ? 'STRAVA' : 'MANUAL'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <Clock className="w-4 h-4" />
+                  <span>{startDateTime.time} • {startDateTime.date}</span>
+                </div>
+              </div>
             </div>
           </div>
         </DialogHeader>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 py-4">
-          {/* Left Column - Activity Details */}
-          <div className="space-y-6">
-            {/* Main Stats */}
-            <div className="grid grid-cols-3 gap-4">
-            <div className="text-center p-4 bg-gray-50 rounded-lg">
-              <p className="text-sm text-gray-600 mb-1">DISTANCE</p>
-              <p className="text-2xl font-bold text-purple-600">{formatDistance(activity.distance)}</p>
-            </div>
-            <div className="text-center p-4 bg-gray-50 rounded-lg">
-              <p className="text-sm text-gray-600 mb-1">DURATION</p>
-              <p className="text-2xl font-bold text-purple-600">{formatDuration(activity.duration)}</p>
-            </div>
-            <div className="text-center p-4 bg-gray-50 rounded-lg">
-              <p className="text-sm text-gray-600 mb-1">PACE/SPEED</p>
-              <p className="text-2xl font-bold text-purple-600">{formatPace(activity)}</p>
-            </div>
-          </div>
-
-          {/* Date & Time Information */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-purple-600">Date & Time</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          {/* Left Column - Activity Data (40% width) */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Main Stats Grid */}
+            <div className="grid grid-cols-1 gap-4">
+              {/* Distance */}
               <div className="space-y-2">
-                <p className="text-sm font-medium text-gray-700">Start Date & Time</p>
-                <p className="text-gray-900">{startDateTime.date}</p>
-                <p className="text-gray-600">{startDateTime.time}</p>
-              </div>
-              {activity.endTime && (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium text-gray-700">End Date & Time</p>
-                  <p className="text-gray-900">{endDateTime.date}</p>
-                  <p className="text-gray-600">{endDateTime.time}</p>
+                <div className="flex items-center gap-2">
+                  <Ruler className="w-4 h-4 text-gray-600" />
+                  <span className="text-sm font-medium text-gray-700">Distance</span>
                 </div>
-              )}
-            </div>
-          </div>
+                <div className={cn(
+                  "p-4 rounded-lg border-2 transition-all text-center",
+                  `bg-gradient-to-r ${currentSportConfig.bgGradient}`,
+                  currentSportConfig.borderColor
+                )}>
+                  <p className={`text-3xl font-bold ${currentSportConfig.textColor}`}>
+                    {formatDistance(activity.distance)}
+                  </p>
+                </div>
+              </div>
 
-          {/* Performance Details */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-purple-600">Performance Details</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium text-gray-700">Average Speed:</span>
-                  <span className="text-gray-900">{formatSpeed(activity.averageSpeed)}</span>
+              {/* Duration */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Timer className="w-4 h-4 text-gray-600" />
+                  <span className="text-sm font-medium text-gray-700">Duration</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium text-gray-700">Distance (meters):</span>
-                  <span className="text-gray-900">{activity.distance ? `${activity.distance} m` : '—'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium text-gray-700">Duration (seconds):</span>
-                  <span className="text-gray-900">{activity.duration ? `${activity.duration} s` : '—'}</span>
+                <div className={cn(
+                  "p-4 rounded-lg border-2 transition-all text-center",
+                  `bg-gradient-to-r ${currentSportConfig.bgGradient}`,
+                  currentSportConfig.borderColor
+                )}>
+                  <p className={`text-3xl font-bold ${currentSportConfig.textColor}`}>
+                    {formatDuration(activity.duration)}
+                  </p>
                 </div>
               </div>
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium text-gray-700">Activity ID:</span>
-                  <span className="text-gray-900 text-xs font-mono">{activity._id}</span>
+
+              {/* Average Pace */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-gray-600" />
+                  <span className="text-sm font-medium text-gray-700">Average Pace</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium text-gray-700">Data Source:</span>
-                  <span className="text-gray-900">{activity.dataSource || 'MANUAL'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium text-gray-700">Activity Type:</span>
-                  <span className="text-gray-900">{activity.type}</span>
+                <div className={cn(
+                  "p-4 rounded-lg border-2 transition-all text-center",
+                  `bg-gradient-to-r ${currentSportConfig.bgGradient}`,
+                  currentSportConfig.borderColor
+                )}>
+                  <p className={`text-3xl font-bold ${currentSportConfig.textColor}`}>
+                    {formatPace(activity)}
+                  </p>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Additional Data (if available) */}
-          {(activity.elevationGain || activity.maxSpeed || activity.averageHeartRate || activity.calories) && (
+            {/* Additional Details */}
             <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-purple-600">Additional Data</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {activity.elevationGain && (
-                  <div className="flex justify-between">
-                    <span className="text-sm font-medium text-gray-700">Elevation Gain:</span>
-                    <span className="text-gray-900">{activity.elevationGain} m</span>
+              <div className="flex items-center gap-2">
+                <Info className="w-4 h-4 text-gray-600" />
+                <span className="text-sm font-medium text-gray-700">Additional Details</span>
+              </div>
+              
+              <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">Average Speed</span>
+                    <span className="text-sm font-medium text-gray-900">
+                      {activity.averageSpeed ? `${(activity.averageSpeed * 3.6).toFixed(2)} km/h` : '—'}
+                    </span>
                   </div>
-                )}
-                {activity.maxSpeed && (
-                  <div className="flex justify-between">
-                    <span className="text-sm font-medium text-gray-700">Max Speed:</span>
-                    <span className="text-gray-900">{formatSpeed(activity.maxSpeed)}</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">Elevation Gain</span>
+                    <span className="text-sm font-medium text-gray-900">
+                      {activity.totalElevationGain ? `${activity.totalElevationGain} m` : '—'}
+                    </span>
                   </div>
-                )}
-                {activity.averageHeartRate && (
-                  <div className="flex justify-between">
-                    <span className="text-sm font-medium text-gray-700">Avg Heart Rate:</span>
-                    <span className="text-gray-900">{activity.averageHeartRate} bpm</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">Avg Heart Rate</span>
+                    <span className="text-sm font-medium text-gray-900">
+                      {activity.averageHeartRate ? `${activity.averageHeartRate} bpm` : '—'}
+                    </span>
                   </div>
-                )}
-                {activity.calories && (
-                  <div className="flex justify-between">
-                    <span className="text-sm font-medium text-gray-700">Calories:</span>
-                    <span className="text-gray-900">{activity.calories} kcal</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">Calories</span>
+                    <span className="text-sm font-medium text-gray-900">
+                      {activity.calories ? `${activity.calories} kcal` : '—'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column - Route Map (60% width) */}
+          <div className="lg:col-span-3 space-y-6">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-gray-600" />
+                <span className="text-sm font-medium text-gray-700">Route</span>
+              </div>
+              
+              <div className="border-2 border-gray-200 rounded-lg overflow-hidden">
+                {hasRouteData ? (
+                  <RouteMap 
+                    route={activity.route} 
+                    activityType={activity.type}
+                    className="h-[510px]"
+                  />
+                ) : (
+                  <div className="h-[510px] flex items-center justify-center bg-gray-50">
+                    <div className="text-center">
+                      <MapPin className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+                      <p className="text-sm text-gray-600">No route data available</p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        GPS tracking was not enabled for this activity
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
             </div>
-          )}
-          </div>
-
-          {/* Right Column - Route Map */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-purple-600">Route</h3>
-            <RouteMap 
-              route={activity.route} 
-              activityType={activity.type}
-              className="h-[500px]"
-            />
           </div>
         </div>
-
-        <DialogFooter>
-          <Button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="bg-purple-600 text-white hover:bg-purple-700"
-          >
-            Close
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
