@@ -1,5 +1,6 @@
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../components/ui/card";
+import { useNavigate } from "react-router-dom";
 import dashboardImage from "../assets/dashboard-image.svg";
 import macbookImage from "../assets/macbook.png";
 import cyclingImage from "../assets/cycling.jpg";
@@ -7,40 +8,72 @@ import swimmingImage from "../assets/swimming.jpg";
 import runningImage from "../assets/running.jpg";
 
 export default function Home() {
+  const navigate = useNavigate();
+
+  const handleRegisterClick = () => {
+    navigate('/signup');
+  };
+
   return (
     <>
       {/* Header shadow transition */}
       <div className="h-2 bg-gradient-to-b from-[#7C3AED]/15 via-[#7C3AED]/5 to-transparent shadow-md"></div>
       
       {/* Hero Section */}
-      <div className="bg-background text-foreground pt-10 pb-16">
-        <div className="container mx-auto px-6">
-          {/* Text Content */}
-          <div className="text-center max-w-4xl mx-auto mb-16">
-            <div className="flex items-center justify-center text-4xl font-bold mb-6">
+      <div className="relative min-h-screen flex items-center justify-center overflow-hidden -mt-4">
+        {/* Video Background */}
+        <div className="absolute inset-0 w-full h-full">
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="w-full h-full object-cover"
+          >
+            <source src="/ADAPTIQ169.mp4" type="video/mp4" />
+            {/* Add additional video format sources if needed */}
+            <source src="/path-to-your-video.webm" type="video/webm" />
+            Your browser does not support the video tag.
+          </video>
+        </div>
+        
+        {/* Dark overlay for better text readability */}
+        <div className="absolute inset-0 bg-black/20"></div>
+        
+        {/* Content */}
+        <div className="relative z-10 container mx-auto px-6">
+          <div className="text-center max-w-4xl mx-auto">
+            <div className="flex items-center justify-center text-5xl md:text-6xl font-bold mb-6 text-white">
               <span>ADAPTI</span>
               <span className="text-primary">Q</span>
             </div>
-            <h1 className="text-4xl font-bold mb-6">
-              Reach your fitness goals with AI!
+            <h1 className="text-3xl md:text-5xl font-bold mb-6 text-white">
+              Reach your fitness goals with AI.
             </h1>
-            <p className="text-muted-foreground text-lg mb-8 max-w-2xl mx-auto">
+            <p className="text-white/90 text-lg md:text-xl mb-8 max-w-2xl mx-auto">
               Personalized training plans based on your fitness data
             </p>
-            <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
+            <Button 
+              size="lg" 
+              className="bg-primary hover:bg-primary/90 text-primary-foreground text-lg px-8 py-6"
+              onClick={handleRegisterClick}
+            >
               REGISTER - AND START YOUR PLAN RIGHT AWAY
             </Button>
           </div>
-
-          {/* Dashboard in MacBook */}
-          <div className="relative max-w-5xl mx-auto">
-            <div className="relative">
-              <img
-                src={macbookImage}
-                alt="MacBook Frame"
-                className="w-full h-auto"
-              />
-            </div>
+        </div>
+        
+        {/* Scroll indicator */}
+        <div className="absolute bottom-30 left-1/2 transform -translate-x-1/2 z-10">
+          <div className="animate-bounce">
+            <svg 
+              className="w-6 h-6 text-white/80 hover:text-white transition-colors duration-300" 
+              fill="none" 
+              stroke="currentColor" 
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+            </svg>
           </div>
         </div>
       </div>
