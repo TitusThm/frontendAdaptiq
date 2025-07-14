@@ -11,7 +11,7 @@ export default function HomeHeader() {
       {/* Right Side - Navigation */}
       <div className="flex items-center space-x-6">
         <Link 
-          to="/about"
+          to="/corporate-info"
           className="text-gray-600 hover:text-gray-800 font-medium transition-colors"
         >
           ABOUT US

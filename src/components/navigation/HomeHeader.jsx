@@ -15,7 +15,7 @@ export default function HomeHeader() {
       {/* Right Side - Navigation */}
       <div className="flex items-center space-x-6">
         <Button variant="ghost" asChild>
-          <Link to="/about">ABOUT US</Link>
+          <Link to="/corporate-info">ABOUT US</Link>
         </Button>
         <Button asChild>
           <Link to="/login">LOGIN</Link>

@@ -1,6 +1,9 @@
 import { Button } from "../ui/button";
+import { useNavigate } from "react-router-dom";
 
 export default function Footer() {
+  const navigate = useNavigate();
+
   return (
     <footer className="bg-black text-white">
       <div className="max-w-7xl mx-auto px-6 py-6">
@@ -10,18 +13,14 @@ export default function Footer() {
           <Button
             variant={"link"}
             className="text-sm font-light text-white hover:text-purple-400 transition-colors"
-            onClick={() => {
-              /* Add navigation logic */
-            }}
+            onClick={() => navigate("/corporate-info")}
           >
             Corporate info
           </Button>
           <Button
             variant={"link"}
             className="text-sm font-light text-white hover:text-purple-400 transition-colors block"
-            onClick={() => {
-              /* Add navigation logic */
-            }}
+            onClick={() => navigate("/legal-privacy")}
           >
             Legal & Privacy
           </Button>
@@ -31,9 +30,7 @@ export default function Footer() {
           <Button
             variant={"link"}
             className="text-sm font-light text-white hover:text-purple-400 transition-colors mb-4"
-            onClick={() => {
-              /* Add navigation logic */
-            }}
+            onClick={() => navigate("/contact")}
           >
             Contact us
           </Button>
