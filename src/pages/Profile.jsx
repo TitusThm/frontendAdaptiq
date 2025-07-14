@@ -5,7 +5,7 @@ import {
   CardTitle,
   CardFooter,
 } from "@/components/ui/card";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   getProxiedImageUrl,
   getUser,
@@ -13,6 +13,7 @@ import {
   deleteProfilePicture,
   deleteAccount,
   createPortalSession,
+  updateNotificationSetting,
 } from "@/api/user/user";
 import { useAuth } from "@/contexts/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -35,49 +36,28 @@ import {
 import {
   Camera,
   Trophy,
-  Award,
   Zap,
-  Mountain,
   Waves,
   Bike,
   User,
-  Mail,
   Edit,
   Shield,
   Trash2,
-  ChevronRight,
-  Calendar,
   Activity,
   Settings,
   Loader2,
-  X,
-  Upload,
-  MoreVertical,
-  ChevronDown,
   Crown,
   Badge,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import {
-  isPremiumUser,
-  handlePremiumError,
-  PREMIUM_FEATURES,
-} from "@/utils/premiumHelper";
+import { isPremiumUser, PREMIUM_FEATURES } from "@/utils/premiumHelper";
 import { getTrainingPlans } from "@/services/trainingPlanService";
-import { getUserActivities } from "@/services/activityService";
-import {
-  getUserWeeklyGoals,
-  updateSessionCompletion,
-} from "@/services/weeklyGoalsService";
-import {
-  changePassword,
-  resetPassword,
-  validateCurrentPassword,
-} from "@/api/auth/auth";
-import { Label } from "@/components/ui/label";
 import * as LucideIcons from "lucide-react";
+import { getUserWeeklyGoals } from "@/services/weeklyGoalsService";
+import { changePassword, validateCurrentPassword } from "@/api/auth/auth";
+import { Label } from "@/components/ui/label";
 import { getAchievements } from "@/api/achievement/achievements";
 
 // Add this function at the top level, outside the component
@@ -195,7 +175,6 @@ export default function Profile() {
   const [hasActiveTrainingPlan, setHasActiveTrainingPlan] = useState(false);
   const [planEndDate, setPlanEndDate] = useState(null);
   const [isCheckingPlans, setIsCheckingPlans] = useState(false);
-  const [activities, setActivities] = useState([]);
   const [weeklyGoalsData, setWeeklyGoalsData] = useState({
     goals: { RUNNING: 0, CYCLING: 0, SWIMMING: 0, MULTI_SPORT: 0 },
     completed: { RUNNING: 0, CYCLING: 0, SWIMMING: 0, MULTI_SPORT: 0 },
@@ -213,6 +192,8 @@ export default function Profile() {
   });
   const [isUpdatingPrivacy, setIsUpdatingPrivacy] = useState(false);
   const [achievements, setAchievements] = useState([]);
+  const [notificationEnabled, setNotificationEnabled] = useState(false);
+  const [isUpdatingNotification, setIsUpdatingNotification] = useState(false);
 
   // Check if user is premium using helper utility
   const isPremium = isPremiumUser(userData);
@@ -229,7 +210,7 @@ export default function Profile() {
     }
   };
 
-  const fetchUserAnswers = async () => {
+  const fetchUserAnswers = useCallback(async () => {
     try {
       const response = await fetch("http://localhost:3000/api/answers/user", {
         headers: {
@@ -244,9 +225,9 @@ export default function Profile() {
       console.error("Failed to fetch user answers:", error);
       toast.error("Failed to load your questionnaire answers");
     }
-  };
+  }, [setUserAnswers]);
 
-  const checkActiveTrainingPlan = async () => {
+  const checkActiveTrainingPlan = useCallback(async () => {
     try {
       setIsCheckingPlans(true);
       const token = localStorage.getItem("authToken");
@@ -291,35 +272,9 @@ export default function Profile() {
     } finally {
       setIsCheckingPlans(false);
     }
-  };
+  }, [setHasActiveTrainingPlan, setPlanEndDate, setIsCheckingPlans]);
 
-  const fetchUserData = async () => {
-    try {
-      const data = await getUser();
-      console.log("User data:", data);
-      console.log("Profile picture URL:", data?.profilePicture?.filepath);
-      setUserData(data);
-      await fetchUserAnswers(); // Fetch answers after user data is loaded
-      await checkActiveTrainingPlan(); // Check for active training plans
-      await fetchActivities(); // Fetch user activities
-      await fetchWeeklyGoals(); // Fetch weekly goals
-    } catch (error) {
-      console.error("Failed to fetch user data:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const fetchActivities = async () => {
-    try {
-      const data = await getUserActivities();
-      setActivities(data);
-    } catch (error) {
-      console.error("Failed to fetch activities:", error);
-    }
-  };
-
-  const fetchWeeklyGoals = async () => {
+  const fetchWeeklyGoals = useCallback(async () => {
     try {
       const token = localStorage.getItem("authToken");
       if (token) {
@@ -330,7 +285,27 @@ export default function Profile() {
       console.error("Failed to fetch weekly goals:", error);
       // Keep default values if fetch fails
     }
-  };
+  }, [setWeeklyGoalsData]);
+
+  const fetchUserData = useCallback(async () => {
+    try {
+      const data = await getUser();
+      setUserData(data);
+      await fetchUserAnswers();
+      await checkActiveTrainingPlan();
+      await fetchWeeklyGoals();
+    } catch (error) {
+      console.error("Failed to fetch user data:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [
+    setUserData,
+    fetchUserAnswers,
+    checkActiveTrainingPlan,
+    fetchWeeklyGoals,
+    setIsLoading,
+  ]);
 
   useEffect(() => {
     if (authUser) {
@@ -339,7 +314,7 @@ export default function Profile() {
         setIsLoading(false);
       });
     }
-  }, [authUser]);
+  }, [authUser, fetchUserData]);
 
   const handleUpload = async (event) => {
     const file = event.target.files[0];
@@ -489,44 +464,28 @@ export default function Profile() {
     }
   };
 
-  // Helper to get start and end of current week (Monday to Sunday)
-  const getWeekRange = () => {
-    const now = new Date();
-    const day = now.getDay();
-    const diffToMonday = (day === 0 ? -6 : 1) - day; // Sunday is 0
-    const monday = new Date(now);
-    monday.setHours(0, 0, 0, 0);
-    monday.setDate(now.getDate() + diffToMonday);
-    const sunday = new Date(monday);
-    sunday.setDate(monday.getDate() + 6);
-    sunday.setHours(23, 59, 59, 999);
-    return { start: monday, end: sunday };
-  };
-
-  // Calculate weekly distances by sport type from user activities
-  const getWeeklyDistances = () => {
-    if (!activities || activities.length === 0) {
-      return { RUNNING: 0, CYCLING: 0, SWIMMING: 0 };
+  // Update notification setting
+  const handleNotificationChange = async (checked) => {
+    if (isUpdatingNotification) return;
+    // Protect for free users with active plan
+    if (!isPremium && hasActiveTrainingPlan) {
+      setPremiumModalTrigger("notifications");
+      setShowPremiumModal(true);
+      return;
     }
-
-    const { start, end } = getWeekRange();
-    const distances = { RUNNING: 0, CYCLING: 0, SWIMMING: 0 };
-
-    activities
-      .filter((activity) => {
-        const activityDate = new Date(activity.startTime);
-        return activityDate >= start && activityDate <= end;
-      })
-      .forEach((activity) => {
-        if (distances.hasOwnProperty(activity.type)) {
-          distances[activity.type] += (activity.distance || 0) / 1000; // Convert to km
-        }
-      });
-
-    return distances;
+    setIsUpdatingNotification(true);
+    try {
+      await updateNotificationSetting(checked);
+      setNotificationEnabled(checked);
+      toast.success(
+        checked ? "Notifications enabled" : "Notifications disabled"
+      );
+    } catch {
+      toast.error("Failed to update notification setting");
+    } finally {
+      setIsUpdatingNotification(false);
+    }
   };
-
-  const weeklyDistances = getWeeklyDistances();
 
   // Circle progress component
   const CircleProgress = ({ sport, actual, goal, color, icon: Icon }) => {
@@ -599,15 +558,6 @@ export default function Profile() {
           : null,
       color: "bg-purple-600",
     }));
-
-  const awards = [
-    { icon: Trophy, color: "text-yellow-500", name: "Achievement" },
-    { icon: Award, color: "text-yellow-600", name: "Trophy" },
-    { icon: Waves, color: "text-blue-500", name: "Swimming" },
-    { icon: Zap, color: "text-gray-600", name: "Speed" },
-  ];
-
-  console.log(userData);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -981,6 +931,10 @@ export default function Profile() {
                           const url = await createPortalSession();
                           window.location.href = url;
                         } catch (error) {
+                          console.error(
+                            "Failed to open subscription management:",
+                            error
+                          );
                           toast.error("Failed to open subscription management");
                         }
                       } else {
@@ -1112,17 +1066,18 @@ export default function Profile() {
                 </CardContent>
               </Card>
 
-              {/* Privacy Settings */}
+              {/* Settings */}
               <Card className="shadow-lg border-0">
                 <CardHeader className="pb-2">
                   <div className="flex items-center gap-2">
                     <div className="p-1.5 bg-gray-100 rounded-lg">
-                      <Shield className="w-4 h-4 text-gray-600" />
+                      <Settings className="w-4 h-4 text-gray-600" />
                     </div>
-                    <CardTitle className="text-base">Privacy</CardTitle>
+                    <CardTitle className="text-base">Settings</CardTitle>
                   </div>
                 </CardHeader>
-                <CardContent className="p-4 pt-2">
+                <CardContent className="p-4 pt-2 space-y-4">
+                  {/* Privacy Toggle */}
                   <div className="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors">
                     <div>
                       <p className="font-medium text-gray-800 text-sm">
@@ -1140,6 +1095,34 @@ export default function Profile() {
                       disabled={isUpdatingPrivacy}
                     />
                   </div>
+                  {/* Notification Toggle */}
+                  <div className="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors">
+                    <div>
+                      <p className="font-medium text-gray-800 text-sm">
+                        Email Notifications
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Receive updates about your training and achievements
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 text-blue-600 rounded focus:ring-blue-400"
+                      checked={notificationEnabled}
+                      onChange={(e) =>
+                        handleNotificationChange(e.target.checked)
+                      }
+                      disabled={isUpdatingNotification}
+                    />
+                  </div>
+                  {/* Premium warning for notifications */}
+                  {!isPremium && hasActiveTrainingPlan && (
+                    <div className="mt-2 text-xs text-blue-700 bg-blue-50 rounded px-2 py-1">
+                      <Crown className="w-3 h-3 inline mr-1" />
+                      Premium required to enable notifications during an active
+                      plan
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -1217,16 +1200,24 @@ export default function Profile() {
               </div>
             </div>
             <h3 className="text-2xl font-bold mb-4 text-gray-800">
-              Update Questionnaire
+              {premiumModalTrigger === "notifications"
+                ? "Enable Notifications"
+                : "Update Questionnaire"}
             </h3>
             <p className="text-gray-600 mb-6">
-              You currently have an active training plan
-              {planEndDate
-                ? ` ending ${new Date(planEndDate).toLocaleDateString()}`
-                : ""}
-              . Premium users can update their questionnaire answers anytime
-              during their training plan, while free users need to wait until
-              their current plan is completed.
+              {premiumModalTrigger === "notifications"
+                ? `You currently have an active training plan${
+                    planEndDate
+                      ? ` ending ${new Date(planEndDate).toLocaleDateString()}`
+                      : ""
+                  }.` +
+                  " Premium users can enable notifications anytime during their training plan, while free users need to wait until their current plan is completed."
+                : `You currently have an active training plan${
+                    planEndDate
+                      ? ` ending ${new Date(planEndDate).toLocaleDateString()}`
+                      : ""
+                  }.` +
+                  " Premium users can update their questionnaire answers anytime during their training plan, while free users need to wait until their current plan is completed."}
             </p>
             <div className="flex gap-3 justify-center">
               <Button

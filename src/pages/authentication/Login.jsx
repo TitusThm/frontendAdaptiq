@@ -16,7 +16,7 @@ export default function Login() {
     if (token) {
       login(token, "/questionnaire"); // Save token
     }
-  }, []);
+  }, [login]);
 
   if (user) {
     console.log("User is already logged in:", user);
