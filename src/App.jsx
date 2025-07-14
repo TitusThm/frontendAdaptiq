@@ -17,6 +17,9 @@ import Premium from "./pages/premium/Premium";
 import PremiumSuccess from "./pages/premium/Success";
 import StravaCallback from "./pages/strava/StravaCallback";
 import ResetPassword from "./pages/authentication/ResetPassword";
+import CorporateInfo from "./pages/CorporateInfo";
+import LegalPrivacy from "./pages/LegalPrivacy";
+import Contact from "./pages/Contact";
 
 function App() {
   return (
@@ -52,6 +55,30 @@ function App() {
             element={
               <HomeLayout>
                 <RegistrationDetails />
+              </HomeLayout>
+            }
+          />
+          <Route
+            path="/corporate-info"
+            element={
+              <HomeLayout>
+                <CorporateInfo />
+              </HomeLayout>
+            }
+          />
+          <Route
+            path="/legal-privacy"
+            element={
+              <HomeLayout>
+                <LegalPrivacy />
+              </HomeLayout>
+            }
+          />
+          <Route
+            path="/contact"
+            element={
+              <HomeLayout>
+                <Contact />
               </HomeLayout>
             }
           />
