@@ -12,7 +12,7 @@ import RegistrationDetails from "./pages/authentication/RegistrationDetails";
 import MainLayout from "./components/layouts/MainLayout";
 import Profile from "./pages/Profile";
 import { UserProvider } from "./contexts/UserContext";
-import Calender from "./pages/calender/calender";
+import Calender from "./pages/calender/Calender";
 import Premium from "./pages/premium/Premium";
 import PremiumSuccess from "./pages/premium/Success";
 import StravaCallback from "./pages/strava/StravaCallback";

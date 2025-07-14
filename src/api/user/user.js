@@ -304,21 +304,50 @@ export const deleteAccount = async () => {
 
 export const createPortalSession = async () => {
   try {
-    const response = await fetch('http://localhost:3000/api/payment/create-portal-session', {
-      method: 'POST',
+    const response = await fetch(`${API_URL}/payment/create-portal-session`, {
+      method: "POST",
       headers: {
-        'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+        Authorization: `Bearer ${localStorage.getItem("authToken")}`,
       },
     });
 
     if (!response.ok) {
-      throw new Error('Failed to create portal session');
+      throw new Error("Failed to create portal session");
     }
 
     const data = await response.json();
     return data.url;
   } catch (error) {
-    console.error('Error creating portal session:', error);
+    console.error("Error creating portal session:", error);
+    throw error;
+  }
+};
+
+export const updateNotificationSetting = async (enabled) => {
+  const token = localStorage.getItem("authToken");
+
+  if (!token) {
+    toast.error("No authentication token found");
+    throw new Error("No authentication token found");
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/user/notifications`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ notifications: enabled }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to update notification setting");
+    }
+
+    return response.json();
+  } catch (error) {
+    console.error("Update failed:", error);
     throw error;
   }
 };

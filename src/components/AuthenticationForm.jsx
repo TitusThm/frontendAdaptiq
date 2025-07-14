@@ -118,6 +118,7 @@ export default function AuthenticationForm({ title, type, handlePassword }) {
                     <Label htmlFor="password">Password</Label>
                     {type === "login" && (
                       <Button
+                        type="button"
                         variant="link"
                         onClick={() => setShowForgotPasswordModal(true)}
                         className="ml-auto text-sm underline-offset-4 hover:underline text-gray-500"
