@@ -33,16 +33,11 @@ export default function Analytics2() {
 
             // 2. get activities and set them to the state variable
             const activities = await getActivities();
-            console.log("activities");
-            console.log(activities);
 
 
             //get overall training plan progress from the amount of complete training sessions
             const completedTrainings = getTrainingSessionsOnCompletion(sessions, true);
             const allTrainings = getTrainingSessionsOnCompletion(sessions, null);
-            console.log("completion metrics");
-            console.log(completedTrainings);
-            console.log(allTrainings);
             const progress = completedTrainings.length / allTrainings.length
             const progress_pct = new Intl.NumberFormat('en-US', {
               style: 'percent',
@@ -60,7 +55,6 @@ export default function Analytics2() {
             startDate = toDateOnly(startDate);
             // filter sessions for the last x days
             const filteredSessions = filterTrainingSessions(sessions, startDate, endDate);
-            console.log(result);
 
             let totalDistance = getTotalDistanceOfSessions(filteredSessions);
             setTotalDistance(totalDistance);
@@ -73,7 +67,6 @@ export default function Analytics2() {
             const filteredActivities = filterActivities(activities, startDate, endDate);
             // get total distance of all ht efiltered activities
             let totalActivityDistance = getTotalDistanceOfSessions(filteredActivities);
-            console.log(`total activity distance ${totalActivityDistance}`);
             
             let cummulativePlannedDistance = 0;
             let cummulativeActivityDistance = 0;
@@ -90,10 +83,7 @@ export default function Analytics2() {
                     actualActivities: cummulativeActivityDistance
                 }
               });
-            console.log("chart data")
-            console.log(chartData);
             setChartData(chartData);
-            console.log(filteredSessions);
 
         }
 
