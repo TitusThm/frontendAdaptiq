@@ -1,6 +1,6 @@
 import { Input } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import {
@@ -25,13 +25,17 @@ import {
 } from "../../services/trainingPlanService";
 import { sendChatMessage } from "../../services/chatService";
 import { getUser } from "../../api/user/user";
-import {
-  isPremiumUser,
-  handlePremiumError,
-  PREMIUM_FEATURES,
-} from "../../utils/premiumHelper";
+import { isPremiumUser, handlePremiumError } from "../../utils/premiumHelper";
 import { formatSessionType, formatIntensity } from "../../utils/formatters";
 import { updateNotificationSetting } from "../../api/user/user";
+import { toast } from "sonner";
+import { Checkbox } from "../../components/ui/checkbox";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "../../components/ui/tooltip";
 
 export default function Calender() {
   const [input, setInput] = useState("");
@@ -123,7 +127,7 @@ export default function Calender() {
   }, [token, user, navigate]);
 
   // Fetch training plans function
-  const fetchTrainingPlans = async () => {
+  const fetchTrainingPlans = useCallback(async () => {
     try {
       if (!token || !user) {
         console.log("No token or user available, skipping fetch");
@@ -196,7 +200,7 @@ export default function Calender() {
         navigate("/login");
       }
     }
-  };
+  }, [token, user, navigate]);
 
   // Initial fetch of training plans
   useEffect(() => {
@@ -207,7 +211,7 @@ export default function Calender() {
     } else {
       console.log("Skipping fetch - no token or user");
     }
-  }, [token, user, navigate]);
+  }, [token, user, navigate, fetchTrainingPlans]);
 
   // Effect: Open session modal if session query param is present
   useEffect(() => {
@@ -380,6 +384,7 @@ export default function Calender() {
     try {
       await updateNotificationSetting(checked);
       setNotificationEnabled(checked);
+      toast.success("Notification settings updated");
     } catch {
       // Optionally show error
     } finally {
@@ -591,25 +596,29 @@ export default function Calender() {
               onKeyPress={handleKeyPress}
             />
             <div className="relative">
-              <Button
-                onClick={() =>
-                  isPremium
-                    ? sendMessage()
-                    : (setPremiumModalTrigger("chat"),
-                      setShowPremiumModal(true))
-                }
-                disabled={loading || (isPremium && !input.trim())}
-                className="bg-purple-600 hover:bg-purple-700"
-              >
-                {loading ? "Sending..." : "Ask"}
-              </Button>
-              {!isPremium && input.trim() && (
-                <div className="absolute top-full right-0 mt-2 bg-purple-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap">
-                  <div className="absolute -top-1 right-4 w-2 h-2 bg-purple-600 rotate-45"></div>
-                  <Crown className="w-3 h-3 inline mr-1" />
-                  Premium feature - Click to upgrade!
-                </div>
-              )}
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      onClick={() =>
+                        isPremium
+                          ? sendMessage()
+                          : (setPremiumModalTrigger("chat"),
+                            setShowPremiumModal(true))
+                      }
+                      disabled={loading || (isPremium && !input.trim())}
+                      className="bg-purple-600 hover:bg-purple-700"
+                    >
+                      {loading ? "Sending..." : "Ask"}
+                    </Button>
+                  </TooltipTrigger>
+                  {!isPremium && (
+                    <TooltipContent side="top" align="center">
+                      Premium feature - Click to upgrade!
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              </TooltipProvider>
             </div>
           </div>
         </div>
@@ -763,44 +772,59 @@ export default function Calender() {
           </div>
 
           <div className="flex justify-end gap-4 mt-6 pt-4 border-t">
-            {/* Notification Checkbox with hover premium warning */}
-            <div className="relative group flex items-center">
-              <input
-                type="checkbox"
-                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-400"
-                checked={notificationEnabled}
-                onChange={(e) => handleNotificationChange(e.target.checked)}
-                disabled={isUpdatingNotification}
-              />
-              <label className="ml-2 text-sm text-gray-700 select-none">
-                Email Notifications
-              </label>
-              {/* Premium warning tooltip on hover */}
-              {!isPremium && hasActiveTrainingPlan && (
-                <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-purple-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                  <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-purple-600 rotate-45"></div>
-                  <Crown className="w-3 h-3 inline mr-1" />
-                  Premium required to enable notifications during an active plan
-                </div>
-              )}
-            </div>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center">
+                    <Checkbox
+                      checked={notificationEnabled}
+                      onCheckedChange={handleNotificationChange}
+                      disabled={isUpdatingNotification}
+                      id="notif-checkbox"
+                    />
+                    <label
+                      htmlFor="notif-checkbox"
+                      className="ml-2 text-sm text-gray-700 select-none cursor-pointer"
+                    >
+                      Email Notifications
+                    </label>
+                  </div>
+                </TooltipTrigger>
+                {!isPremium && hasActiveTrainingPlan && (
+                  <TooltipContent side="bottom" align="center">
+                    <div className="flex items-center">
+                      <Crown className="w-3 h-3 inline mr-1" />
+                      Premium required to enable notifications during an active
+                      plan
+                    </div>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
             {/* Export Button */}
             <div className="relative group">
-              <Button
-                variant="outline"
-                onClick={handleExport}
-                className="flex items-center gap-2"
-              >
-                <CalendarIcon className="w-4 h-4" />
-                Export
-              </Button>
-              {!isPremium && (
-                <div className="absolute top-full right-0 mt-2 bg-purple-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                  <div className="absolute -top-1 right-4 w-2 h-2 bg-purple-600 rotate-45"></div>
-                  <Crown className="w-3 h-3 inline mr-1" />
-                  Premium feature - Click to upgrade!
-                </div>
-              )}
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="outline"
+                      onClick={handleExport}
+                      className="flex items-center gap-2"
+                    >
+                      <CalendarIcon className="w-4 h-4" />
+                      Export
+                    </Button>
+                  </TooltipTrigger>
+                  {!isPremium && (
+                    <TooltipContent side="bottom" align="center">
+                      <div className="flex items-center">
+                        <Crown className="w-3 h-3 inline mr-1" />
+                        Premium feature - Click to upgrade!
+                      </div>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              </TooltipProvider>
             </div>
           </div>
         </div>
