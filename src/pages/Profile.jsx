@@ -372,6 +372,9 @@ export default function Profile() {
   };
 
   const handleUpdateAnswers = () => {
+    // Clear any existing questionnaire answers to ensure fresh start
+    sessionStorage.removeItem('questionnaireAnswers');
+    
     // Premium users can always update answers
     if (isPremium) {
       navigate("/questionnaire");
