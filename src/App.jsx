@@ -15,6 +15,7 @@ import { UserProvider } from "./contexts/UserContext";
 import Calender from "./pages/calender/Calender";
 import Premium from "./pages/premium/Premium";
 import PremiumSuccess from "./pages/premium/Success";
+import PremiumCancel from "./pages/premium/Cancel";
 import StravaCallback from "./pages/strava/StravaCallback";
 import ResetPassword from "./pages/authentication/ResetPassword";
 import CorporateInfo from "./pages/CorporateInfo";
@@ -108,10 +109,23 @@ function App() {
               </PrivateRoute>
             }
           />
+          <Route
+            path="/premium/cancel"
+            element={
+              <PrivateRoute>
+                <PremiumCancel />
+              </PrivateRoute>
+            }
+          />
           {/* Redirect from Stripe success URL to our premium success page */}
           <Route
             path="/success"
             element={<Navigate to="/premium/success" replace />}
+          />
+          {/* Redirect from Stripe cancel URL to our premium cancel page */}
+          <Route
+            path="/cancel"
+            element={<Navigate to="/premium/cancel" replace />}
           />
           <Route
             path="/calender"
