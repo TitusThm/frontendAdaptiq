@@ -8,11 +8,13 @@ export default function RegistrationDetails() {
   const { login, user } = useAuth();
   const navigate = useNavigate();
 
+  // check if user is already logged in
   if (user) {
     console.log("User is already logged in:", user);
     return <Navigate to="/questionnaire" />;
   }
 
+  // handle registration with password
   const handleRegisterWithPassword = async (e) => {
     e.preventDefault();
 

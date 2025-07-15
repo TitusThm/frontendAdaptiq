@@ -5,6 +5,7 @@ import { Navigate } from "react-router-dom";
 export default function Registration() {
   const { user } = useAuth();
 
+  // check if user is already logged in
   if (user) {
     console.log("User is already logged in:", user);
     return <Navigate to="/questionnaire" />;
