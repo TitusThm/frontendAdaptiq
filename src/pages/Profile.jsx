@@ -373,8 +373,8 @@ export default function Profile() {
 
   const handleUpdateAnswers = () => {
     // Clear any existing questionnaire answers to ensure fresh start
-    sessionStorage.removeItem('questionnaireAnswers');
-    
+    sessionStorage.removeItem("questionnaireAnswers");
+
     // Premium users can always update answers
     if (isPremium) {
       navigate("/questionnaire");
@@ -530,9 +530,11 @@ export default function Profile() {
           </svg>
           {/* Icon and percentage in center */}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <Icon
-              className={`w-8 h-8 mb-1 ${color.replace("text-", "text-")}`}
-            />
+            {Icon && (
+              <Icon
+                className={`w-8 h-8 mb-1 ${color.replace("text-", "text-")}`}
+              />
+            )}
             <span className="text-lg font-bold text-gray-800">
               {Math.round(percentage)}%
             </span>
