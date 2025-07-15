@@ -304,7 +304,7 @@ export const deleteAccount = async () => {
 
 export const createPortalSession = async () => {
   try {
-    const response = await fetch(`${API_URL}/payment/create-portal-session`, {
+    const response = await fetch(`${API_URL}/api/payment/create-portal-session`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${localStorage.getItem("authToken")}`,

@@ -18,7 +18,7 @@ import { isPremiumUser } from "../../utils/premiumHelper";
 import { getUser } from "../../api/user/user";
 
 // AI Coach Update Component - Provides dynamic feedback based on training patterns
-const AICoachUpdate = ({ trainingPlan, activities, userData, setShowPremiumModal }) => {
+const AICoachUpdate = ({ trainingPlan, userData, setShowPremiumModal }) => {
   const navigate = useNavigate();
   
   // Check if user is premium
@@ -614,7 +614,6 @@ export default function Dashboard() {
             {/* AI Coach Update */}
             <AICoachUpdate 
               trainingPlan={trainingPlan} 
-              activities={activities} 
               userData={userData}
               setShowPremiumModal={setShowPremiumModal}
             />
