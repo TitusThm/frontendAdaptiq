@@ -20,6 +20,11 @@ export default function Analytics2() {
     const [dateList, setDateList] = useState([]);
     const [chartData, setChartData] = useState([]);
     const [overallTrainingPlanProgress, setOverallTrainingPlanProgress] = useState(0);
+    const [currentTimeFrameProgress, setCurrentTimeFrameProgress] = useState(0);
+    const [overallPrograssTillToday, setOverallPrograssTillToday] = useState(0);
+    const [overallKmDifferenceTillToday, setOverallKmDifferenceTillToday] = useState(0);
+
+
 
     useEffect(() =>{
         const fetchData = async () => {
@@ -36,14 +41,18 @@ export default function Analytics2() {
 
 
             //get overall training plan progress from the amount of complete training sessions
+            // 1. by amount of completed sessions
             const completedTrainings = getTrainingSessionsOnCompletion(sessions, true);
             const allTrainings = getTrainingSessionsOnCompletion(sessions, null);
             const progress = completedTrainings.length / allTrainings.length
-            const progress_pct = new Intl.NumberFormat('en-US', {
-              style: 'percent',
-              minimumFractionDigits: 1
-            }).format(progress);
+            const progress_pct = formatDecimalToPct(progress)
             setOverallTrainingPlanProgress(progress_pct);
+
+            // 2. By activity kilometers compared to the planned kilometers
+            const { completionPctUntilToday, absoluteDifferenceToPlan } = getTrainingProgressUntilNow(allTrainings, activities);
+            console.log(`overall completion ${completionPctUntilToday} km diff: ${absoluteDifferenceToPlan}`)
+            setOverallPrograssTillToday(completionPctUntilToday);
+            setOverallKmDifferenceTillToday(absoluteDifferenceToPlan);
 
 
             // get the current date range based on the selection of the dropdown
@@ -85,6 +94,13 @@ export default function Analytics2() {
               });
             setChartData(chartData);
 
+            // calculate the ratio of planned and actual progress
+            const currentTimeFrameProgress = totalActivityDistance / totalDistance;
+            const currentTimeFrameProgress_pct = formatDecimalToPct(currentTimeFrameProgress);
+            setCurrentTimeFrameProgress(currentTimeFrameProgress_pct);
+            
+            
+
         }
 
         fetchData();
@@ -109,26 +125,40 @@ export default function Analytics2() {
             <p>Daterange: {dateList.length}</p>
             <div className="my-6">
 
-                <div className="grid grid-cols-3 gap-4 my-6">
+                <div className="grid grid-cols-4 gap-4 my-6">
                     <Card className="text-center">                
                         <div>Overall Training Plan Progress {overallTrainingPlanProgress}</div>
                     </Card>
                     <Card className="text-center">                
-                        <div>Item 1</div>
+                    <div>This {timeFrameLabels[selectedTimeFrame]} Progress:  {currentTimeFrameProgress}</div>
                     </Card>
                     <Card>                
-                        <div className="text-center">Item 1</div>
+                        <div className="text-center">Overall Traing Plan progress (by KM) {overallPrograssTillToday}</div>
+                    </Card>
+                    <Card>                
+                    <div className="text-center">
+                      You are {
+                        overallKmDifferenceTillToday > 0
+                          ? "ahead"
+                          : overallKmDifferenceTillToday < 0
+                            ? "behind"
+                            : "on track"
+                      } by {Math.abs(overallKmDifferenceTillToday)} KM
+                    </div>
                     </Card>
                 </div>
                 <Card className="flex shadow-lg">
                 <ChartLineDefault chartData={chartData}/>
                 </Card>
             </div>
-
-            
-
         </div>);
 }
+
+const timeFrameLabels = {
+  "7": "Week's",
+  "30": "Month's",
+  "90": "Three month"
+};
 
 
 const filterTrainingSessions = (trainingSessions, startDate, endDate) => {
@@ -164,6 +194,45 @@ function getDateRange(startDate, endDate) {
         dateRange.push(new Date(d));
     }
     return dateRange;
+}
+
+function getTrainingProgressUntilNow(plannedSessions, activities) {
+  if (!plannedSessions || plannedSessions.length === 0) return [];
+
+  // Find the earliest session date
+  let startDate = toDateOnly(new Date(plannedSessions[0].scheduledDate));
+  for (let session of plannedSessions) {
+    const currentDate = toDateOnly(new Date(session.scheduledDate));
+    if (currentDate < startDate) {
+      startDate = currentDate;
+    }
+  }
+
+  // Set endDate to today (or today + 7  a week ahead for testing)
+  let endDate = toDateOnly(new Date());
+  endDate.setDate(endDate.getDate() + 7); 
+
+  // get planned sessions in this time frame
+  const filteredTrainings = filterTrainingSessions(plannedSessions, startDate, endDate);
+  const trainingKM = getTotalDistanceOfSessions(filteredTrainings);
+
+  // get acutal activities in this time frame
+  const filteredActivities = filterActivities(activities, startDate, endDate);
+  const activityKM = getTotalDistanceOfSessions(filteredActivities);
+
+  const completion_pct = formatDecimalToPct(activityKM / trainingKM);
+  const abs_diff_activity_training_km = activityKM - trainingKM;
+  return {
+    completionPctUntilToday: completion_pct,
+    absoluteDifferenceToPlan: abs_diff_activity_training_km
+  };
+}
+
+function formatDecimalToPct(num) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'percent',
+    minimumFractionDigits: 1
+  }).format(num);
 }
 
 function toDateOnly(date) {
