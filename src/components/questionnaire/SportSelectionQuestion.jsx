@@ -1,18 +1,18 @@
-import { useState } from 'react';
+import { useState } from "react";
 
 export default function SportSelectionQuestion({ onNext, onBack }) {
   const [selectedSports, setSelectedSports] = useState([]);
 
   const sports = [
-    { id: 'swimming', label: 'Swimming' },
-    { id: 'cycling', label: 'Cycling' },
-    { id: 'running', label: 'Running' }
+    { id: "swimming", label: "Swimming" },
+    { id: "cycling", label: "Cycling" },
+    { id: "running", label: "Running" },
   ];
 
   const handleSportToggle = (sportId) => {
-    setSelectedSports(prev => {
+    setSelectedSports((prev) => {
       if (prev.includes(sportId)) {
-        return prev.filter(id => id !== sportId);
+        return prev.filter((id) => id !== sportId);
       } else {
         return [...prev, sportId];
       }
@@ -27,8 +27,12 @@ export default function SportSelectionQuestion({ onNext, onBack }) {
 
       <div className="space-y-6">
         <div className="mb-8">
-          <h2 className="text-2xl mb-2">4. Which sports do you want to improve?</h2>
-          <p className="text-gray-500">Please select one or multiple of the boxes below.</p>
+          <h2 className="text-2xl mb-2">
+            4. Which sports do you want to improve?
+          </h2>
+          <p className="text-gray-500">
+            Please select one or multiple of the boxes below.
+          </p>
         </div>
 
         <div className="space-y-4">
@@ -39,8 +43,8 @@ export default function SportSelectionQuestion({ onNext, onBack }) {
               className={`w-full p-4 text-center rounded-lg transition-all
                 ${
                   selectedSports.includes(sport.id)
-                    ? 'bg-purple-600 text-white'
-                    : 'bg-purple-100 hover:bg-purple-200 text-gray-800'
+                    ? "bg-purple-600 text-white"
+                    : "bg-purple-100 hover:bg-purple-200 text-gray-800"
                 }
               `}
             >
@@ -61,8 +65,8 @@ export default function SportSelectionQuestion({ onNext, onBack }) {
             className={`px-6 py-2 rounded-lg transition-colors
               ${
                 selectedSports.length > 0
-                  ? 'bg-purple-200 hover:bg-purple-300 text-gray-800'
-                  : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                  ? "bg-purple-200 hover:bg-purple-300 text-gray-800"
+                  : "bg-gray-100 text-gray-400 cursor-not-allowed"
               }
             `}
             disabled={selectedSports.length === 0}
@@ -73,4 +77,4 @@ export default function SportSelectionQuestion({ onNext, onBack }) {
       </div>
     </div>
   );
-} 
+}
