@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
-import { Info, Plus, Bike, Waves, Footprints, CheckCircle, Pencil, Trash2, MoreVertical, Flame, Calendar, Layers, Moon } from "lucide-react";
+import { Info, Plus, Bike, Waves, Footprints, CheckCircle, Pencil, Trash2, MoreVertical, Flame, Calendar, Layers, Moon, Crown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ActivityForm } from "../../components/ActivityForm";
 import { ActivityDetails } from "../../components/ActivityDetails";
@@ -14,10 +14,29 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { formatSessionType, formatGoalType, formatIntensity } from "../../utils/formatters";
 import { TrainingPlanLoader } from "../../components/TrainingPlanLoader";
 import connectWithStrava from "../../assets/btn_strava_connect_with_orange.svg";
+import { isPremiumUser } from "../../utils/premiumHelper";
+import { getUser } from "../../api/user/user";
 
 // AI Coach Update Component - Provides dynamic feedback based on training patterns
-const AICoachUpdate = ({ trainingPlan, activities }) => {
+const AICoachUpdate = ({ trainingPlan, activities, userData, setShowPremiumModal }) => {
   const navigate = useNavigate();
+  
+  // Check if user is premium
+  const isPremium = isPremiumUser(userData);
+  
+  const handleCreateNewPlan = () => {
+    // Clear any existing questionnaire answers to ensure fresh start
+    sessionStorage.removeItem('questionnaireAnswers');
+    
+    // Premium users can always create new plans
+    if (isPremium) {
+      navigate('/questionnaire');
+      return;
+    }
+
+    // Free users with active plan show premium modal
+    setShowPremiumModal(true);
+  };
 
   const getCoachMessage = () => {
     // No training plan - encourage user to start with questionnaire
@@ -32,7 +51,7 @@ const AICoachUpdate = ({ trainingPlan, activities }) => {
     const sessions = trainingPlan.trainingSessions;
     const today = new Date();
     
-    // Scenario 1: Detect consecutive skipped sessions (intervention needed)
+    // Detect consecutive skipped sessions (intervention needed)
     // Get the 5 most recent sessions that were scheduled before today
     const recentSessions = sessions
       .filter(s => s.scheduledDate && new Date(s.scheduledDate) < today)
@@ -55,47 +74,10 @@ const AICoachUpdate = ({ trainingPlan, activities }) => {
         icon: <Info size={24} />,
         title: "Training Plan Adjustment",
         message: "You've missed several sessions. Would you like to create a new plan that better fits your current schedule?",
-        action: () => {
-          sessionStorage.removeItem('questionnaireAnswers');
-          navigate('/questionnaire');
-        },
-        actionText: "Create New Plan"
+        action: handleCreateNewPlan,
+        actionText: "Create New Plan",
+        isPremiumFeature: true
       };
-    }
-
-    // Scenario 2: Performance analysis (comparing actual vs planned intensity)
-    // Only analyze if we have enough completed sessions with linked activities
-    const completedSessions = sessions.filter(s => s.completed && s.activity);
-    if (completedSessions.length >= 3) {
-      const performanceAnalysis = analyzePerformance(completedSessions, activities);
-      
-      // User consistently exceeding planned intensity
-      if (performanceAnalysis.consistentlyTooHard) {
-        return {
-          icon: <Info size={24} />,
-          title: "Performance Analysis",
-          message: "Your recent activities show you're consistently exceeding your planned intensity. Consider adjusting your plan or slowing down a bit.",
-          action: () => {
-            sessionStorage.removeItem('questionnaireAnswers');
-            navigate('/questionnaire');
-          },
-          actionText: "Adjust Plan"
-        };
-      }
-      
-      // User performing well above current plan level
-      if (performanceAnalysis.consistentlyTooEasy) {
-        return {
-          icon: <Info size={24} />,
-          title: "Performance Analysis",
-          message: "You're performing well above your current plan! Ready for a more challenging training program?",
-          action: () => {
-            sessionStorage.removeItem('questionnaireAnswers');
-            navigate('/questionnaire');
-          },
-          actionText: "Upgrade Plan"
-        };
-      }
     }
 
     // Fallback messages based on completion rate of sessions due so far
@@ -124,53 +106,11 @@ const AICoachUpdate = ({ trainingPlan, activities }) => {
     }
   };
 
-  // Analyzes actual performance vs planned sessions to detect patterns
-  const analyzePerformance = (completedSessions, activities) => {
-    let tooHardCount = 0;
-    let tooEasyCount = 0;
-    let totalAnalyzed = 0;
-
-    completedSessions.forEach(session => {
-      const activity = activities.find(a => a._id === session.activity);
-      if (!activity || !session.distance || !session.duration) return;
-
-      totalAnalyzed++;
-      
-      // Distance comparison: actual vs planned (±20% tolerance)
-      const distanceRatio = (activity.distance / 1000) / session.distance;
-      
-      // Pace analysis for running (comparing time per km)
-      let paceRatio = 1; // Default neutral ratio
-      if (session.type === 'RUNNING' && activity.averageSpeed && session.duration) {
-        const plannedPace = session.duration / session.distance; // min/km from plan
-        const actualPace = (activity.duration / 60) / (activity.distance / 1000); // min/km from activity
-        paceRatio = plannedPace / actualPace; // >1 means faster than planned
-      }
-
-      // Classify session difficulty based on distance and pace deviations
-      // "Too hard": >20% more distance OR >15% faster pace
-      if (distanceRatio > 1.2 || paceRatio > 1.15) {
-        tooHardCount++;
-      }
-      // "Too easy": <20% less distance OR >15% slower pace
-      else if (distanceRatio < 0.8 || paceRatio < 0.85) {
-        tooEasyCount++;
-      }
-      // Else: within acceptable range (no action needed)
-    });
-
-    // Require 60% consistency before suggesting plan changes
-    return {
-      consistentlyTooHard: totalAnalyzed >= 3 && tooHardCount / totalAnalyzed > 0.6,
-      consistentlyTooEasy: totalAnalyzed >= 3 && tooEasyCount / totalAnalyzed > 0.6
-    };
-  };
-
   const coachMessage = getCoachMessage();
 
   return (
-    <Card className="text-white bg-gradient-to-br from-purple-400 via-purple-600 to-purple-900 shadow-lg border-0 relative overflow-hidden">
-      <CardContent className="pt-6 relative">
+    <Card className="text-white bg-gradient-to-br from-purple-400 via-purple-600 to-purple-900 shadow-lg border-0 relative overflow-visible">
+      <CardContent className="pt-6 relative overflow-visible">
         {/* Background pattern with multiple circles */}
         <div className="absolute top-0 right-0 w-32 h-32 bg-white/8 rounded-full -translate-y-16 translate-x-16"></div>
         <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
@@ -184,14 +124,23 @@ const AICoachUpdate = ({ trainingPlan, activities }) => {
           </div>
           <p className="mb-3">{coachMessage.message}</p>
           {coachMessage.action && (
-            <Button 
-              variant="secondary" 
-              size="sm"
-              onClick={coachMessage.action}
-              className="bg-white text-purple-600 hover:bg-gray-100"
-            >
-              {coachMessage.actionText}
-            </Button>
+            <div className="relative group inline-block">
+              <Button 
+                variant="secondary" 
+                size="sm"
+                onClick={coachMessage.action}
+                className="bg-white text-purple-600 hover:bg-gray-100"
+              >
+                {coachMessage.actionText}
+              </Button>
+              {coachMessage.isPremiumFeature && !isPremium && (
+                <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-purple-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-50 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                  <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-purple-600 rotate-45"></div>
+                  <Crown className="w-3 h-3 inline mr-1" />
+                  Premium feature - Click to upgrade!
+                </div>
+              )}
+            </div>
           )}
         </div>
       </CardContent>
@@ -219,6 +168,8 @@ export default function Dashboard() {
   const [detailActivity, setDetailActivity] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const [isPlanCreating, setIsPlanCreating] = useState(false);
+  const [userData, setUserData] = useState(null);
+  const [showPremiumModal, setShowPremiumModal] = useState(false);
 
   const fetchActivities = async () => {
     try {
@@ -228,6 +179,15 @@ export default function Dashboard() {
       console.error('Failed to fetch activities:', error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const fetchUserData = async () => {
+    try {
+      const data = await getUser();
+      setUserData(data);
+    } catch (error) {
+      console.error('Failed to fetch user data:', error);
     }
   };
 
@@ -431,6 +391,7 @@ export default function Dashboard() {
     fetchActivities();
     fetchNextSession();
     fetchTrainingPlan();
+    fetchUserData();
     // eslint-disable-next-line
   }, [token]);
 
@@ -651,7 +612,12 @@ export default function Dashboard() {
             </Card>
 
             {/* AI Coach Update */}
-            <AICoachUpdate trainingPlan={trainingPlan} activities={activities} />
+            <AICoachUpdate 
+              trainingPlan={trainingPlan} 
+              activities={activities} 
+              userData={userData}
+              setShowPremiumModal={setShowPremiumModal}
+            />
           </div>
 
           {/* Recent Activities Section */}
@@ -1189,6 +1155,44 @@ export default function Dashboard() {
         }}
         activity={detailActivity}
       />
+
+      {/* Premium Required Modal */}
+      {showPremiumModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-8 max-w-md mx-4 text-center">
+            <div className="flex justify-center mb-4">
+              <div className="bg-gradient-to-br from-purple-500 to-purple-700 rounded-full p-4">
+                <Crown className="w-8 h-8 text-white" />
+              </div>
+            </div>
+            <h3 className="text-2xl font-bold mb-4 text-gray-800">
+              Create New Training Plan
+            </h3>
+            <p className="text-gray-600 mb-6">
+              You currently have an active training plan. Premium users can create new training plans anytime during their active plan, while free users need to wait until their current plan is completed.
+            </p>
+            <div className="flex gap-3 justify-center">
+              <Button
+                variant="outline"
+                onClick={() => setShowPremiumModal(false)}
+                className="px-6"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  setShowPremiumModal(false);
+                  navigate("/premium");
+                }}
+                className="bg-purple-600 hover:bg-purple-700 px-6"
+              >
+                <Crown className="w-4 h-4 mr-2" />
+                Upgrade for Flexibility
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
