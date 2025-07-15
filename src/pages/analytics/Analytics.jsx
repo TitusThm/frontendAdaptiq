@@ -110,30 +110,9 @@ export default function Analytics2() {
         <div className="m-5">
             <h1 className="text-3xl font-bold mb-6 text-primary">Training Analytics</h1>
             <div className="grid grid-cols-4 gap-4 my-6">
-              <Card className="text-center">
-                <CardHeader>
-                  <CardTitle>Plan Progress (%)</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-semibold">{overallTrainingPlanProgress}</div>
-                </CardContent>
-              </Card>
-              <Card className="text-center">
-                <CardHeader>
-                  <CardTitle>{timeFrameLabels[selectedTimeFrame]} Progress</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-semibold">{currentTimeFrameProgress}</div>
-                </CardContent>
-              </Card>
-              <Card className="text-center">
-                <CardHeader>
-                  <CardTitle>Plan Progress (by KM)</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-semibold">{overallPrograssTillToday}</div>
-                </CardContent>
-              </Card>
+              <SummaryCard title="Plan Progress (%)" value={overallTrainingPlanProgress} />
+              <SummaryCard title="Plan Progress (by KM)" value={overallPrograssTillToday} />
+              <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={currentTimeFrameProgress} />
               <Card className="text-center">
                 <CardHeader>
                   <CardTitle>Status</CardTitle>
@@ -181,9 +160,9 @@ export default function Analytics2() {
 }
 
 const timeFrameLabels = {
-  "7": "week",
-  "30": "month",
-  "90": "3 months"
+  "7": "Week",
+  "30": "Month",
+  "90": "3 Months"
 };
 
 
@@ -294,7 +273,20 @@ function getTrainingSessionsOnCompletion (sessions, completed = null) {
       return filteredSessions
 }
 
-// dummy placeholder chart:
+function SummaryCard({ title, value }) {
+  return (
+    <Card className="text-center">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="text-2xl font-semibold">{value}</div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// chart visualization of progress data
 export function ChartLineDefault( {chartData} ) {
     return (
         <ResponsiveContainer width="100%" height={300}>
