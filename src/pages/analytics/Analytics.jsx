@@ -19,6 +19,7 @@ export default function Analytics2() {
     const [selectedTimeFrame, setSelectedTimeFrame] = useState("7");
     const [dateList, setDateList] = useState([]);
     const [chartData, setChartData] = useState([]);
+    const [overallTrainingPlanProgress, setOverallTrainingPlanProgress] = useState(0);
 
     useEffect(() =>{
         const fetchData = async () => {
@@ -35,6 +36,21 @@ export default function Analytics2() {
             console.log("activities");
             console.log(activities);
 
+
+            //get overall training plan progress from the amount of complete training sessions
+            const completedTrainings = getTrainingSessionsOnCompletion(sessions, true);
+            const allTrainings = getTrainingSessionsOnCompletion(sessions, null);
+            console.log("completion metrics");
+            console.log(completedTrainings);
+            console.log(allTrainings);
+            const progress = completedTrainings.length / allTrainings.length
+            const progress_pct = new Intl.NumberFormat('en-US', {
+              style: 'percent',
+              minimumFractionDigits: 1
+            }).format(progress);
+            setOverallTrainingPlanProgress(progress_pct);
+
+
             // get the current date range based on the selection of the dropdown
             let endDate = toDateOnly(new Date());
             endDate.setDate(endDate.getDate() + 7);
@@ -44,6 +60,7 @@ export default function Analytics2() {
             startDate = toDateOnly(startDate);
             // filter sessions for the last x days
             const filteredSessions = filterTrainingSessions(sessions, startDate, endDate);
+            console.log(result);
 
             let totalDistance = getTotalDistanceOfSessions(filteredSessions);
             setTotalDistance(totalDistance);
@@ -66,8 +83,6 @@ export default function Analytics2() {
                 // use filtered sessions to optimize search space and thus runtime at bit. (searching only in pre-filtered not in entire sesion data)
                 cummulativePlannedDistance += getTotalDistanceOfSessions(filterTrainingSessions(filteredSessions, date, endDate));
                 const currentActivitties = filterActivities(filteredActivities, date, endDate);
-                console.log("currentActivities");
-                console.log(currentActivitties);
                 cummulativeActivityDistance += getTotalDistanceOfSessions(currentActivitties);
                 return {
                     date: date.toLocaleDateString("de-DE"),
@@ -106,7 +121,7 @@ export default function Analytics2() {
 
                 <div className="grid grid-cols-3 gap-4 my-6">
                     <Card className="text-center">                
-                        <div>Item 1</div>
+                        <div>Overall Training Plan Progress {overallTrainingPlanProgress}</div>
                     </Card>
                     <Card className="text-center">                
                         <div>Item 1</div>
@@ -178,6 +193,20 @@ function getTotalDistanceOfSessions (sessions) {
         }
     }
     return totalDistance;
+}
+
+function getTrainingSessionsOnCompletion (sessions, completed = null) {
+      // filter the session by the date completion
+      let filteredSessions = [];
+      // If completed is null, include all sessions
+      // If completed is true, include only completed sessions
+      // If completed is false, include only not completed sessions
+      for (const session of sessions) {
+        if (completed === null || session.completed === completed) {
+          filteredSessions.push(session);
+      }
+      }
+      return filteredSessions
 }
 
 // dummy placeholder chart:
