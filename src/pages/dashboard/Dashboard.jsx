@@ -1152,13 +1152,22 @@ export default function Dashboard() {
           }}
           onSuccess={(activityData) => {
             console.log('Dashboard onSuccess - received activityData:', activityData);
+            
+            // Always refresh activities list
             fetchActivities();
             setEditActivity(null);
-            // If there was an auto-match, refresh training session data
+            
+            // Always refresh training session data after activity creation
+            // This ensures the dashboard stays in sync whether auto-matching occurred or not
+            console.log('Dashboard onSuccess - Refreshing training data');
+            fetchNextSession();
+            fetchTrainingPlan();
+            
+            // Log auto-match result for debugging
             if (activityData?.autoMatchResult?.matched) {
-              console.log('Dashboard onSuccess - Auto-match found, refreshing training data');
-              fetchNextSession();
-              fetchTrainingPlan();
+              console.log('Dashboard onSuccess - Auto-match occurred:', activityData.autoMatchResult);
+            } else {
+              console.log('Dashboard onSuccess - No auto-match result found');
             }
           }}
           activity={editActivity}
