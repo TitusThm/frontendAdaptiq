@@ -462,15 +462,17 @@ export default function Calender() {
 
   return (
     <>
-      {/* Premium Required Modal */}
+      {/* Premium Required Modal - unified paywall for all premium features */}
       {showPremiumModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-8 max-w-md mx-4 text-center">
+            {/* Crown icon for premium branding */}
             <div className="flex justify-center mb-4">
               <div className="bg-gradient-to-br from-purple-500 to-purple-700 rounded-full p-4">
                 <Crown className="w-8 h-8 text-white" />
               </div>
             </div>
+            {/* Dynamic title based on which feature triggered the modal */}
             <h3 className="text-2xl font-bold mb-4 text-gray-800">
               {premiumModalTrigger === "chat"
                 ? "ASK Q"
@@ -480,6 +482,7 @@ export default function Calender() {
                 ? "Email Notifications"
                 : "Premium Feature"}
             </h3>
+            {/* Feature-specific messaging to explain what user is missing */}
             <p className="text-gray-600 mb-6">
               {premiumModalTrigger === "chat" ? (
                 input.trim() ? (
@@ -522,6 +525,7 @@ export default function Calender() {
               >
                 Cancel
               </Button>
+              {/* Main CTA button - routes to premium page */}
               <Button
                 onClick={() => {
                   setShowPremiumModal(false);
@@ -780,7 +784,7 @@ export default function Calender() {
                 <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-purple-600 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-20 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                   <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-purple-600 rotate-45"></div>
                   <Crown className="w-3 h-3 inline mr-1" />
-                  Premium required to enable notifications during an active plan
+                  Premium feature - Click to upgrade!
                 </div>
               )}
             </div>
