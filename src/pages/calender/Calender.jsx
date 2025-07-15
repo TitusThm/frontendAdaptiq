@@ -36,7 +36,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "../../components/ui/tooltip";
-
+import { Label } from "../../components/ui/label";
 
 export default function Calender() {
   const [input, setInput] = useState("");
@@ -422,7 +422,7 @@ export default function Calender() {
     } catch (error) {
       alert(
         "Failed to update session: " +
-        (error.response?.data?.error || error.message)
+          (error.response?.data?.error || error.message)
       );
     }
     setSelectedSession(null);
@@ -459,7 +459,7 @@ export default function Calender() {
     } catch (error) {
       alert(
         "Failed to update session: " +
-        (error.response?.data?.error || error.message)
+          (error.response?.data?.error || error.message)
       );
     }
     setSelectedSession(null);
@@ -483,10 +483,10 @@ export default function Calender() {
               {premiumModalTrigger === "chat"
                 ? "ASK Q"
                 : premiumModalTrigger === "export"
-                  ? "Calendar Export"
-                  : premiumModalTrigger === "notifications"
-                    ? "Email Notifications"
-                    : "Premium Feature"}
+                ? "Calendar Export"
+                : premiumModalTrigger === "notifications"
+                ? "Email Notifications"
+                : "Premium Feature"}
             </h3>
             {/* Feature-specific messaging to explain what user is missing */}
             <p className="text-gray-600 mb-6">
@@ -542,10 +542,10 @@ export default function Calender() {
                 {premiumModalTrigger === "chat"
                   ? "Unlock AI Assistant"
                   : premiumModalTrigger === "export"
-                    ? "Enable Calendar Export"
-                    : premiumModalTrigger === "notifications"
-                      ? "Enable Email Notifications"
-                      : "Upgrade"}
+                  ? "Enable Calendar Export"
+                  : premiumModalTrigger === "notifications"
+                  ? "Enable Email Notifications"
+                  : "Upgrade"}
               </Button>
             </div>
           </div>
@@ -563,25 +563,26 @@ export default function Calender() {
             {chatHistory.map((message, index) => (
               <div
                 key={index}
-                className={`rounded-lg p-4 ${message.type === "user"
+                className={`rounded-lg p-4 ${
+                  message.type === "user"
                     ? "bg-purple-50 ml-8"
                     : message.type === "error"
-                      ? "bg-red-50 text-red-800"
-                      : "bg-gray-50 mr-8"
-                  }`}
+                    ? "bg-red-50 text-red-800"
+                    : "bg-gray-50 mr-8"
+                }`}
               >
                 <strong className="block mb-2 text-purple-600">
                   {message.type === "user"
                     ? "You"
                     : message.type === "error"
-                      ? "Error"
-                      : "Q"}
+                    ? "Error"
+                    : "Q"}
                   :
                 </strong>
                 <p className="whitespace-pre-wrap">
                   {typeof message.content === "object"
                     ? message.content.output_text ||
-                    JSON.stringify(message.content, null, 2)
+                      JSON.stringify(message.content, null, 2)
                     : message.content}
                 </p>
               </div>
@@ -705,26 +706,30 @@ export default function Calender() {
                       key={i}
                       className={`
                                                 h-16 md:h-20 p-1 md:p-2 rounded-lg relative cursor-pointer break-words
-                                                ${!isCurrentMonth
-                          ? "!text-gray-400"
-                          : ""
-                        } 
-                                                ${isSelected
-                          ? "ring-2 ring-purple-600"
-                          : ""
-                        }
-                                                ${isToday
-                          ? "ring-2 ring-red-400"
-                          : ""
-                        }
-                                                ${hasTraining
-                          ? trainingPlans[dateStr]
-                            .isRaceDay
-                            ? "bg-purple-100 text-purple-800 border-2 border-purple-400 shadow-lg"
-                            : trainingPlans[dateStr]
-                              .color
-                          : "hover:bg-gray-50"
-                        }
+                                                ${
+                                                  !isCurrentMonth
+                                                    ? "!text-gray-400"
+                                                    : ""
+                                                } 
+                                                ${
+                                                  isSelected
+                                                    ? "ring-2 ring-purple-600"
+                                                    : ""
+                                                }
+                                                ${
+                                                  isToday
+                                                    ? "ring-2 ring-red-400"
+                                                    : ""
+                                                }
+                                                ${
+                                                  hasTraining
+                                                    ? trainingPlans[dateStr]
+                                                        .isRaceDay
+                                                      ? "bg-purple-100 text-purple-800 border-2 border-purple-400 shadow-lg"
+                                                      : trainingPlans[dateStr]
+                                                          .color
+                                                    : "hover:bg-gray-50"
+                                                }
                                             `}
                       onClick={() => {
                         if (hasTraining) {
@@ -752,8 +757,9 @@ export default function Calender() {
                       </div>
                       {hasTraining && (
                         <div
-                          className={`mt-5 md:mt-6 text-[10px] md:text-sm line-clamp-2 ${trainingPlans[dateStr].isRaceDay ? "font-bold" : ""
-                            }`}
+                          className={`mt-5 md:mt-6 text-[10px] md:text-sm line-clamp-2 ${
+                            trainingPlans[dateStr].isRaceDay ? "font-bold" : ""
+                          }`}
                           title={
                             trainingPlans[dateStr].title ||
                             formatSessionType(trainingPlans[dateStr].type)
@@ -774,19 +780,19 @@ export default function Calender() {
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <div className="flex items-center">
+                  <div className="flex items-center space-x-2">
                     <Checkbox
+                      id="notif-checkbox"
                       checked={notificationEnabled}
                       onCheckedChange={handleNotificationChange}
                       disabled={isUpdatingNotification}
-                      id="notif-checkbox"
                     />
-                    <label
+                    <Label
                       htmlFor="notif-checkbox"
-                      className="ml-2 text-sm text-gray-700 select-none cursor-pointer"
+                      className="text-sm text-gray-700 select-none cursor-pointer"
                     >
                       Email Notifications
-                    </label>
+                    </Label>
                   </div>
                 </TooltipTrigger>
                 {!isPremium && hasActiveTrainingPlan && (
@@ -878,8 +884,9 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
         <div className="mt-4 space-y-4">
           <div>
             <span
-              className={`block text-lg font-bold mb-2 ${isRaceDay ? "text-purple-700" : "text-purple-700"
-                }`}
+              className={`block text-lg font-bold mb-2 ${
+                isRaceDay ? "text-purple-700" : "text-purple-700"
+              }`}
             >
               {session.title || formatSessionType(session.type)}
             </span>
@@ -963,16 +970,17 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
               variant="outline"
               onClick={() => onSkip(session)}
               disabled={isFutureSession || session.skipped}
-              className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150 ${isFutureSession || session.skipped
+              className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150 ${
+                isFutureSession || session.skipped
                   ? "bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200"
                   : "border-red-600 text-red-700 hover:bg-red-600 hover:text-white hover:shadow-lg"
-                }`}
+              }`}
               title={
                 isFutureSession
                   ? "You can only mark this session as skipped on or after the scheduled date."
                   : session.skipped
-                    ? 'Session already skipped. Use "Done" to change status.'
-                    : "Mark as skipped"
+                  ? 'Session already skipped. Use "Done" to change status.'
+                  : "Mark as skipped"
               }
             >
               <X className="w-5 h-5" />
@@ -982,16 +990,17 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
               variant="outline"
               onClick={() => onComplete(session)}
               disabled={isFutureSession || session.completed}
-              className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150 ${isFutureSession || session.completed
+              className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150 ${
+                isFutureSession || session.completed
                   ? "bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200"
                   : "border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg"
-                }`}
+              }`}
               title={
                 isFutureSession
                   ? "You can only mark this session as done on or after the scheduled date."
                   : session.completed
-                    ? 'Session already completed. Use "Skip" to change status.'
-                    : "Mark as done"
+                  ? 'Session already completed. Use "Skip" to change status.'
+                  : "Mark as done"
               }
             >
               <CheckCircle className="w-5 h-5" />
