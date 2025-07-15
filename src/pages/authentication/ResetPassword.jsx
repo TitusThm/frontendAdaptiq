@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+// reset password page
 export default function ResetPassword() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -24,11 +25,13 @@ export default function ResetPassword() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // validate passwords
     if (newPassword !== confirmPassword) {
       toast.error("Passwords do not match");
       return;
     }
 
+    // reset password
     setIsLoading(true);
     try {
       await resetPassword({ token, newPassword });

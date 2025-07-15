@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/dialog";
 import { useState } from "react";
 import { toast } from "sonner";
-// import adaptiq from "@/assets/adaptiq.svg";
 
 export default function AuthenticationForm({ title, type, handlePassword }) {
   const navigate = useNavigate();
@@ -49,13 +48,6 @@ export default function AuthenticationForm({ title, type, handlePassword }) {
 
   return (
     <div className="flex flex-col gap-6 h-full justify-center">
-      {/* Logo section */}
-      {/*
-      <div className="flex justify-center">
-        <img src={adaptiq} alt="Adaptiq" className="w-20 h-20" />
-      </div>
-      */}
-
       <Card className="border-primary border-2">
         <CardHeader className="text-center">
           <CardTitle className="text-xl">{title}</CardTitle>

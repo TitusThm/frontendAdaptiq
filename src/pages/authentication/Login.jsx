@@ -9,6 +9,7 @@ export default function Login() {
   const { user, login } = useAuth();
   //const navigate = useNavigate();
 
+  // check if backend already returned with token
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const token = urlParams.get("token");
@@ -23,6 +24,7 @@ export default function Login() {
     return <Navigate to="/questionnaire" />;
   }
 
+  // handle login with password
   const handleLoginWithPassword = async (e) => {
     e.preventDefault();
 
