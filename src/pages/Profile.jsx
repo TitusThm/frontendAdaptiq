@@ -879,7 +879,7 @@ export default function Profile() {
               {/* Subscription Plan */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Subscription plan</CardTitle>
+                  <CardTitle>Subscription Management</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center gap-2 mb-4">
@@ -1139,14 +1139,37 @@ export default function Profile() {
                       Permanently delete your account
                     </p>
                   </div>
-                  <Button
-                    variant="destructive"
-                    className="w-full bg-red-500 hover:bg-red-600"
-                    onClick={handleDeleteClick}
-                  >
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Delete Account
-                  </Button>
+                  {userData?.subscription?.type === "PREMIUM" && !userData?.subscription?.endDate ? (
+                    <>
+                      <p className="text-sm text-amber-600 mb-4 text-center">
+                        Please cancel your premium subscription before deleting your account. You can do this in the subscription management section above.
+                      </p>
+                      <Button
+                        variant="destructive"
+                        className="w-full bg-red-500 hover:bg-red-600 opacity-50 cursor-not-allowed"
+                        disabled={true}
+                      >
+                        <Trash2 className="w-4 h-4 mr-2" />
+                        Delete Account
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      {userData?.subscription?.type === "PREMIUM" && userData?.subscription?.endDate && (
+                        <p className="text-sm text-gray-600 mb-4 text-center">
+                          Your premium subscription will remain active until {new Date(userData.subscription.endDate).toLocaleDateString()}. You can delete your account now, but you won't receive a refund for the remaining subscription period.
+                        </p>
+                      )}
+                      <Button
+                        variant="destructive"
+                        className="w-full bg-red-500 hover:bg-red-600"
+                        onClick={handleDeleteClick}
+                      >
+                        <Trash2 className="w-4 h-4 mr-2" />
+                        Delete Account
+                      </Button>
+                    </>
+                  )}
                 </CardContent>
               </Card>
             </div>
