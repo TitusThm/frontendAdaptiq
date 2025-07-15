@@ -793,8 +793,7 @@ export default function Calender() {
                   <TooltipContent side="bottom" align="center">
                     <div className="flex items-center">
                       <Crown className="w-3 h-3 inline mr-1" />
-                      Premium required to enable notifications during an active
-                      plan
+                      Premium feature - Click to upgrade!
                     </div>
                   </TooltipContent>
                 )}
