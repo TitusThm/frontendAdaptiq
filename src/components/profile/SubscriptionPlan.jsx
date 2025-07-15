@@ -5,11 +5,14 @@ import { createPortalSession } from "@/api/user/user";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
+// Component to display and manage user subscription status
 export default function SubscriptionPlan({ userData }) {
   const navigate = useNavigate();
 
+  // Handle subscription actions - either open Stripe portal or navigate to upgrade
   const handleSubscriptionAction = async () => {
     if (userData?.subscription?.type === "PREMIUM") {
+      // Premium users get access to Stripe customer portal
       try {
         const url = await createPortalSession();
         window.location.href = url;
@@ -18,6 +21,7 @@ export default function SubscriptionPlan({ userData }) {
         toast.error("Failed to open subscription management");
       }
     } else {
+      // Free users navigate to premium upgrade page
       navigate("/premium");
     }
   };
@@ -25,9 +29,10 @@ export default function SubscriptionPlan({ userData }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Subscription plan</CardTitle>
+        <CardTitle>Subscription Management</CardTitle>
       </CardHeader>
       <CardContent>
+        {/* Display subscription type with appropriate icon */}
         <div className="flex items-center gap-2 mb-4">
           <span className="text-lg font-medium">
             {userData?.subscription?.type === "PREMIUM" ? (
@@ -42,6 +47,7 @@ export default function SubscriptionPlan({ userData }) {
               </div>
             )}
           </span>
+          {/* Show subscription status badges for premium users */}
           {userData?.subscription?.type === "PREMIUM" &&
             (userData?.subscription?.endDate ? (
               <div className="flex items-center gap-2">
@@ -57,6 +63,7 @@ export default function SubscriptionPlan({ userData }) {
             ))}
         </div>
 
+        {/* Info message for users with cancelled premium subscription */}
         {userData?.subscription?.type === "PREMIUM" &&
           userData?.subscription?.endDate && (
             <p className="text-sm text-gray-500 mb-4">
@@ -64,6 +71,7 @@ export default function SubscriptionPlan({ userData }) {
             </p>
           )}
 
+        {/* Action button - changes based on subscription status */}
         <Button
           variant={
             userData?.subscription?.type === "PREMIUM" ? "outline" : "default"

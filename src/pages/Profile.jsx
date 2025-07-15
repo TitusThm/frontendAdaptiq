@@ -459,7 +459,7 @@ export default function Profile() {
                 hasActiveTrainingPlan={hasActiveTrainingPlan}
               />
 
-              <DeleteAccount onDeleteClick={handleDeleteClick} />
+              <DeleteAccount onDeleteClick={handleDeleteClick} userData={userData} />
             </div>
           </div>
         </div>
