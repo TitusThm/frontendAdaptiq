@@ -1,5 +1,6 @@
 const API_URL = import.meta.env.VITE_BACKEND_BASE_URL;
 
+// function to call backend login function
 export async function loginUser({ email, password }) {
   console.log("HANDLE LOGIN");
   const response = await fetch(`${API_URL}/auth/login`, {
@@ -26,6 +27,7 @@ export async function loginUser({ email, password }) {
   return data; // Should contain token and user info
 }
 
+// function to call backend registration function
 export async function registerUser({ email, password, firstName, lastName }) {
   console.log("HANDLE Password REGISTRATION");
   const response = await fetch(`${API_URL}/auth/register`, {
@@ -53,14 +55,17 @@ export async function registerUser({ email, password, firstName, lastName }) {
   return data; // Contains token and user info
 }
 
+// handle google login
 export const handleGoogle = () => {
   window.location.href = `http://localhost:3000/auth/google`;
 };
 
+// handle strava login
 export const handleStrava = () => {
   window.location.href = `http://localhost:3000/auth/strava`;
 };
 
+// handle forgot password
 export const forgotPassword = async ({ email }) => {
   console.log("HANDLE Password FORGOT");
 
@@ -82,6 +87,7 @@ export const forgotPassword = async ({ email }) => {
   return data;
 };
 
+// handle reset password
 export const resetPassword = async ({ token, newPassword }) => {
   console.log("HANDLE Password RESET");
   console.log(token, newPassword);
@@ -104,6 +110,7 @@ export const resetPassword = async ({ token, newPassword }) => {
   return data;
 };
 
+// handle change password
 export const changePassword = async ({ token, newPassword }) => {
   const response = await fetch(`${API_URL}/auth/change-password`, {
     method: "POST",
@@ -125,6 +132,7 @@ export const changePassword = async ({ token, newPassword }) => {
   return data;
 };
 
+// handle validate current password for changing the password
 export const validateCurrentPassword = async (email, currentPassword) => {
   const response = await fetch(`${API_URL}/auth/login`, {
     method: "POST",
