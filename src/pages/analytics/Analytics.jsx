@@ -109,55 +109,81 @@ export default function Analytics2() {
     return (
         <div className="m-5">
             <h1 className="text-3xl font-bold mb-6 text-primary">Training Analytics</h1>
-            <p>{trainingPlans.length}</p>
-            <p>Total planned distance: {totalDistance}</p>
-            <Select value={selectedTimeFrame} onValueChange={setSelectedTimeFrame}>
-                <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Week" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="7">Week</SelectItem>
-                    <SelectItem value="30">Month</SelectItem>
-                    <SelectItem value="90">3 Months</SelectItem>
-                </SelectContent>
-                </Select>
-            <p>Selected time frame: {selectedTimeFrame}</p>
-            <p>Daterange: {dateList.length}</p>
-            <div className="my-6">
-
-                <div className="grid grid-cols-4 gap-4 my-6">
-                    <Card className="text-center">                
-                        <div>Overall Training Plan Progress {overallTrainingPlanProgress}</div>
-                    </Card>
-                    <Card className="text-center">                
-                    <div>This {timeFrameLabels[selectedTimeFrame]} Progress:  {currentTimeFrameProgress}</div>
-                    </Card>
-                    <Card>                
-                        <div className="text-center">Overall Traing Plan progress (by KM) {overallPrograssTillToday}</div>
-                    </Card>
-                    <Card>                
-                    <div className="text-center">
-                      You are {
-                        overallKmDifferenceTillToday > 0
-                          ? "ahead"
-                          : overallKmDifferenceTillToday < 0
-                            ? "behind"
-                            : "on track"
-                      } by {Math.abs(overallKmDifferenceTillToday)} KM
-                    </div>
-                    </Card>
-                </div>
-                <Card className="flex shadow-lg">
-                <ChartLineDefault chartData={chartData}/>
-                </Card>
+            <div className="grid grid-cols-4 gap-4 my-6">
+              <Card className="text-center">
+                <CardHeader>
+                  <CardTitle>Plan Progress (%)</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-semibold">{overallTrainingPlanProgress}</div>
+                </CardContent>
+              </Card>
+              <Card className="text-center">
+                <CardHeader>
+                  <CardTitle>{timeFrameLabels[selectedTimeFrame]} Progress</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-semibold">{currentTimeFrameProgress}</div>
+                </CardContent>
+              </Card>
+              <Card className="text-center">
+                <CardHeader>
+                  <CardTitle>Plan Progress (by KM)</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-semibold">{overallPrograssTillToday}</div>
+                </CardContent>
+              </Card>
+              <Card className="text-center">
+                <CardHeader>
+                  <CardTitle>Status</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-semibold">
+                    You are {
+                      overallKmDifferenceTillToday > 0
+                        ? "ahead"
+                        : overallKmDifferenceTillToday < 0
+                          ? "behind"
+                          : "on track"
+                    } by {Math.abs(overallKmDifferenceTillToday)} KM
+                  </div>
+                </CardContent>
+              </Card>
             </div>
-        </div>);
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle>Distance Progress Chart</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
+                  <div>
+                    <Select value={selectedTimeFrame} onValueChange={setSelectedTimeFrame}>
+                      <SelectTrigger className="w-[180px]">
+                        <SelectValue placeholder="Week" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="7">Week</SelectItem>
+                        <SelectItem value="30">Month</SelectItem>
+                        <SelectItem value="90">3 Months</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="text-sm text-muted-foreground mt-2 md:mt-0">
+                    Selected time frame: <span className="font-medium">{timeFrameLabels[selectedTimeFrame]}</span> ({dateList.length} days)
+                  </div>
+                </div>
+                <ChartLineDefault chartData={chartData} />
+              </CardContent>
+            </Card>
+          </div>
+    );
 }
 
 const timeFrameLabels = {
-  "7": "Week's",
-  "30": "Month's",
-  "90": "Three month"
+  "7": "week",
+  "30": "month",
+  "90": "3 months"
 };
 
 
