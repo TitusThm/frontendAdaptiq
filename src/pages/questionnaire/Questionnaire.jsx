@@ -21,18 +21,14 @@ import { generateTrainingPlanWithAI } from '../../services/trainingPlanService';
 
 // Custom toast function that also triggers loading screen removal
 const showSuccessToastAndHideLoader = (message) => {
-  // Show the toast
   toast.success(message);
-  
-  // At the exact same moment, hide the loading screen
+  // At the same moment, hide the loading screen
   sessionStorage.setItem('hideLoadingScreen', 'true');
 };
 
 const showErrorToastAndHideLoader = (message) => {
-  // Show the toast
   toast.error(message);
-  
-  // At the exact same moment, hide the loading screen
+  // At the same moment, hide the loading screen
   sessionStorage.setItem('hideLoadingScreen', 'true');
 };
 
@@ -69,7 +65,7 @@ export default function Questionnaire() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showStravaLoading, setShowStravaLoading] = useState(false);
 
-  // Load answers from sessionStorage on component mount (in case we're returning from Strava)
+  // Load answers from sessionStorage on component mount
   useEffect(() => {
     const savedAnswers = sessionStorage.getItem('questionnaireAnswers');
     if (savedAnswers) {
@@ -194,16 +190,33 @@ export default function Questionnaire() {
         break;
       case 5:
         if (["marathon", "half-marathon", "running", "cycling", "swimming", "triathlon"].includes(answers.specialEvent)) {
+          // Special event path: Target time question
           newAnswers.targetTime = answer;
         } else {
-          newAnswers.targetTime = 0;
+          // Sports to improve path: Health Issues question
+          newAnswers.healthIssues = answer || 'none';
+          newAnswers.targetTime = "none"; // Set default target time as string
         }
         break;
       case 6:
-        newAnswers.healthIssues = answer || 'none';
+        // Check what question is actually being shown
+        if (["marathon", "half-marathon", "running", "cycling", "swimming", "triathlon"].includes(answers.specialEvent)) {
+          // Special event path: Health Issues question
+          newAnswers.healthIssues = answer || 'none';
+        } else {
+          // Sports to improve path: Strava Connection question
+          newAnswers.stravaConnection = answer;
+        }
         break;
       case 7:
-        newAnswers.stravaConnection = answer;
+        // Check what question is actually being shown
+        if (["marathon", "half-marathon", "running", "cycling", "swimming", "triathlon"].includes(answers.specialEvent)) {
+          // Special event path: Strava Connection question
+          newAnswers.stravaConnection = answer;
+        } else {
+          // Sports to improve path: This is completion screen, no answer to save
+          // The completion screen doesn't call handleNext, so this shouldn't be reached
+        }
         break;
     }
 
@@ -226,7 +239,18 @@ export default function Questionnaire() {
     }
 
     // If this is the last question before completion, submit all answers
-    if (currentStep === 7) {
+    // Check what the actual last question is for each path
+    const isLastQuestionBeforeCompletion = () => {
+      if (["marathon", "half-marathon", "running", "cycling", "swimming", "triathlon"].includes(answers.specialEvent)) {
+        // Special event path: last question is Strava Connection at step 7
+        return currentStep === 7;
+      } else {
+        // Sports to improve path: last question is Strava Connection at step 6
+        return currentStep === 6;
+      }
+    };
+
+    if (isLastQuestionBeforeCompletion()) {
       try {
         setIsSubmitting(true);
         await questionnaireService.submitAnswers(newAnswers);
@@ -263,17 +287,30 @@ export default function Questionnaire() {
     
     // Start plan creation in the background
     try {
-      await generateTrainingPlanWithAI({
+      // Prepare training plan data based on the current plan type
+      const trainingPlanData = {
         fitnessstatus: answers.fitnessStatus,
         workoutfrequency: answers.workoutFrequency,
         specialevent: answers.specialEvent,
-        eventdate: answers.eventDate,
-        sportstoimprove: answers.sportsToImprove,
         healthissues: answers.healthIssues,
-        targettime: answers.targetTime,
         today: new Date().toISOString().split('T')[0],
         token
-      });
+      };
+
+      // Only include relevant data based on plan type
+      if (answers.specialEvent && answers.specialEvent !== 'none') {
+        // Special event plan - include event date and target time
+        trainingPlanData.eventdate = answers.eventDate;
+        trainingPlanData.targettime = answers.targetTime;
+        trainingPlanData.sportstoimprove = "none"; // Not relevant for special events
+      } else {
+        // General fitness plan - include sports to improve
+        trainingPlanData.eventdate = null; // Not relevant for general fitness
+        trainingPlanData.sportstoimprove = answers.sportsToImprove;
+        trainingPlanData.targettime = "none"; // Not relevant for general fitness
+      }
+
+      await generateTrainingPlanWithAI(trainingPlanData);
       
       // At this exact moment, show toast and hide loading screen simultaneously
       showSuccessToastAndHideLoader('Your personalized training plan has been created!');
@@ -299,7 +336,6 @@ export default function Questionnaire() {
       case 3:
         return <SpecialEventQuestion onNext={handleNext} onBack={handleBack} />;
       case 4:
-        // Conditional rendering based on special event selection
         return answers.specialEvent !== 'none' ? (
           <EventDateQuestion onNext={handleNext} onBack={handleBack} />
         ) : (
@@ -321,6 +357,7 @@ export default function Questionnaire() {
           case "triathlon":
             return <TargetTimeTriathlon onNext={handleNext} onBack={handleBack} />;
           default:
+            // Sports to improve path: Health Issues question
             return <HealthIssuesQuestion onNext={handleNext} onBack={handleBack} />;
         }
       case 6:
@@ -328,6 +365,7 @@ export default function Questionnaire() {
         if (["marathon", "half-marathon", "running", "cycling", "swimming", "triathlon"].includes(answers.specialEvent)) {
           return <HealthIssuesQuestion onNext={handleNext} onBack={handleBack} />;
         } else {
+          // Sports to improve path: Strava Connection question
           return <StravaConnection onNext={handleNext} onBack={handleBack} />;
         }
       case 7:
@@ -335,6 +373,7 @@ export default function Questionnaire() {
         if (["marathon", "half-marathon", "running", "cycling", "swimming", "triathlon"].includes(answers.specialEvent)) {
           return <StravaConnection onNext={handleNext} onBack={handleBack} />;
         } else {
+          // Sports to improve path: Completion screen
           return <CompletionScreen onBack={handleBack} onProceed={handleCreatePlanAndGoToDashboard} />;
         }
       case 8:

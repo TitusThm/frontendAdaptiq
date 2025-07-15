@@ -55,7 +55,10 @@ const AICoachUpdate = ({ trainingPlan, activities }) => {
         icon: <Info size={24} />,
         title: "Training Plan Adjustment",
         message: "You've missed several sessions. Would you like to create a new plan that better fits your current schedule?",
-        action: () => navigate('/questionnaire'),
+        action: () => {
+          sessionStorage.removeItem('questionnaireAnswers');
+          navigate('/questionnaire');
+        },
         actionText: "Create New Plan"
       };
     }
@@ -72,7 +75,10 @@ const AICoachUpdate = ({ trainingPlan, activities }) => {
           icon: <Info size={24} />,
           title: "Performance Analysis",
           message: "Your recent activities show you're consistently exceeding your planned intensity. Consider adjusting your plan or slowing down a bit.",
-          action: () => navigate('/questionnaire'),
+          action: () => {
+            sessionStorage.removeItem('questionnaireAnswers');
+            navigate('/questionnaire');
+          },
           actionText: "Adjust Plan"
         };
       }
@@ -83,7 +89,10 @@ const AICoachUpdate = ({ trainingPlan, activities }) => {
           icon: <Info size={24} />,
           title: "Performance Analysis",
           message: "You're performing well above your current plan! Ready for a more challenging training program?",
-          action: () => navigate('/questionnaire'),
+          action: () => {
+            sessionStorage.removeItem('questionnaireAnswers');
+            navigate('/questionnaire');
+          },
           actionText: "Upgrade Plan"
         };
       }
