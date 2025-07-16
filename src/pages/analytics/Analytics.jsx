@@ -10,7 +10,9 @@ import {
     SelectValue,
   } from "@/components/ui/select"
 
-export default function Analytics2() {
+// Analytics: Dashboard for visualizing training plan progress and activity completion.
+// Shows summary cards and a progress chart for selected time frames.
+export default function Analytics() {
 
     const [trainingPlans, setTrainingPlans] = useState([]);
     const [activities, setActivities] = useState([]);
@@ -28,6 +30,12 @@ export default function Analytics2() {
 
     useEffect(() =>{
         const fetchData = async () => {
+            // Overview:
+            // 1. Fetch training plans and set state
+            // 2. Fetch activities and set state
+            // 3. Calculate overall training plan progress (by completed sessions)
+            // 4. Calculate progress for the selected time frame
+            // 5. Prepare data for the progress chart
 
             // 1. get training sessions and set them in the state variable
             const result =  await getTrainingPlans();
@@ -165,7 +173,7 @@ const timeFrameLabels = {
   "90": "3 Months"
 };
 
-
+// Returns all training sessions within the given date range
 const filterTrainingSessions = (trainingSessions, startDate, endDate) => {
     // filter the session by the date range
     let filteredSessions = [];
@@ -179,6 +187,7 @@ const filterTrainingSessions = (trainingSessions, startDate, endDate) => {
     return filteredSessions;
 }
 
+// Returns all activities within the given date range
 const filterActivities = (activities, startDate, endDate) => {
     // filter the session by the date range
     let filteredActivities = [];
@@ -202,6 +211,14 @@ function getDateRange(startDate, endDate) {
 }
 
 function getTrainingProgressUntilNow(plannedSessions, activities) {
+  // Overview:
+  // 1. Find the earliest planned session date
+  // 2. Set end date to today (+7 days for testing)
+  // 3. Filter planned sessions and activities within the date range
+  // 4. Calculate total planned and actual kilometers
+  // 5. Calculate completion percentage and absolute difference
+  // 6. Return results as an object
+
   if (!plannedSessions || plannedSessions.length === 0) return [];
 
   // Find the earliest session date
@@ -233,6 +250,7 @@ function getTrainingProgressUntilNow(plannedSessions, activities) {
   };
 }
 
+// Formats a decimal (e.g., 0.75) as a percentage string (e.g., "75.0%")
 function formatDecimalToPct(num) {
   return new Intl.NumberFormat('en-US', {
     style: 'percent',
@@ -240,10 +258,12 @@ function formatDecimalToPct(num) {
   }).format(num);
 }
 
+// Strips the time of day of the date object
 function toDateOnly(date) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate());
   }
 
+// gets the total distance of sessions in km (for sessions coming from strava distance has to be converted from M to KM)
 function getTotalDistanceOfSessions (sessions) {
     let totalDistance = 0;
     for (const session of sessions) {
@@ -259,6 +279,7 @@ function getTotalDistanceOfSessions (sessions) {
     return totalDistance;
 }
 
+// get all (not) completed sessions
 function getTrainingSessionsOnCompletion (sessions, completed = null) {
       // filter the session by the date completion
       let filteredSessions = [];
@@ -272,6 +293,7 @@ function getTrainingSessionsOnCompletion (sessions, completed = null) {
       }
       return filteredSessions
 }
+
 
 function SummaryCard({ title, value }) {
   return (
