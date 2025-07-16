@@ -395,6 +395,19 @@ export default function Dashboard() {
     // eslint-disable-next-line
   }, [token]);
 
+  // Handle opening activity details from URL parameter
+  useEffect(() => {
+    const activityId = searchParams.get('activity');
+    if (activityId && activities.length > 0) {
+      const activity = activities.find(a => a._id === activityId);
+      if (activity) {
+        setDetailActivity(activity);
+        // Clean up the URL parameter
+        setSearchParams({});
+      }
+    }
+  }, [activities, searchParams, setSearchParams]);
+
   // Handle training plan creation from questionnaire
   useEffect(() => {
     const creating = searchParams.get('creating');
@@ -573,24 +586,6 @@ export default function Dashboard() {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-4xl font-bold text-purple-600">Your Training Overview</h1>
         <div className="flex gap-2 items-center">
-          {/* Temporary streak testing buttons - remove in production */}
-          <div className="hidden sm:flex gap-1 mr-4 p-2 bg-yellow-100 rounded-lg border border-yellow-300">
-            <span className="text-xs text-yellow-700 mr-2">Test Streak:</span>
-            {[0, 1, 3, 7, 12].map(num => (
-              <Button 
-                key={num}
-                size="sm" 
-                variant="outline" 
-                className="text-xs px-2 py-1 h-6"
-                onClick={() => {
-                  setWorkoutStreak(num);
-                  setStreakMessage(num === 0 ? 'No workouts yet' : num === 1 ? 'Great start!' : num < 5 ? 'Building momentum!' : num < 10 ? 'You\'re on fire!' : 'Incredible consistency!');
-                }}
-              >
-                {num}
-              </Button>
-            ))}
-          </div>
         </div>
       </div>
       
@@ -1125,24 +1120,14 @@ export default function Dashboard() {
             if (!val) setEditActivity(null);
           }}
           onSuccess={(activityData) => {
-            console.log('Dashboard onSuccess - received activityData:', activityData);
-            
             // Always refresh activities list
             fetchActivities();
             setEditActivity(null);
             
             // Always refresh training session data after activity creation
             // This ensures the dashboard stays in sync whether auto-matching occurred or not
-            console.log('Dashboard onSuccess - Refreshing training data');
             fetchNextSession();
             fetchTrainingPlan();
-            
-            // Log auto-match result for debugging
-            if (activityData?.autoMatchResult?.matched) {
-              console.log('Dashboard onSuccess - Auto-match occurred:', activityData.autoMatchResult);
-            } else {
-              console.log('Dashboard onSuccess - No auto-match result found');
-            }
           }}
           activity={editActivity}
         />

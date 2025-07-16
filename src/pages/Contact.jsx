@@ -43,7 +43,9 @@ export default function Contact() {
             
             <p>
               <strong>Can I change my training plan?</strong><br />
-              Yes! You can update your fitness goals and preferences to generate a new plan.
+              Yes, if you’re a Premium user. You can generate a new training plan anytime by updating
+              your fitness goals and preferences on your profile page. If you’re on the free plan, 
+              you’ll need to wait until your current training plan ends before generating a new one.
             </p>
             
             
