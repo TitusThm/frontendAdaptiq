@@ -160,30 +160,6 @@ function App() {
         <UserProvider>
           <Routes>
             <Route
-              path="/login"
-              element={
-                <HomeLayout>
-                  <Login />
-                </HomeLayout>
-              }
-            />
-            <Route
-              path="/signup"
-              element={
-                <HomeLayout>
-                  <Registration />
-                </HomeLayout>
-              }
-            />
-            <Route
-              path="/signup/details"
-              element={
-                <HomeLayout>
-                  <RegistrationDetails />
-                </HomeLayout>
-              }
-            />
-            <Route
               path="/questionnaire"
               element={
                 <PrivateRoute>
