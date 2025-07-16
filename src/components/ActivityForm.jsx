@@ -35,6 +35,9 @@ import {
 import React from "react";
 import ReactConfetti from "react-confetti";
 import { toast } from "sonner";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import { enUS } from "date-fns/locale";
 
 // Activity type constants to match backend
 const ActivityTypes = {
@@ -186,19 +189,7 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
     }
   }, [open, activity]);
 
-  // Force English locale for date picker
-  useEffect(() => {
-    if (open) {
-      // Try to set document language to English for the date picker
-      const originalLang = document.documentElement.lang;
-      document.documentElement.lang = "en";
-
-      return () => {
-        // Restore original language when dialog closes
-        document.documentElement.lang = originalLang;
-      };
-    }
-  }, [open]);
+  // Note: Using react-datepicker with explicit English locale instead of native HTML date input
 
   // Effect to stop confetti after 5 seconds
   useEffect(() => {
@@ -274,6 +265,33 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
 
     if (!formData.duration) {
       newErrors.duration = "Duration is required";
+    } else {
+      // Validate duration format
+      const timeParts = formData.duration.split(":").map(Number);
+      
+      if (timeParts.length < 2 || timeParts.length > 3) {
+        newErrors.duration = "Format must be MM:SS or HH:MM:SS (e.g., 30:00 or 1:30:00)";
+      } else if (timeParts.some(part => isNaN(part) || part < 0)) {
+        newErrors.duration = "All time values must be valid numbers";
+      } else if (timeParts.length === 2) {
+        // MM:SS format validation
+        const [minutes, seconds] = timeParts;
+        if (seconds >= 60) {
+          newErrors.duration = "Seconds must be less than 60";
+        } else if (minutes === 0 && seconds === 0) {
+          newErrors.duration = "Duration must be greater than 0";
+        }
+      } else if (timeParts.length === 3) {
+        // HH:MM:SS format validation
+        const [hours, minutes, seconds] = timeParts;
+        if (minutes >= 60) {
+          newErrors.duration = "Minutes must be less than 60";
+        } else if (seconds >= 60) {
+          newErrors.duration = "Seconds must be less than 60";
+        } else if (hours === 0 && minutes === 0 && seconds === 0) {
+          newErrors.duration = "Duration must be greater than 0";
+        }
+      }
     }
 
     if (!formData.title.trim()) {
@@ -423,6 +441,51 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
   return (
     <>
       {showConfetti && <ReactConfetti recycle={false} />}
+      <style>{`
+        .react-datepicker {
+          border: 1px solid #d1d5db;
+          border-radius: 0.375rem;
+          font-family: inherit;
+          font-size: 0.875rem;
+        }
+        .react-datepicker__header {
+          background-color: #f9fafb;
+          border-bottom: 1px solid #e5e7eb;
+        }
+        .react-datepicker__current-month {
+          font-weight: 600;
+          color: #374151;
+        }
+        .react-datepicker__day-name {
+          color: #6b7280;
+          font-weight: 500;
+        }
+        .react-datepicker__day {
+          color: #374151;
+          border-radius: 0.25rem;
+        }
+        .react-datepicker__day:hover {
+          background-color: #f3f4f6;
+        }
+        .react-datepicker__day--selected {
+          background-color: #9333ea;
+          color: white;
+        }
+        .react-datepicker__day--selected:hover {
+          background-color: #7c3aed;
+        }
+        .react-datepicker__day--today {
+          background-color: #ddd6fe;
+          color: #7c3aed;
+          font-weight: 600;
+        }
+        .react-datepicker__navigation {
+          top: 0.75rem;
+        }
+        .react-datepicker__navigation-icon::before {
+          border-color: #6b7280;
+        }
+      `}</style>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
           <DialogHeader className="space-y-3">
@@ -654,29 +717,37 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
                   <Calendar className="w-3.5 h-3.5" />
                   Date
                 </Label>
-                <Input
-                  id="date"
-                  name="date"
-                  type="date"
-                  value={formData.date}
-                  onChange={handleChange}
-                  lang="en-US"
-                  locale="en-US"
-                  className={cn(
-                    "h-9 focus:ring-2 focus:ring-purple-200",
-                    "bg-white border-gray-300 rounded-md shadow-sm",
-                    "[&::-webkit-calendar-picker-indicator]:cursor-pointer",
-                    "[&::-webkit-calendar-picker-indicator]:opacity-70",
-                    "[&::-webkit-calendar-picker-indicator]:hover:opacity-100",
-                    "focus:border-purple-300 focus:ring-purple-200",
-                    errors.date &&
-                      "border-red-300 focus:border-red-300 focus:ring-red-100"
-                  )}
-                  style={{
-                    colorScheme: "light",
-                  }}
-                  data-locale="en-US"
-                />
+                <div className="relative">
+                  <DatePicker
+                    selected={formData.date ? new Date(formData.date) : null}
+                    onChange={(date) => {
+                      const dateStr = date ? date.toISOString().slice(0, 10) : "";
+                      setFormData((prev) => ({ ...prev, date: dateStr }));
+                      if (errors.date) {
+                        setErrors((prev) => {
+                          const newErrors = { ...prev };
+                          delete newErrors.date;
+                          return newErrors;
+                        });
+                      }
+                    }}
+                    dateFormat="d MMM yyyy"
+                    placeholderText="Select date"
+                    locale={enUS}
+                    calendarStartDay={1}
+                    maxDate={new Date()}
+                    showPopperArrow={false}
+                    className={cn(
+                      "h-9 w-full px-3 py-2 text-sm focus:ring-2 focus:ring-purple-200",
+                      "bg-white border border-gray-300 rounded-md shadow-sm",
+                      "focus:border-purple-300 focus:ring-purple-200",
+                      errors.date &&
+                        "border-red-300 focus:border-red-300 focus:ring-red-100"
+                    )}
+                    wrapperClassName="w-full"
+                    popperClassName="z-50"
+                  />
+                </div>
                 {errors.date && (
                   <p className="text-red-500 text-xs flex items-center gap-1">
                     <AlertCircle className="w-3 h-3" />
