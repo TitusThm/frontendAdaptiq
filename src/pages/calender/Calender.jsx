@@ -161,7 +161,7 @@ export default function Calender() {
             ...session, // Store the full session object!
             isRaceDay: isRaceDay, // Update the isRaceDay flag
             color: isRaceDay
-              ? "bg-purple-100 text-purple-800 border-2 border-purple-400"
+              ? "bg-yellow-100 text-yellow-800 border-2 border-yellow-400"
               : getColorForType(session.type),
           };
         });
@@ -241,9 +241,9 @@ export default function Calender() {
       case "RUNNING":
         return "bg-green-100 text-green-800";
       case "CYCLING":
-        return "bg-yellow-100 text-yellow-800";
-      case "SWIMMING":
         return "bg-blue-100 text-blue-800";
+      case "SWIMMING":
+        return "bg-purple-100 text-purple-800";
       case "MULTI_SPORT":
         return "bg-orange-100 text-orange-800";
       case "REST":
@@ -251,7 +251,7 @@ export default function Calender() {
       case "REST_DAY":
         return "bg-gray-100 text-gray-800";
       default:
-        return "bg-yellow-100 text-yellow-800";
+        return "bg-blue-100 text-blue-800";
     }
   };
 
@@ -731,7 +731,7 @@ export default function Calender() {
                                                   hasTraining
                                                     ? trainingPlans[dateStr]
                                                         .isRaceDay
-                                                      ? "bg-purple-100 text-purple-800 border-2 border-purple-400 shadow-lg"
+                                                      ? "bg-yellow-100 text-yellow-800 border-2 border-yellow-400 shadow-lg"
                                                       : trainingPlans[dateStr]
                                                           .color
                                                     : "hover:bg-gray-50"
@@ -756,7 +756,7 @@ export default function Calender() {
                         </span>
                         {hasTraining &&
                           (trainingPlans[dateStr].isRaceDay ? (
-                            <Crown className="w-3 h-3 text-purple-600" />
+                            <Crown className="w-3 h-3 text-yellow-600" />
                           ) : (
                             getIconForType(trainingPlans[dateStr].type)
                           ))}
@@ -883,9 +883,9 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete, onVi
     if (isRaceDay) {
       return {
         icon: Crown,
-        gradient: "from-purple-400 to-purple-600",
-        textColor: "text-purple-700",
-        borderColor: "border-purple-200",
+        gradient: "from-yellow-400 to-yellow-600",
+        textColor: "text-yellow-700",
+        borderColor: "border-yellow-200",
       };
     }
     
@@ -1063,11 +1063,11 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete, onVi
 
           {/* Show message for race day events */}
           {isRaceDay && (
-            <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
               <div className="flex items-start space-x-3">
-                <Crown className="w-5 h-5 text-purple-600 mt-0.5 flex-shrink-0" />
+                <Crown className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-purple-800 text-sm font-medium leading-relaxed">
+                  <p className="text-yellow-800 text-sm font-medium leading-relaxed">
                     This is your race day! This special event cannot be marked as
                     completed or skipped through the calendar. Good luck with your{" "}
                     {session.title?.toLowerCase().replace("race day - ", "") ||
