@@ -24,6 +24,7 @@ export default function Analytics() {
     const [overallTrainingPlanProgress, setOverallTrainingPlanProgress] = useState(0);
     const [currentTimeFrameProgress, setCurrentTimeFrameProgress] = useState(0);
     const [overallPrograssTillToday, setOverallPrograssTillToday] = useState(0);
+    const [overallPctDifferenceTillToday, setOverallPctDifferenceTillToday] = useState(0);
     const [overallKmDifferenceTillToday, setOverallKmDifferenceTillToday] = useState(0);
 
 
@@ -57,10 +58,11 @@ export default function Analytics() {
             setOverallTrainingPlanProgress(progress_pct);
 
             // 2. By activity kilometers compared to the planned kilometers
-            const { completionPctUntilToday, absoluteDifferenceToPlan } = getTrainingProgressUntilNow(allTrainings, activities);
+            const { completionPctUntilToday, absoluteDifferenceToPlan, completionDiffUntilTodayPct } = getTrainingProgressUntilNow(allTrainings, activities);
             console.log(`overall completion ${completionPctUntilToday} km diff: ${absoluteDifferenceToPlan}`)
             setOverallPrograssTillToday(completionPctUntilToday);
             setOverallKmDifferenceTillToday(absoluteDifferenceToPlan);
+            setOverallPctDifferenceTillToday(completionDiffUntilTodayPct);
 
 
             // get the current date range based on the selection of the dropdown
@@ -102,8 +104,8 @@ export default function Analytics() {
               });
             setChartData(chartData);
 
-            // calculate the ratio of planned and actual progress
-            const currentTimeFrameProgress = totalActivityDistance / totalDistance;
+            // calculate the ratio of planned and actual progress (in terms of km) capped at 100%
+            const currentTimeFrameProgress = Math.min(totalActivityDistance / totalDistance, 1);
             const currentTimeFrameProgress_pct = formatDecimalToPct(currentTimeFrameProgress);
             setCurrentTimeFrameProgress(currentTimeFrameProgress_pct);
             
@@ -117,14 +119,14 @@ export default function Analytics() {
     let adaptStatus, adaptMessage, adaptBg, adaptBorder, adaptText, adaptIcon;
     if (overallKmDifferenceTillToday > 5) {
       adaptStatus = "ahead";
-      adaptMessage = "We have noticed you are ahead of the plan! Would you like to increase your intensity?";
+      adaptMessage = `We have noticed you are ${Math.abs(overallKmDifferenceTillToday)} kilometers (${overallPctDifferenceTillToday}) ahead of the plan! Would you like to increase your intensity?`;
       adaptBg = "bg-green-50";
       adaptBorder = "border-green-200";
       adaptText = "text-green-700";
       adaptIcon = "⬆️"; // or use a suitable icon
     } else if (overallKmDifferenceTillToday < -5) {
       adaptStatus = "behind";
-      adaptMessage = "We have noticed you are behind the plan! Would you like to decrease your intensity?";
+      adaptMessage = `We have noticed you are ${Math.abs(overallKmDifferenceTillToday)} kilometers (${overallPctDifferenceTillToday}) behind the plan! Would you like to decrease your intensity?`;
       adaptBg = "bg-red-50";
       adaptBorder = "border-red-200";
       adaptText = "text-red-700";
@@ -150,7 +152,7 @@ export default function Analytics() {
                 </CardHeader>
                 <div className="grid grid-cols-4 gap-4 mx-6">
                   
-                  <SummaryCard title="Plan Progress (%)" value={overallTrainingPlanProgress} />
+                  <SummaryCard title="Plan Progress (sessions in %)" value={overallTrainingPlanProgress} />
                   <SummaryCard title="Plan Progress (by KM)" value={overallPrograssTillToday} />
                   <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={currentTimeFrameProgress} />
                   <Card className="text-center">
@@ -307,11 +309,14 @@ function getTrainingProgressUntilNow(plannedSessions, activities) {
   const filteredActivities = filterActivities(activities, startDate, endDate);
   const activityKM = getTotalDistanceOfSessions(filteredActivities);
 
+  // set calculate metrics
   const completion_pct = formatDecimalToPct(activityKM / trainingKM);
+  const completion_diff_pct = formatDecimalToPct(activityKM / trainingKM - 1)
   const abs_diff_activity_training_km = activityKM - trainingKM;
   return {
     completionPctUntilToday: completion_pct,
-    absoluteDifferenceToPlan: abs_diff_activity_training_km
+    absoluteDifferenceToPlan: abs_diff_activity_training_km,
+    completionDiffUntilTodayPct: completion_diff_pct
   };
 }
 
