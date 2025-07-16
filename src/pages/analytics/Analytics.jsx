@@ -72,7 +72,7 @@ export default function Analytics() {
 
             // get the current date range based on the selection of the dropdown
             let endDate = toDateOnly(new Date());
-            endDate.setDate(endDate.getDate() + 7);
+            endDate.setDate(endDate.getDate());
 
             let startDate = new Date(endDate);
             startDate.setDate(endDate.getDate() - Number(selectedTimeFrame));
@@ -332,9 +332,9 @@ function getTrainingProgressUntilNow(plannedSessions, activities) {
     }
   }
 
-  // Set endDate to today (or today + 7  a week ahead for testing)
+  // Set endDate to today
   let endDate = toDateOnly(new Date());
-  endDate.setDate(endDate.getDate() + 7); 
+  endDate.setDate(endDate.getDate()); 
 
   // get planned sessions in this time frame
   const filteredTrainings = filterTrainingSessions(plannedSessions, startDate, endDate);
