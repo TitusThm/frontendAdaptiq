@@ -201,21 +201,22 @@ export default function Analytics() {
                       </div>
                       <Card className={`w-full max-w-sm bg-white shadow-md rounded-xl border-3 ${adaptBorder} my-4`}>
                         <CardContent className="flex justify-between items-start">
-                          <div>
+                          <div className="flex-1 pr-4 border-r border-gray-200">
                             <p className="text-sm text-gray-500 mb-1">Progress Difference</p>
                             <p className={`text-xl font-semibold ${adaptText}`}>{overallKmDifferenceTillToday} Km</p>
                           </div>
-                          <div>
+                          <div className="flex-1 pl-4">
                             <p className="text-sm text-gray-500 mb-1">Recommended Adjustment</p>
                             <p className={`text-xl font-semibold ${adaptText}`}>{formatDecimalToPct(overallPctDifferenceTillToday)}</p>
                           </div>
                         </CardContent>
+                        <div className="border-t border-gray-200" />
                         <CardContent className="flex justify-between items-start">
-                          <div>
+                          <div className="flex-1 pr-4 border-r border-gray-200">
                             <p className="text-sm text-gray-500 mb-1">Your target pace</p>
                             <p className={`text-xl font-semibold ${adaptText}`}>{formatPace(paceTargetSeconds)} min/Km</p>
                           </div>
-                          <div>
+                          <div className="flex-1 pl-4">
                             <p className="text-sm text-gray-500 mb-1">Recommended Pace Adjustment</p>
                             <p className={`text-xl font-semibold ${adaptText}`}>{formatPace(overallPctDifferenceTillToday * paceTargetSeconds)}</p>
                           </div>
