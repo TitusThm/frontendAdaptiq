@@ -43,6 +43,8 @@ export default function Analytics() {
             setTrainingPlans(result);
             // get amount of sessions in first training plan
             const sessions = result[0].trainingSessions;
+            console.log("planned sessions");
+            console.log(sessions);
             setTrainingSessions(sessions);
 
             // 2. get activities and set them to the state variable
@@ -85,7 +87,9 @@ export default function Analytics() {
             // Filter and get distance of activites
             const filteredActivities = filterActivities(activities, startDate, endDate);
             // get total distance of all ht efiltered activities
-            let totalActivityDistance = getTotalDistanceOfSessions(filteredActivities);
+            let totalActivityDistance = getDistanceActivitiesAndManuallyChecked(filteredActivities, completedTrainings);
+
+            getDistanceActivitiesAndManuallyChecked(filteredActivities, completedTrainings)
             
             let cummulativePlannedDistance = 0;
             let cummulativeActivityDistance = 0;
@@ -93,9 +97,10 @@ export default function Analytics() {
                 let endDate = new Date(date);
                 endDate.setDate(endDate.getDate() + 1);
                 // use filtered sessions to optimize search space and thus runtime at bit. (searching only in pre-filtered not in entire sesion data)
-                cummulativePlannedDistance += getTotalDistanceOfSessions(filterTrainingSessions(filteredSessions, date, endDate));
+                const currentPlannedSessions =filterTrainingSessions(filteredSessions, date, endDate);
+                cummulativePlannedDistance += getTotalDistanceOfSessions(currentPlannedSessions);
                 const currentActivitties = filterActivities(filteredActivities, date, endDate);
-                cummulativeActivityDistance += getTotalDistanceOfSessions(currentActivitties);
+                cummulativeActivityDistance += getDistanceActivitiesAndManuallyChecked(currentActivitties, currentPlannedSessions);
                 return {
                     date: date.toLocaleDateString("de-DE"),
                     plannedDistance: cummulativePlannedDistance,
@@ -151,8 +156,8 @@ export default function Analytics() {
                   {/* <CardDescription>See how you have progressed in your training!</CardDescription> */}
                 </CardHeader>
                 <div className="grid grid-cols-3 gap-4 mx-6">
-                  <SummaryCard title="Plan Progress (sessions in %)" value={overallTrainingPlanProgress} />
-                  <SummaryCard title="Plan Progress (by KM)" value={overallPrograssTillToday} />
+                  <SummaryCard title="Total Plan Progress (sessions in %)" value={overallTrainingPlanProgress} />
+                  <SummaryCard title="Plan Progress until today (by KM)" value={overallPrograssTillToday} />
                   <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={currentTimeFrameProgress} />
                 </div>
               </Card>
@@ -314,7 +319,7 @@ function getTrainingProgressUntilNow(plannedSessions, activities) {
 
   // get acutal activities in this time frame
   const filteredActivities = filterActivities(activities, startDate, endDate);
-  const activityKM = getTotalDistanceOfSessions(filteredActivities);
+  const activityKM = getDistanceActivitiesAndManuallyChecked(filteredActivities, filteredTrainings);
 
   // set calculate metrics
   const completion_pct = formatDecimalToPct(activityKM / trainingKM);
@@ -354,6 +359,20 @@ function getTotalDistanceOfSessions (sessions) {
         }
     }
     return totalDistance;
+}
+
+// new function for getting the completed distance by activity 
+function getDistanceActivitiesAndManuallyChecked(activities, planned) {
+  let activityDistance = 0;
+  let manuallyCompletedTrainings = 0;
+
+  activityDistance = getTotalDistanceOfSessions(activities);
+  const manuallyCheckedSessions = planned.filter(item => item.completed === true && item.activity == null && item.type !== "REST");
+  manuallyCompletedTrainings = getTotalDistanceOfSessions(manuallyCheckedSessions);
+
+  return activityDistance + manuallyCompletedTrainings
+
+
 }
 
 // get all (not) completed sessions
