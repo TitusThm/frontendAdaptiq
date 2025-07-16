@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
 import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line } from "recharts";
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription,CardAction } from "@/components/ui/card";
 import {
     Select,
     SelectContent,
@@ -10,7 +10,9 @@ import {
     SelectValue,
   } from "@/components/ui/select"
 
-export default function Analytics2() {
+// Analytics: Dashboard for visualizing training plan progress and activity completion.
+// Shows summary cards and a progress chart for selected time frames.
+export default function Analytics() {
 
     const [trainingPlans, setTrainingPlans] = useState([]);
     const [activities, setActivities] = useState([]);
@@ -28,6 +30,12 @@ export default function Analytics2() {
 
     useEffect(() =>{
         const fetchData = async () => {
+            // Overview:
+            // 1. Fetch training plans and set state
+            // 2. Fetch activities and set state
+            // 3. Calculate overall training plan progress (by completed sessions)
+            // 4. Calculate progress for the selected time frame
+            // 5. Prepare data for the progress chart
 
             // 1. get training sessions and set them in the state variable
             const result =  await getTrainingPlans();
@@ -106,29 +114,94 @@ export default function Analytics2() {
         fetchData();
     }, [selectedTimeFrame])
 
+    let adaptStatus, adaptMessage, adaptBg, adaptBorder, adaptText, adaptIcon;
+    if (overallKmDifferenceTillToday > 5) {
+      adaptStatus = "ahead";
+      adaptMessage = "We have noticed you are ahead of the plan! Would you like to increase your intensity?";
+      adaptBg = "bg-green-50";
+      adaptBorder = "border-green-200";
+      adaptText = "text-green-700";
+      adaptIcon = "⬆️"; // or use a suitable icon
+    } else if (overallKmDifferenceTillToday < -5) {
+      adaptStatus = "behind";
+      adaptMessage = "We have noticed you are behind the plan! Would you like to decrease your intensity?";
+      adaptBg = "bg-red-50";
+      adaptBorder = "border-red-200";
+      adaptText = "text-red-700";
+      adaptIcon = "⬇️"; // or use a suitable icon
+    } else {
+      adaptStatus = "on track";
+      adaptMessage = "We have noticed you are on track! Keep up the good work!";
+      adaptBg = "bg-blue-50";
+      adaptBorder = "border-blue-200";
+      adaptText = "text-blue-700";
+      adaptIcon = "✅"; // or use a suitable icon
+    }
+
     return (
         <div className="m-5">
             <h1 className="text-3xl font-bold mb-6 text-primary">Training Analytics</h1>
-            <div className="grid grid-cols-4 gap-4 my-6">
-              <SummaryCard title="Plan Progress (%)" value={overallTrainingPlanProgress} />
-              <SummaryCard title="Plan Progress (by KM)" value={overallPrograssTillToday} />
-              <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={currentTimeFrameProgress} />
-              <Card className="text-center">
+            <div className="grid grid-cols-3 gap-4 items-strech">
+              <div className="col-span-2">
+              <Card className="my-3 shadow-lg">
                 <CardHeader>
-                  <CardTitle>Status</CardTitle>
+                  <CardTitle>Training Progress Overview</CardTitle>
+                  {/* <CardDescription>See how you have progressed in your training!</CardDescription> */}
                 </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-semibold">
-                    You are {
-                      overallKmDifferenceTillToday > 0
-                        ? "ahead"
-                        : overallKmDifferenceTillToday < 0
-                          ? "behind"
-                          : "on track"
-                    } by {Math.abs(overallKmDifferenceTillToday)} KM
-                  </div>
-                </CardContent>
+                <div className="grid grid-cols-4 gap-4 mx-6">
+                  
+                  <SummaryCard title="Plan Progress (%)" value={overallTrainingPlanProgress} />
+                  <SummaryCard title="Plan Progress (by KM)" value={overallPrograssTillToday} />
+                  <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={currentTimeFrameProgress} />
+                  <Card className="text-center">
+                    <CardHeader>
+                      <CardTitle>Status</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-semibold">
+                        You are {
+                          overallKmDifferenceTillToday > 0
+                            ? "ahead"
+                            : overallKmDifferenceTillToday < 0
+                              ? "behind"
+                              : "on track"
+                        } by {Math.abs(overallKmDifferenceTillToday)} KM
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               </Card>
+              </div>
+              <div className="col-span-1 h-full self-stretch">
+                <Card className={`my-3 p-4 rounded-lg border-2 ${adaptBg} ${adaptBorder} transition-all duration-300`}>
+                  <CardHeader>
+                    <CardTitle className={`flex items-center gap-2 ${adaptText}`}>
+                      {adaptIcon} Adaptiq Recommendation
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className={`text-lg font-semibold ${adaptText}`}>
+                      {adaptMessage}
+                    </div>
+                      
+                    <button
+                      className={`px-6 my-3 py-2 rounded-md font-medium shadow transition-colors duration-200
+                        ${adaptStatus === "ahead"
+                          ? "bg-green-600 hover:bg-green-700 text-white"
+                          : adaptStatus === "behind"
+                            ? "bg-red-600 hover:bg-red-700 text-white"
+                            : "bg-blue-600 hover:bg-blue-700 text-white"
+                        }`}
+                      onClick={() => {
+                        // TODO: Implement adapt plan logic here
+                        alert("Adapt plan functionality coming soon!");
+                      }}
+                    >
+                      Adapt Plan
+                    </button>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
             <Card className="shadow-lg">
               <CardHeader>
@@ -165,7 +238,7 @@ const timeFrameLabels = {
   "90": "3 Months"
 };
 
-
+// Returns all training sessions within the given date range
 const filterTrainingSessions = (trainingSessions, startDate, endDate) => {
     // filter the session by the date range
     let filteredSessions = [];
@@ -179,6 +252,7 @@ const filterTrainingSessions = (trainingSessions, startDate, endDate) => {
     return filteredSessions;
 }
 
+// Returns all activities within the given date range
 const filterActivities = (activities, startDate, endDate) => {
     // filter the session by the date range
     let filteredActivities = [];
@@ -202,6 +276,14 @@ function getDateRange(startDate, endDate) {
 }
 
 function getTrainingProgressUntilNow(plannedSessions, activities) {
+  // Overview:
+  // 1. Find the earliest planned session date
+  // 2. Set end date to today (+7 days for testing)
+  // 3. Filter planned sessions and activities within the date range
+  // 4. Calculate total planned and actual kilometers
+  // 5. Calculate completion percentage and absolute difference
+  // 6. Return results as an object
+
   if (!plannedSessions || plannedSessions.length === 0) return [];
 
   // Find the earliest session date
@@ -233,6 +315,7 @@ function getTrainingProgressUntilNow(plannedSessions, activities) {
   };
 }
 
+// Formats a decimal (e.g., 0.75) as a percentage string (e.g., "75.0%")
 function formatDecimalToPct(num) {
   return new Intl.NumberFormat('en-US', {
     style: 'percent',
@@ -240,10 +323,12 @@ function formatDecimalToPct(num) {
   }).format(num);
 }
 
+// Strips the time of day of the date object
 function toDateOnly(date) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate());
   }
 
+// gets the total distance of sessions in km (for sessions coming from strava distance has to be converted from M to KM)
 function getTotalDistanceOfSessions (sessions) {
     let totalDistance = 0;
     for (const session of sessions) {
@@ -259,6 +344,7 @@ function getTotalDistanceOfSessions (sessions) {
     return totalDistance;
 }
 
+// get all (not) completed sessions
 function getTrainingSessionsOnCompletion (sessions, completed = null) {
       // filter the session by the date completion
       let filteredSessions = [];
@@ -272,6 +358,7 @@ function getTrainingSessionsOnCompletion (sessions, completed = null) {
       }
       return filteredSessions
 }
+
 
 function SummaryCard({ title, value }) {
   return (
