@@ -257,6 +257,7 @@ export default function Profile() {
     try {
       const data = await getUser();
       setUserData(data);
+      setNotificationEnabled(data.notifications);
       await fetchUserAnswers();
       await checkActiveTrainingPlan();
       await fetchWeeklyGoals();
@@ -459,7 +460,10 @@ export default function Profile() {
                 hasActiveTrainingPlan={hasActiveTrainingPlan}
               />
 
-              <DeleteAccount onDeleteClick={handleDeleteClick} userData={userData} />
+              <DeleteAccount
+                onDeleteClick={handleDeleteClick}
+                userData={userData}
+              />
             </div>
           </div>
         </div>
