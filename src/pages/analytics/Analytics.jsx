@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
 import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription,CardAction } from "@/components/ui/card";
@@ -26,6 +26,9 @@ export default function Analytics() {
     const [overallPrograssTillToday, setOverallPrograssTillToday] = useState(0);
     const [overallPctDifferenceTillToday, setOverallPctDifferenceTillToday] = useState(0);
     const [overallKmDifferenceTillToday, setOverallKmDifferenceTillToday] = useState(0);
+    const [userAnswers, setUserAnswers] = useState([]);
+    const [paceTargetSeconds, setPaceTarget] = useState("");
+    
 
 
 
@@ -111,8 +114,17 @@ export default function Analytics() {
 
             // calculate the ratio of planned and actual progress (in terms of km) capped at 100%
             const currentTimeFrameProgress = Math.min(totalActivityDistance / totalDistance, 1);
-            const currentTimeFrameProgress_pct = formatDecimalToPct(currentTimeFrameProgress);
-            setCurrentTimeFrameProgress(currentTimeFrameProgress_pct);
+            setCurrentTimeFrameProgress(currentTimeFrameProgress);
+
+
+            let answers = await fetchUserAnswers();
+            setUserAnswers(answers)
+            let paceTarget = getTargetTime(answers);
+            let paceTargetSeconds = convertStringToSeconds(paceTarget);
+            setPaceTarget(paceTargetSeconds);
+            
+            console.log("ansers");
+            console.log(answers);
             
             
 
@@ -158,7 +170,7 @@ export default function Analytics() {
                 <div className="grid grid-cols-3 gap-4 mx-6">
                   <SummaryCard title="Total Plan Progress (sessions in %)" value={overallTrainingPlanProgress} />
                   <SummaryCard title="Plan Progress until today (by KM)" value={overallPrograssTillToday} />
-                  <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={currentTimeFrameProgress} />
+                  <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={formatDecimalToPct(currentTimeFrameProgress)} />
                 </div>
               </Card>
               </div>
@@ -195,7 +207,17 @@ export default function Analytics() {
                           </div>
                           <div>
                             <p className="text-sm text-gray-500 mb-1">Recommended Adjustment</p>
-                            <p className={`text-xl font-semibold ${adaptText}`}>{overallPctDifferenceTillToday}</p>
+                            <p className={`text-xl font-semibold ${adaptText}`}>{formatDecimalToPct(overallPctDifferenceTillToday)}</p>
+                          </div>
+                        </CardContent>
+                        <CardContent className="flex justify-between items-start">
+                          <div>
+                            <p className="text-sm text-gray-500 mb-1">Your target pace</p>
+                            <p className={`text-xl font-semibold ${adaptText}`}>{formatPace(paceTargetSeconds)} min/Km</p>
+                          </div>
+                          <div>
+                            <p className="text-sm text-gray-500 mb-1">Recommended Pace Adjustment</p>
+                            <p className={`text-xl font-semibold ${adaptText}`}>{formatPace(overallPctDifferenceTillToday * paceTargetSeconds)}</p>
                           </div>
                         </CardContent>
                       </Card>
@@ -323,7 +345,7 @@ function getTrainingProgressUntilNow(plannedSessions, activities) {
 
   // set calculate metrics
   const completion_pct = formatDecimalToPct(activityKM / trainingKM);
-  const completion_diff_pct = formatDecimalToPct(activityKM / trainingKM - 1)
+  const completion_diff_pct = (activityKM / trainingKM - 1)
   const abs_diff_activity_training_km = activityKM - trainingKM;
   return {
     completionPctUntilToday: completion_pct,
@@ -361,6 +383,23 @@ function getTotalDistanceOfSessions (sessions) {
     return totalDistance;
 }
 
+// helper function to convert an array ['M:SS']string to seconds
+function convertStringToSeconds(datestring) {
+  const pace = datestring[0];
+  const [min, sec] = pace.split(':').map(Number);
+  const totalSeconds = min * 60 + sec;
+  return totalSeconds
+}
+
+// format a number of seconds to "mm:ss". Also handles negative seoncd numbers correctly
+function formatPace(seconds) {
+  const isNegative = seconds < 0;
+  const absSeconds = Math.abs(seconds);
+  const min = Math.floor(absSeconds / 60);
+  const sec = Math.round(absSeconds % 60);
+  return `${isNegative ? '-' : ''}${min}:${sec.toString().padStart(2, '0')}`;
+}
+
 // new function for getting the completed distance by activity 
 function getDistanceActivitiesAndManuallyChecked(activities, planned) {
   let activityDistance = 0;
@@ -373,6 +412,12 @@ function getDistanceActivitiesAndManuallyChecked(activities, planned) {
   return activityDistance + manuallyCompletedTrainings
 
 
+}
+
+function getTargetTime(answers) {
+  return answers
+  .filter(answer => answer.question === "targetTime")
+  .map(answer => answer.answer)
 }
 
 // get all (not) completed sessions
@@ -441,3 +486,33 @@ export function ChartLineDefault( {chartData} ) {
         </ResponsiveContainer>
     );
   }
+
+  const fetchUserAnswers = async () => {
+    try {
+      const response = await fetch("http://localhost:3000/api/answers/user", {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
+        },
+      });
+      const data = await response.json();
+      if (data.success) {
+        return data.data;
+      }
+    } catch (error) {
+      console.error("Failed to fetch user answers:", error);
+      toast.error("Failed to load your questionnaire answers");
+    }
+  };
+
+    // // Transform answers into the format needed for display
+    // const personalQuestions = userAnswers
+    // .filter((answer) => answer.question !== "stravaConnection")
+    // .map((answer) => ({
+    //   question: formatQuestionText(answer.question),
+    //   answer: formatAnswer(answer.question, answer.answer),
+    //   answers:
+    //     answer.question === "sportsToImprove"
+    //       ? formatAnswer(answer.question, answer.answer)
+    //       : null,
+    //   color: "bg-purple-600",
+    // }));
