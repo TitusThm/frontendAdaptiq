@@ -395,6 +395,19 @@ export default function Dashboard() {
     // eslint-disable-next-line
   }, [token]);
 
+  // Handle opening activity details from URL parameter
+  useEffect(() => {
+    const activityId = searchParams.get('activity');
+    if (activityId && activities.length > 0) {
+      const activity = activities.find(a => a._id === activityId);
+      if (activity) {
+        setDetailActivity(activity);
+        // Clean up the URL parameter
+        setSearchParams({});
+      }
+    }
+  }, [activities, searchParams, setSearchParams]);
+
   // Handle training plan creation from questionnaire
   useEffect(() => {
     const creating = searchParams.get('creating');
