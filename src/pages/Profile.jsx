@@ -134,10 +134,13 @@ export default function Profile() {
   const [userAnswers, setUserAnswers] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+
+  // Modal states
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [premiumModalTrigger, setPremiumModalTrigger] =
     useState("questionnaire");
+
   const [hasActiveTrainingPlan, setHasActiveTrainingPlan] = useState(false);
   const [planEndDate, setPlanEndDate] = useState(null);
   const [isCheckingPlans, setIsCheckingPlans] = useState(false);
@@ -164,7 +167,8 @@ export default function Profile() {
   // Check if user is premium using helper utility
   const isPremium = isPremiumUser(userData);
 
-  const fetchAchievements = async () => {
+  // Fetch achievements
+  const fetchAchievements = useCallback(async () => {
     try {
       const response = await getAchievements();
       if (response.success) {
@@ -174,8 +178,9 @@ export default function Profile() {
       console.error("Failed to fetch achievements:", error);
       toast.error("Failed to load achievements");
     }
-  };
+  }, [setAchievements]);
 
+  // Fetch user answers
   const fetchUserAnswers = useCallback(async () => {
     try {
       const response = await fetch("http://localhost:3000/api/answers/user", {
@@ -193,6 +198,7 @@ export default function Profile() {
     }
   }, [setUserAnswers]);
 
+  // Check if user has active training plan
   const checkActiveTrainingPlan = useCallback(async () => {
     try {
       setIsCheckingPlans(true);
@@ -240,6 +246,7 @@ export default function Profile() {
     }
   }, [setHasActiveTrainingPlan, setPlanEndDate, setIsCheckingPlans]);
 
+  // Fetch weekly goals
   const fetchWeeklyGoals = useCallback(async () => {
     try {
       const token = localStorage.getItem("authToken");
@@ -253,6 +260,7 @@ export default function Profile() {
     }
   }, [setWeeklyGoalsData]);
 
+  // Fetch user data
   const fetchUserData = useCallback(async () => {
     try {
       const data = await getUser();
@@ -274,6 +282,7 @@ export default function Profile() {
     setIsLoading,
   ]);
 
+  // Fetch user data and achievements
   useEffect(() => {
     if (authUser) {
       setIsLoading(true);
@@ -281,10 +290,9 @@ export default function Profile() {
         setIsLoading(false);
       });
     }
-  }, [authUser, fetchUserData]);
+  }, [authUser, fetchAchievements, fetchUserData]);
 
-  // These handlers are moved to ProfileHeader component
-
+  // Handle delete account
   const handleDeleteAccount = async () => {
     try {
       await deleteAccount();
@@ -364,8 +372,6 @@ export default function Profile() {
     }
   };
 
-  // Removed duplicate handlePrivacyChange - now handled in ProfileSettings component
-
   // Update notification setting
   const handleNotificationChange = async (checked) => {
     if (isUpdatingNotification) return;
@@ -427,7 +433,7 @@ export default function Profile() {
           />
 
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            {/* Left Column - Main Content */}
+            {/* Left Column*/}
             <div className="xl:col-span-2 space-y-6">
               <WeeklyGoals weeklyGoalsData={weeklyGoalsData} />
 
@@ -441,7 +447,7 @@ export default function Profile() {
               />
             </div>
 
-            {/* Right Column - Sidebar */}
+            {/* Right Column  */}
             <div className="space-y-6">
               <SubscriptionPlan userData={userData} />
 
@@ -469,6 +475,7 @@ export default function Profile() {
         </div>
       )}
 
+      {/* Modals */}
       <DeleteModal
         isOpen={showDeleteModal}
         onClose={handleCancelDelete}
