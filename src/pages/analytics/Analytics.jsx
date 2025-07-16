@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
 import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line } from "recharts";
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription,CardAction } from "@/components/ui/card";
 import {
     Select,
     SelectContent,
@@ -114,29 +114,94 @@ export default function Analytics() {
         fetchData();
     }, [selectedTimeFrame])
 
+    let adaptStatus, adaptMessage, adaptBg, adaptBorder, adaptText, adaptIcon;
+    if (overallKmDifferenceTillToday > 5) {
+      adaptStatus = "ahead";
+      adaptMessage = "We have noticed you are ahead of the plan! Would you like to increase your intensity?";
+      adaptBg = "bg-green-50";
+      adaptBorder = "border-green-200";
+      adaptText = "text-green-700";
+      adaptIcon = "⬆️"; // or use a suitable icon
+    } else if (overallKmDifferenceTillToday < -5) {
+      adaptStatus = "behind";
+      adaptMessage = "We have noticed you are behind the plan! Would you like to decrease your intensity?";
+      adaptBg = "bg-red-50";
+      adaptBorder = "border-red-200";
+      adaptText = "text-red-700";
+      adaptIcon = "⬇️"; // or use a suitable icon
+    } else {
+      adaptStatus = "on track";
+      adaptMessage = "We have noticed you are on track! Keep up the good work!";
+      adaptBg = "bg-blue-50";
+      adaptBorder = "border-blue-200";
+      adaptText = "text-blue-700";
+      adaptIcon = "✅"; // or use a suitable icon
+    }
+
     return (
         <div className="m-5">
             <h1 className="text-3xl font-bold mb-6 text-primary">Training Analytics</h1>
-            <div className="grid grid-cols-4 gap-4 my-6">
-              <SummaryCard title="Plan Progress (%)" value={overallTrainingPlanProgress} />
-              <SummaryCard title="Plan Progress (by KM)" value={overallPrograssTillToday} />
-              <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={currentTimeFrameProgress} />
-              <Card className="text-center">
+            <div className="grid grid-cols-3 gap-4 items-strech">
+              <div className="col-span-2">
+              <Card className="my-3 shadow-lg">
                 <CardHeader>
-                  <CardTitle>Status</CardTitle>
+                  <CardTitle>Training Progress Overview</CardTitle>
+                  {/* <CardDescription>See how you have progressed in your training!</CardDescription> */}
                 </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-semibold">
-                    You are {
-                      overallKmDifferenceTillToday > 0
-                        ? "ahead"
-                        : overallKmDifferenceTillToday < 0
-                          ? "behind"
-                          : "on track"
-                    } by {Math.abs(overallKmDifferenceTillToday)} KM
-                  </div>
-                </CardContent>
+                <div className="grid grid-cols-4 gap-4 mx-6">
+                  
+                  <SummaryCard title="Plan Progress (%)" value={overallTrainingPlanProgress} />
+                  <SummaryCard title="Plan Progress (by KM)" value={overallPrograssTillToday} />
+                  <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={currentTimeFrameProgress} />
+                  <Card className="text-center">
+                    <CardHeader>
+                      <CardTitle>Status</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-semibold">
+                        You are {
+                          overallKmDifferenceTillToday > 0
+                            ? "ahead"
+                            : overallKmDifferenceTillToday < 0
+                              ? "behind"
+                              : "on track"
+                        } by {Math.abs(overallKmDifferenceTillToday)} KM
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               </Card>
+              </div>
+              <div className="col-span-1 h-full self-stretch">
+                <Card className={`my-3 p-4 rounded-lg border-2 ${adaptBg} ${adaptBorder} transition-all duration-300`}>
+                  <CardHeader>
+                    <CardTitle className={`flex items-center gap-2 ${adaptText}`}>
+                      {adaptIcon} Adaptiq Recommendation
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className={`text-lg font-semibold ${adaptText}`}>
+                      {adaptMessage}
+                    </div>
+                      
+                    <button
+                      className={`px-6 my-3 py-2 rounded-md font-medium shadow transition-colors duration-200
+                        ${adaptStatus === "ahead"
+                          ? "bg-green-600 hover:bg-green-700 text-white"
+                          : adaptStatus === "behind"
+                            ? "bg-red-600 hover:bg-red-700 text-white"
+                            : "bg-blue-600 hover:bg-blue-700 text-white"
+                        }`}
+                      onClick={() => {
+                        // TODO: Implement adapt plan logic here
+                        alert("Adapt plan functionality coming soon!");
+                      }}
+                    >
+                      Adapt Plan
+                    </button>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
             <Card className="shadow-lg">
               <CardHeader>
