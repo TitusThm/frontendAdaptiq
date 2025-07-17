@@ -9,8 +9,8 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { isPremiumUser } from "@/utils/premiumHelper";
-import { getTrainingPlans } from "@/services/trainingPlanService";
-import { getUserWeeklyGoals } from "@/services/weeklyGoalsService";
+import { getTrainingPlans } from "@/api/trainingsplan/trainingPlan";
+import { getUserWeeklyGoals } from "@/api/weeklyGoals/weeklyGoalsService";
 import { changePassword, validateCurrentPassword } from "@/api/auth/auth";
 import { getAchievements } from "@/api/achievement/achievements";
 

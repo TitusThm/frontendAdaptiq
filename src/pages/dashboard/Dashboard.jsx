@@ -8,7 +8,7 @@ import { ActivityDetails } from "../../components/ActivityDetails";
 import { getUserActivities, deleteActivity } from "../../services/activityService";
 import { format } from "date-fns";
 import { useAuth } from "../../contexts/AuthContext";
-import { getNextTrainingSession, getTrainingPlans } from "../../services/trainingPlanService";
+import { getNextTrainingSession, getTrainingPlans } from "../../api/trainingsplan/trainingPlan";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "../../components/ui/dropdown-menu";
 import { formatSessionType, formatGoalType, formatIntensity } from "../../utils/formatters";

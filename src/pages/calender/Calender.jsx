@@ -1,96 +1,45 @@
-import { Input } from "../../components/ui/input";
-import { Button } from "../../components/ui/button";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Crown,
-  Calendar as CalendarIcon,
-  Footprints,
-  Bike,
-  Waves,
-  Layers,
-  Moon,
-  CheckCircle,
-  X,
-} from "lucide-react";
-import { Dialog } from "../../components/ui/dialog";
-import { DialogContent, DialogTitle } from "../../components/ui/dialog";
-import {
-  getTrainingPlans,
-  exportTrainingPlanICS,
-  updateTrainingSession,
-} from "../../services/trainingPlanService";
-import { sendChatMessage } from "../../services/chatService";
-import { getUser } from "../../api/user/user";
-import { isPremiumUser, handlePremiumError } from "../../utils/premiumHelper";
-import { formatSessionType, formatIntensity } from "../../utils/formatters";
-import { updateNotificationSetting } from "../../api/user/user";
+import { getTrainingPlans, updateTrainingSession, exportTrainingPlanICS } from "../../api/trainingsplan/trainingPlan";
+import { getUser, updateNotificationSetting } from "../../api/user/user";
+import { isPremiumUser } from "../../utils/premiumHelper";
 import { toast } from "sonner";
+import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "../../components/ui/tooltip";
 import { Label } from "../../components/ui/label";
+import { Crown, Calendar as CalendarIcon } from "lucide-react";
+import CalendarHeader from "../../components/calendar/CalendarHeader";
+import { 
+  Tooltip, 
+  TooltipContent, 
+  TooltipProvider, 
+  TooltipTrigger 
+} from "../../components/ui/tooltip";
+
+import ChatInterface from "../../components/calendar/ChatInterface";
+import PremiumModal from "../../components/calendar/PremiumModal";
+import CalendarGrid from "../../components/calendar/CalendarGrid";
+import TrainingSessionModal from "../../components/calendar/TrainingSessionModal";
 
 export default function Calender() {
-  const [input, setInput] = useState("");
-  const [chatHistory, setChatHistory] = useState([
-    {
-      type: "ai",
-      content:
-        "Hi! I'm Q, your AI sports assistant. I can help you with training plans, cycling, running, swimming, and performance optimization. Ask me anything about your fitness journey!",
-    },
-  ]);
-  const [loading, setLoading] = useState(false); // for chat
   const [date, setDate] = useState(new Date());
   const [trainingPlans, setTrainingPlans] = useState({});
   const [selectedSession, setSelectedSession] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [userData, setUserData] = useState(null);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
-  const [premiumModalTrigger, setPremiumModalTrigger] = useState("chat"); // 'chat' or 'export'
+  const [premiumModalTrigger, setPremiumModalTrigger] = useState("chat");
+  const [chatInput, setChatInput] = useState("");
+  const [hasActiveTrainingPlan, setHasActiveTrainingPlan] = useState(false);
+  const [isUpdatingSession, setIsUpdatingSession] = useState(false);
+  const [notificationEnabled, setNotificationEnabled] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isUpdatingNotification, setIsUpdatingNotification] = useState(false);
+  
   const navigate = useNavigate();
   const location = useLocation();
   const { token, user } = useAuth();
-  const [hasActiveTrainingPlan, setHasActiveTrainingPlan] = useState(false);
-  // Fetch active training plan status
-  useEffect(() => {
-    const fetchActivePlan = async () => {
-      try {
-        if (!token) return;
-        const plans = await getTrainingPlans(token);
-        const now = new Date();
-        now.setHours(23, 59, 59, 999);
-        let latestPlanEndDate = null;
-        const hasActivePlans = plans.some((plan) => {
-          if (!plan.trainingSessions || plan.trainingSessions.length === 0) {
-            return false;
-          }
-          const planEndDate = new Date(
-            Math.max(
-              ...plan.trainingSessions.map((session) =>
-                new Date(session.scheduledDate).getTime()
-              )
-            )
-          );
-          if (!latestPlanEndDate || planEndDate > latestPlanEndDate) {
-            latestPlanEndDate = planEndDate;
-          }
-          return planEndDate >= now;
-        });
-        setHasActiveTrainingPlan(hasActivePlans);
-      } catch {
-        setHasActiveTrainingPlan(false);
-      }
-    };
-    if (user) fetchActivePlan();
-  }, [user, token]);
 
   // Check if user is premium using helper utility
   const isPremium = isPremiumUser(userData);
@@ -113,106 +62,60 @@ export default function Calender() {
 
   // Check authentication
   useEffect(() => {
-    console.log("Auth check - Token:", token ? "present" : "missing");
-    console.log("Auth check - User:", user ? "present" : "missing");
-    console.log(
-      "Local Storage Token:",
-      localStorage.getItem("authToken") ? "present" : "missing"
-    );
-
     if (!token || !user) {
-      console.log("Redirecting to login due to missing auth");
       navigate("/login");
       return;
     }
   }, [token, user, navigate]);
 
+  // Helper functions for cleaner code
+  const getDateKey = (date) => new Date(date).toLocaleDateString("en-CA");
+
+  const checkRaceDay = (session, plan) => {
+    if (session.isRaceDay) return true;
+    if (!plan.goal?.endDate) return false;
+    return getDateKey(session.scheduledDate) === getDateKey(plan.goal.endDate);
+  };
+
   // Fetch training plans function
   const fetchTrainingPlans = useCallback(async () => {
     try {
       if (!token || !user) {
-        console.log("No token or user available, skipping fetch");
         return;
       }
-
       const plans = await getTrainingPlans(token);
-      // Convert array of training plans to object indexed by date
+      
+      // Set active training plan status based on whether we have plans
+      setHasActiveTrainingPlan(plans && plans.length > 0);
+      
+      if (!plans || plans.length === 0) {
+        setTrainingPlans({});
+        return;
+      }
+      
+      const plan = plans[0];
       const plansObject = {};
-      plans.forEach((plan) => {
-        plan.trainingSessions.forEach((session) => {
-          const localDate = new Date(session.scheduledDate);
-          const dateStr = localDate.toLocaleDateString("en-CA");
-
-          // Check if this session is on the goal's end date (race day)
-          const isOnGoalEndDate =
-            plan.goal &&
-            plan.goal.endDate &&
-            new Date(plan.goal.endDate).toLocaleDateString("en-CA") === dateStr;
-
-          const isRaceDay = session.isRaceDay || isOnGoalEndDate;
-
-          plansObject[dateStr] = {
-            ...session, // Store the full session object!
-            isRaceDay: isRaceDay, // Update the isRaceDay flag
-            color: isRaceDay
-              ? "bg-purple-100 text-purple-800 border-2 border-purple-400"
-              : getColorForType(session.type),
-          };
-        });
-
-        // Race day detection is now handled automatically by checking goal end date
+      // Convert training sessions to object indexed by date
+      plan.trainingSessions.forEach((session) => {
+        const dateStr = getDateKey(session.scheduledDate);
+        plansObject[dateStr] = {
+          ...session,
+          isRaceDay: checkRaceDay(session, plan),
+        };
       });
       setTrainingPlans(plansObject);
-
-      // Only add mock data if we successfully fetched and have no plans
-      if (Object.keys(plansObject).length === 0) {
-        console.log("No existing plans found, adding mock data...");
-        // Optionally handle mock data
-      }
     } catch (error) {
       console.error("Error fetching training plans:", error);
-      console.error("Error response:", error.response);
-      console.error("Request headers:", error.config?.headers);
-
-      if (error.response?.status === 401) {
-        const storedToken = localStorage.getItem("authToken");
-        console.log(
-          "401 error - Stored token:",
-          storedToken ? storedToken.substring(0, 50) + "..." : "missing"
-        );
-        console.log(
-          "401 error - Context token:",
-          token ? token.substring(0, 50) + "..." : "missing"
-        );
-
-        if (!storedToken) {
-          console.log("No token in localStorage, redirecting to login...");
-          navigate("/login");
-          return;
-        }
-
-        if (storedToken !== token) {
-          console.log("Token mismatch detected, reloading page...");
-          window.location.reload();
-          return;
-        }
-
-        console.log("Token invalid, redirecting to login...");
-        navigate("/login");
-      }
+      setHasActiveTrainingPlan(false);
     }
-  }, [token, user, navigate]);
+  }, [token, user]);
 
   // Initial fetch of training plans
   useEffect(() => {
-    // Only fetch if we have authentication
     if (token && user) {
-      console.log("Starting fetch with token:", token.substring(0, 50) + "...");
       fetchTrainingPlans();
-    } else {
-      console.log("Skipping fetch - no token or user");
     }
-  }, [token, user, navigate, fetchTrainingPlans]);
+  }, [token, user, fetchTrainingPlans]);
 
   // Effect: Open session modal if session query param is present
   useEffect(() => {
@@ -230,183 +133,33 @@ export default function Calender() {
     }
   }, [location.search, trainingPlans]);
 
-  const getColorForType = (type) => {
-    switch (type) {
-      case "RUNNING":
-        return "bg-green-100 text-green-800";
-      case "CYCLING":
-        return "bg-yellow-100 text-yellow-800";
-      case "SWIMMING":
-        return "bg-blue-100 text-blue-800";
-      case "MULTI_SPORT":
-        return "bg-orange-100 text-orange-800";
-      case "REST":
-        return "bg-gray-100 text-gray-800";
-      case "REST_DAY":
-        return "bg-gray-100 text-gray-800";
-      default:
-        return "bg-yellow-100 text-yellow-800";
-    }
+  // Premium modal handlers
+  const handlePremiumModalOpen = (trigger, input = "") => {
+    setPremiumModalTrigger(trigger);
+    setChatInput(input);
+    setShowPremiumModal(true);
   };
 
-  const getIconForType = (type) => {
-    switch (type) {
-      case "RUNNING":
-        return <Footprints className="w-3 h-3" />;
-      case "CYCLING":
-        return <Bike className="w-3 h-3" />;
-      case "SWIMMING":
-        return <Waves className="w-3 h-3" />;
-      case "MULTI_SPORT":
-        return <Layers className="w-3 h-3" />;
-      case "REST":
-        return <Moon className="w-3 h-3" />;
-      default:
-        return null;
-    }
+  const handlePremiumModalClose = () => {
+    setShowPremiumModal(false);
+    setChatInput("");
   };
 
-  const sendMessage = async () => {
-    if (!input.trim()) return;
-
-    // Check for premium access before sending message
-    if (!isPremium) {
-      setPremiumModalTrigger("chat");
-      setShowPremiumModal(true);
-      return;
-    }
-
-    try {
-      setLoading(true);
-
-      if (!token) {
-        setChatHistory((prev) => [
-          ...prev,
-          {
-            type: "error",
-            content: "You must be logged in to use this feature",
-          },
-        ]);
-        navigate("/login");
-        return;
-      }
-
-      // Add user message to chat history
-      setChatHistory((prev) => [...prev, { type: "user", content: input }]);
-
-      const response = await sendChatMessage({ input, token });
-      setChatHistory((prev) => [
-        ...prev,
-        { type: "ai", content: response.response },
-      ]);
-      setInput(""); // Clear input after successful send
-    } catch (error) {
-      console.error("Error sending message:", error);
-
-      // Use helper function for standardized premium error handling
-      const errorHandled = handlePremiumError(
-        error,
-        setShowPremiumModal,
-        navigate,
-        setChatHistory
-      );
-
-      if (!errorHandled) {
-        // Handle all other errors with user-friendly messages
-        const userMessage =
-          error.userMessage ||
-          error.message ||
-          "Failed to send message. Please try again.";
-        setChatHistory((prev) => [
-          ...prev,
-          { type: "error", content: userMessage },
-        ]);
-      }
-    } finally {
-      setLoading(false);
-    }
+  // Session handlers
+  const handleSessionClick = (session) => {
+    setSelectedSession(session);
+    setIsModalOpen(true);
   };
 
-  // Handle input key press
-  const handleKeyPress = (e) => {
-    if (e.key === "Enter") {
-      if (!isPremium) {
-        setPremiumModalTrigger("chat");
-        setShowPremiumModal(true);
-      } else {
-        sendMessage();
-      }
-    }
-  };
-
-  // Export ICS
-  const handleExport = async () => {
-    // Check for premium access before exporting
-    if (!isPremium) {
-      setPremiumModalTrigger("export");
-      setShowPremiumModal(true);
-      return;
-    }
-
-    try {
-      const data = await exportTrainingPlanICS(token);
-      const blob = new Blob([data], { type: "text/calendar" });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", "training-plan.ics");
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error("Error exporting .ics calendar:", error);
-      setChatHistory((prev) => [
-        ...prev,
-        {
-          type: "error",
-          content: "Failed to export training calendar. Please try again.",
-        },
-      ]);
-    }
-  };
-
-  // Notification state and handler
-  const [notificationEnabled, setNotificationEnabled] = useState(false);
-  const [isUpdatingNotification, setIsUpdatingNotification] = useState(false);
-  const handleNotificationChange = async (checked) => {
-    if (isUpdatingNotification) return;
-    if (!isPremium && hasActiveTrainingPlan) {
-      setPremiumModalTrigger("notifications");
-      setShowPremiumModal(true);
-      return;
-    }
-    setIsUpdatingNotification(true);
-    try {
-      await updateNotificationSetting(checked);
-      setNotificationEnabled(checked);
-      toast.success("Notification settings updated");
-    } catch {
-      // Optionally show error
-    } finally {
-      setIsUpdatingNotification(false);
-    }
-  };
-
-  /**
-   * Marks session as skipped
-   * - Sets session status to skipped (completed: false, skipped: true)
-   * - Clears any linked activity
-   * - Only works for sessions on or before today
-   */
   const handleSkipSession = async (session) => {
-    const dateStr = new Date(session.scheduledDate).toLocaleDateString("en-CA");
+    const dateStr = getDateKey(session.scheduledDate);
 
     try {
+      setIsUpdatingSession(true);
       await updateTrainingSession(token, session._id, {
         completed: false,
         skipped: true,
-        activity: null, // Clear activity when marking as skipped
+        activity: null
       });
       setTrainingPlans((prev) => {
         const updated = { ...prev };
@@ -419,32 +172,26 @@ export default function Calender() {
         }
         return updated;
       });
+      toast.success("Session marked as skipped");
+      setSelectedSession(null);
+      setIsModalOpen(false);
     } catch (error) {
-      alert(
-        "Failed to update session: " +
-          (error.response?.data?.error || error.message)
-      );
+      toast.error("Failed to update session: " + (error.response?.data?.error || error.message));
+    } finally {
+      setIsUpdatingSession(false);
     }
-    setSelectedSession(null);
-    setIsModalOpen(false);
   };
 
-  /**
-   * Marks session as completed
-   * - Sets session status to completed (completed: true, skipped: false)
-   * - Preserves any linked activity
-   * - Only works for sessions on or before today
-   */
   const handleCompleteSession = async (session) => {
-    const dateStr = new Date(session.scheduledDate).toLocaleDateString("en-CA");
+    const dateStr = getDateKey(session.scheduledDate);
 
     try {
+      setIsUpdatingSession(true);
       await updateTrainingSession(token, session._id, {
         completed: true,
         skipped: false,
-        activity: session.activity, // Preserve existing activity link
+        activity: session.activity
       });
-      // Update frontend state
       setTrainingPlans((prev) => {
         const updated = { ...prev };
         if (updated[dateStr]) {
@@ -456,326 +203,97 @@ export default function Calender() {
         }
         return updated;
       });
+      toast.success("Session marked as completed");
+      setSelectedSession(null);
+      setIsModalOpen(false);
     } catch (error) {
-      alert(
-        "Failed to update session: " +
-          (error.response?.data?.error || error.message)
-      );
+      toast.error("Failed to update session: " + (error.response?.data?.error || error.message));
+    } finally {
+      setIsUpdatingSession(false);
     }
-    setSelectedSession(null);
-    setIsModalOpen(false);
+  };
+
+  // Export handler
+  const handleExport = async () => {
+    // Check for premium access before exporting
+    if (!isPremium) {
+      handlePremiumModalOpen("export");
+      return;
+    }
+    
+    try {
+      setIsExporting(true);
+      const data = await exportTrainingPlanICS(token);
+      const blob = new Blob([data], { type: "text/calendar" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "training-plan.ics");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success("Training calendar exported successfully!");
+    } catch (error) {
+      toast.error("Failed to export training calendar. Please try again.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  // Notification handler
+  const handleNotificationChange = async (checked) => {
+    if (isUpdatingNotification) return;
+    if (!isPremium && hasActiveTrainingPlan) {
+      handlePremiumModalOpen("notifications");
+      return;
+    }
+    
+    setIsUpdatingNotification(true);
+    try {
+      await updateNotificationSetting(checked);
+      setNotificationEnabled(checked);
+      toast.success("Notification settings updated");
+    } catch {
+      toast.error("Failed to update notification settings. Please try again.");
+    } finally {
+      setIsUpdatingNotification(false);
+    }
   };
 
   return (
     <>
-      {/* Premium Required Modal - unified paywall for all premium features */}
-      {showPremiumModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-8 max-w-md mx-4 text-center">
-            {/* Crown icon for premium branding */}
-            <div className="flex justify-center mb-4">
-              <div className="bg-gradient-to-br from-purple-500 to-purple-700 rounded-full p-4">
-                <Crown className="w-8 h-8 text-white" />
-              </div>
-            </div>
-            {/* Dynamic title based on which feature triggered the modal */}
-            <h3 className="text-2xl font-bold mb-4 text-gray-800">
-              {premiumModalTrigger === "chat"
-                ? "ASK Q"
-                : premiumModalTrigger === "export"
-                ? "Calendar Export"
-                : premiumModalTrigger === "notifications"
-                ? "Email Notifications"
-                : "Premium Feature"}
-            </h3>
-            {/* Feature-specific messaging to explain what user is missing */}
-            <p className="text-gray-600 mb-6">
-              {premiumModalTrigger === "chat" ? (
-                input.trim() ? (
-                  <>
-                    Great question! The AI Sports Assistant Q is available for
-                    Premium users only. Upgrade now to get personalized answers
-                    to "
-                    <em>
-                      {input.length > 50
-                        ? input.substring(0, 50) + "..."
-                        : input}
-                    </em>
-                    " and all your other fitness questions!
-                  </>
-                ) : (
-                  <>
-                    The AI Sports Assistant Q is available for Premium users
-                    only. Upgrade now to get personalized training advice and
-                    answers to all your fitness questions!
-                  </>
-                )
-              ) : premiumModalTrigger === "export" ? (
-                <>
-                  Export your training plan as an ICS file to add it to your
-                  personal calendar. This premium feature lets you keep all your
-                  training sessions organized across all your devices!
-                </>
-              ) : premiumModalTrigger === "notifications" ? (
-                <>
-                  Enable email notifications to receive updates about your
-                  training and achievements.
-                </>
-              ) : null}
-            </p>
-            <div className="flex gap-3 justify-center">
-              <Button
-                variant="outline"
-                onClick={() => setShowPremiumModal(false)}
-                className="px-6"
-              >
-                Cancel
-              </Button>
-              {/* Main CTA button - routes to premium page */}
-              <Button
-                onClick={() => {
-                  setShowPremiumModal(false);
-                  navigate("/premium");
-                }}
-                className="bg-purple-600 hover:bg-purple-700 px-6"
-              >
-                {premiumModalTrigger === "chat"
-                  ? "Unlock AI Assistant"
-                  : premiumModalTrigger === "export"
-                  ? "Enable Calendar Export"
-                  : premiumModalTrigger === "notifications"
-                  ? "Enable Email Notifications"
-                  : "Upgrade"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Premium Modal */}
+      <PremiumModal
+        isOpen={showPremiumModal}
+        onClose={handlePremiumModalClose}
+        trigger={premiumModalTrigger}
+        input={chatInput}
+      />
 
       <div className="flex flex-1 gap-6 p-6 max-w-[2000px] mx-auto">
         {/* Left side - Chat Interface */}
-        <div className="w-1/3 flex flex-col bg-white rounded-lg shadow-lg p-6 relative max-h-[80vh] min-h-[500px]">
-          <h2 className="text-2xl font-bold mb-6 text-center">
-            <span className="text-black">ASK </span>
-            <span className="text-purple-600">Q</span>
-          </h2>
-          <div className="flex-1 overflow-y-auto space-y-4 min-h-0 pr-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-            {chatHistory.map((message, index) => (
-              <div
-                key={index}
-                className={`rounded-lg p-4 ${
-                  message.type === "user"
-                    ? "bg-purple-50 ml-8"
-                    : message.type === "error"
-                    ? "bg-red-50 text-red-800"
-                    : "bg-gray-50 mr-8"
-                }`}
-              >
-                <strong className="block mb-2 text-purple-600">
-                  {message.type === "user"
-                    ? "You"
-                    : message.type === "error"
-                    ? "Error"
-                    : "Q"}
-                  :
-                </strong>
-                <p className="whitespace-pre-wrap">
-                  {typeof message.content === "object"
-                    ? message.content.output_text ||
-                      JSON.stringify(message.content, null, 2)
-                    : message.content}
-                </p>
-              </div>
-            ))}
-            {/* Add some bottom padding to ensure last message isn't hidden behind input */}
-            <div className="h-4"></div>
-          </div>
-
-          {/* Sticky input at bottom */}
-          <div className="mt-4 flex gap-4 relative bg-white border-t pt-4">
-            <Input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              className="flex-1"
-              placeholder="Ask about your training plan..."
-              onKeyPress={handleKeyPress}
-            />
-            <div className="relative">
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      onClick={() =>
-                        isPremium
-                          ? sendMessage()
-                          : (setPremiumModalTrigger("chat"),
-                            setShowPremiumModal(true))
-                      }
-                      disabled={loading || (isPremium && !input.trim())}
-                      className="bg-purple-600 hover:bg-purple-700"
-                    >
-                      {loading ? "Sending..." : "Ask"}
-                    </Button>
-                  </TooltipTrigger>
-                  {!isPremium && (
-                    <TooltipContent side="top" align="center">
-                      Premium feature - Click to upgrade!
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-          </div>
-        </div>
+        <ChatInterface
+          token={token}
+          isPremium={isPremium}
+          onPremiumModalOpen={handlePremiumModalOpen}
+        />
 
         {/* Right side - Calendar View */}
         <div className="flex-1 bg-white rounded-lg shadow-lg p-6 flex flex-col">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold">Training Calendar</h2>
-            <div className="flex items-center gap-4">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-10 w-10 rounded-full border-none"
-                onClick={() =>
-                  setDate(
-                    (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1)
-                  )
-                }
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </Button>
-              <span className="text-lg font-medium">
-                {date.toLocaleDateString("en-US", {
-                  month: "long",
-                  year: "numeric",
-                })}
-              </span>
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-10 w-10 rounded-full border-none"
-                onClick={() =>
-                  setDate(
-                    (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1)
-                  )
-                }
-              >
-                <ChevronRight className="h-6 w-6" />
-              </Button>
-            </div>
-          </div>
+          <CalendarHeader
+            date={date}
+            setDate={setDate}
+          />
 
-          <div className="calendar-wrapper">
-            <div>
-              <div className="grid grid-cols-7 gap-2 md:gap-4 mb-2 md:mb-4">
-                {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((day) => (
-                  <div
-                    key={day}
-                    className="text-center font-medium text-gray-500 text-sm md:text-base"
-                  >
-                    {day}
-                  </div>
-                ))}
-              </div>
-              <div className="grid grid-cols-7 gap-2 md:gap-4">
-                {Array.from({ length: 42 }, (_, i) => {
-                  // Get the first day of the current month
-                  const firstDayOfMonth = new Date(
-                    date.getFullYear(),
-                    date.getMonth(),
-                    1
-                  );
-                  // Calculate the day offset to start the calendar grid (Monday = 0)
-                  const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
-                  // Calculate the actual date for this grid position
-                  const d = new Date(
-                    date.getFullYear(),
-                    date.getMonth(),
-                    i - startOffset + 1
-                  );
-                  const dateStr = d.toLocaleDateString("en-CA"); // Use consistent date formatting
-                  const isCurrentMonth = d.getMonth() === date.getMonth();
-                  const isSelected = d.toDateString() === date.toDateString();
-                  const isToday =
-                    d.toDateString() === new Date().toDateString();
-                  const hasTraining = dateStr in trainingPlans;
+          <CalendarGrid
+            date={date}
+            setDate={setDate}
+            trainingPlans={trainingPlans}
+            onSessionClick={handleSessionClick}
+          />
 
-                  return (
-                    <div
-                      key={i}
-                      className={`
-                                                h-16 md:h-20 p-1 md:p-2 rounded-lg relative cursor-pointer break-words
-                                                ${
-                                                  !isCurrentMonth
-                                                    ? "!text-gray-400"
-                                                    : ""
-                                                } 
-                                                ${
-                                                  isSelected
-                                                    ? "ring-2 ring-purple-600"
-                                                    : ""
-                                                }
-                                                ${
-                                                  isToday
-                                                    ? "ring-2 ring-red-400"
-                                                    : ""
-                                                }
-                                                ${
-                                                  hasTraining
-                                                    ? trainingPlans[dateStr]
-                                                        .isRaceDay
-                                                      ? "bg-purple-100 text-purple-800 border-2 border-purple-400 shadow-lg"
-                                                      : trainingPlans[dateStr]
-                                                          .color
-                                                    : "hover:bg-gray-50"
-                                                }
-                                            `}
-                      onClick={() => {
-                        if (hasTraining) {
-                          const session = {
-                            ...trainingPlans[dateStr],
-                            scheduledDate: d.toISOString(),
-                          };
-                          setSelectedSession(session);
-                          setIsModalOpen(true);
-                        } else {
-                          setDate(new Date(d));
-                        }
-                      }}
-                    >
-                      <div className="absolute top-1 md:top-2 left-1 md:left-2 right-1 md:right-2 flex justify-between items-center">
-                        <span className="font-medium text-sm md:text-base">
-                          {d.getDate()}
-                        </span>
-                        {hasTraining &&
-                          (trainingPlans[dateStr].isRaceDay ? (
-                            <Crown className="w-3 h-3 text-purple-600" />
-                          ) : (
-                            getIconForType(trainingPlans[dateStr].type)
-                          ))}
-                      </div>
-                      {hasTraining && (
-                        <div
-                          className={`mt-5 md:mt-6 text-[10px] md:text-sm line-clamp-2 ${
-                            trainingPlans[dateStr].isRaceDay ? "font-bold" : ""
-                          }`}
-                          title={
-                            trainingPlans[dateStr].title ||
-                            formatSessionType(trainingPlans[dateStr].type)
-                          }
-                        >
-                          {trainingPlans[dateStr].title ||
-                            formatSessionType(trainingPlans[dateStr].type)}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
+          {/* Controls below calendar */}
           <div className="flex justify-end gap-4 mt-6 pt-4 border-t">
             <TooltipProvider>
               <Tooltip>
@@ -805,6 +323,7 @@ export default function Calender() {
                 )}
               </Tooltip>
             </TooltipProvider>
+            
             {/* Export Button */}
             <div className="relative group">
               <TooltipProvider>
@@ -813,10 +332,39 @@ export default function Calender() {
                     <Button
                       variant="outline"
                       onClick={handleExport}
+                      disabled={isExporting}
                       className="flex items-center gap-2"
                     >
-                      <CalendarIcon className="w-4 h-4" />
-                      Export
+                      {isExporting ? (
+                        <>
+                          <svg
+                            className="animate-spin -ml-1 mr-2 h-4 w-4"
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                          >
+                            <circle
+                              className="opacity-25"
+                              cx="12"
+                              cy="12"
+                              r="10"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                            ></circle>
+                            <path
+                              className="opacity-75"
+                              fill="currentColor"
+                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                            ></path>
+                          </svg>
+                          Exporting...
+                        </>
+                      ) : (
+                        <>
+                          <CalendarIcon className="w-4 h-4" />
+                          Export
+                        </>
+                      )}
                     </Button>
                   </TooltipTrigger>
                   {!isPremium && (
@@ -833,182 +381,16 @@ export default function Calender() {
           </div>
         </div>
 
+        {/* Training Session Modal */}
         <TrainingSessionModal
           session={selectedSession}
           open={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           onSkip={handleSkipSession}
           onComplete={handleCompleteSession}
+          isUpdatingSession={isUpdatingSession}
         />
       </div>
     </>
-  );
-}
-
-/**
- * Training Session Modal Component
- *
- * Displays session details and provides action buttons for status management:
- * - FUTURE SESSIONS: Both buttons disabled (view-only)
- * - TODAY/PAST SESSIONS:
- *   • Planned status: Both buttons available
- *   • Completed status: "Done" button greyed out, "Skip" button available
- *   • Skipped status: "Skip" button greyed out, "Done" button available
- * - RACE DAYS: No action buttons (special events)
- *
- * Users can change status by clicking the opposite action button.
- */
-function TrainingSessionModal({ session, open, onClose, onSkip, onComplete }) {
-  if (!session) return null;
-
-  // Check if the session is in the future (after today)
-  const sessionDate = new Date(session.scheduledDate);
-  const today = new Date();
-  // Set today to start of day for accurate comparison
-  today.setHours(0, 0, 0, 0);
-  sessionDate.setHours(0, 0, 0, 0);
-
-  const isFutureSession = sessionDate > today;
-  const isRaceDay = session.isRaceDay;
-
-  return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className={isRaceDay ? "border-purple-400 border-2" : ""}>
-        <DialogTitle className={isRaceDay ? "text-purple-800" : ""}>
-          {isRaceDay ? "🏆 Race Day Event Details" : "Training Session Details"}
-        </DialogTitle>
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-4xl"
-        ></button>
-        <div className="mt-4 space-y-4">
-          <div>
-            <span
-              className={`block text-lg font-bold mb-2 ${
-                isRaceDay ? "text-purple-700" : "text-purple-700"
-              }`}
-            >
-              {session.title || formatSessionType(session.type)}
-            </span>
-            <span className="block text-gray-500">
-              {new Date(session.scheduledDate).toLocaleDateString()}
-            </span>
-          </div>
-          <div>
-            <b>Description:</b>
-            <div className="mt-1">
-              {session.description || "No description provided."}
-            </div>
-          </div>
-          <div>
-            <b>Distance:</b> {session.distance ? `${session.distance} km` : "—"}
-          </div>
-          <div>
-            <b>Time:</b> {session.duration ? `${session.duration} min` : "—"}
-          </div>
-          <div>
-            <b>Intensity:</b>{" "}
-            {session.intensity ? formatIntensity(session.intensity) : "—"}
-          </div>
-          <div>
-            <b>Status:</b>{" "}
-            {session.skipped ? (
-              <span className="text-red-600 font-semibold">Skipped</span>
-            ) : session.completed ? (
-              <span className="text-green-600 font-semibold">Completed</span>
-            ) : (
-              <span className="text-yellow-600 font-semibold">Planned</span>
-            )}
-          </div>
-
-          {/* Show message for race day events */}
-          {isRaceDay && (
-            <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 mt-4">
-              <div className="flex items-center space-x-2">
-                <Crown className="w-5 h-5 text-purple-600" />
-                <p className="text-purple-800 text-sm font-medium">
-                  This is your race day! This special event cannot be marked as
-                  completed or skipped through the calendar. Good luck with your{" "}
-                  {session.title?.toLowerCase().replace("race day - ", "") ||
-                    "event"}
-                  !
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Show message for future sessions */}
-          {isFutureSession && !isRaceDay && (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
-              <div className="flex items-center space-x-2">
-                <svg
-                  className="w-5 h-5 text-blue-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-                <p className="text-blue-800 text-sm font-medium">
-                  This is a future training session. You can only mark sessions
-                  as completed or skipped on or after their scheduled date.
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Only show action buttons for non-race day events */}
-        {!isRaceDay && (
-          <div className="flex gap-4 mt-6">
-            <Button
-              variant="outline"
-              onClick={() => onSkip(session)}
-              disabled={isFutureSession || session.skipped}
-              className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150 ${
-                isFutureSession || session.skipped
-                  ? "bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200"
-                  : "border-red-600 text-red-700 hover:bg-red-600 hover:text-white hover:shadow-lg"
-              }`}
-              title={
-                isFutureSession
-                  ? "You can only mark this session as skipped on or after the scheduled date."
-                  : session.skipped
-                  ? 'Session already skipped. Use "Done" to change status.'
-                  : "Mark as skipped"
-              }
-            >
-              <X className="w-5 h-5" />
-              Skip
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => onComplete(session)}
-              disabled={isFutureSession || session.completed}
-              className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150 ${
-                isFutureSession || session.completed
-                  ? "bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200"
-                  : "border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg"
-              }`}
-              title={
-                isFutureSession
-                  ? "You can only mark this session as done on or after the scheduled date."
-                  : session.completed
-                  ? 'Session already completed. Use "Skip" to change status.'
-                  : "Mark as done"
-              }
-            >
-              <CheckCircle className="w-5 h-5" />
-              Done
-            </Button>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
   );
 }

@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import Home from "./pages/Home";
+import Home from "./pages/home/Home";
 import Login from "./pages/authentication/Login";
 import Registration from "./pages/authentication/Registration";
 import Questionnaire from "./pages/questionnaire/Questionnaire";
@@ -10,7 +10,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import PrivateRoute from "./routes/PrivateRoute";
 import RegistrationDetails from "./pages/authentication/RegistrationDetails";
 import MainLayout from "./components/layouts/MainLayout";
-import Profile from "./pages/Profile";
+import Profile from "./pages/profile/Profile";
 import { UserProvider } from "./contexts/UserContext";
 import Calender from "./pages/calender/Calender";
 import Premium from "./pages/premium/Premium";
@@ -18,9 +18,9 @@ import PremiumSuccess from "./pages/premium/Success";
 import PremiumCancel from "./pages/premium/Cancel";
 import StravaCallback from "./pages/strava/StravaCallback";
 import ResetPassword from "./pages/authentication/ResetPassword";
-import CorporateInfo from "./pages/CorporateInfo";
-import LegalPrivacy from "./pages/LegalPrivacy";
-import Contact from "./pages/Contact";
+import CorporateInfo from "./pages/coporateInfo/CorporateInfo";
+import LegalPrivacy from "./pages/legal/LegalPrivacy";
+import Contact from "./pages/contact/Contact";
 
 function App() {
   return (

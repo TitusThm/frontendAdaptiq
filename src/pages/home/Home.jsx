@@ -1,11 +1,11 @@
-import { Button } from "../components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../components/ui/card";
+import { Button } from "../../components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../../components/ui/card";
 import { useNavigate } from "react-router-dom";
-import dashboardImage from "../assets/dashboard-image.svg";
-import macbookImage from "../assets/macbook.png";
-import cyclingImage from "../assets/cycling.jpg";
-import swimmingImage from "../assets/swimming.jpg";
-import runningImage from "../assets/running.jpg";
+import dashboardImage from "../../assets/dashboard-image.svg";
+import macbookImage from "../../assets/macbook.png";
+import cyclingImage from "../../assets/cycling.jpg";
+import swimmingImage from "../../assets/swimming.jpg";
+import runningImage from "../../assets/running.jpg";
 
 export default function Home() {
   const navigate = useNavigate();
