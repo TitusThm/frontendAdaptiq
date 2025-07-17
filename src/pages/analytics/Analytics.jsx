@@ -52,6 +52,8 @@ export default function Analytics() {
 
             // 2. get activities and set them to the state variable
             const activities = await getActivities();
+            console.log(activities);
+            console.log(activities);
 
 
             //get overall training plan progress from the amount of complete training sessions
@@ -374,7 +376,7 @@ function getTotalDistanceOfSessions (sessions) {
     for (const session of sessions) {
         if (typeof session.distance === "number" && !isNaN(session.distance)) {
             let distanceKm = session.distance
-            if (session?.dataSource === "STRAVA") {
+            if (session?.dataSource === "STRAVA" || session?.dataSource === "MANUALLY") {
                 // strava distances are in meters. Convert to km by dividing by 1000. Round to one decimal
                 distanceKm = parseFloat((distanceKm / 1000).toFixed(1));
             }
