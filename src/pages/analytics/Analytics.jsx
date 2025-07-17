@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from 'react-router-dom';
 import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
 import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription,CardAction } from "@/components/ui/card";
+import { generateTrainingPlanWithAI } from '../../services/trainingPlanService';
 import {
     Select,
     SelectContent,
@@ -29,7 +31,7 @@ export default function Analytics() {
     const [userAnswers, setUserAnswers] = useState([]);
     const [paceTargetSeconds, setPaceTarget] = useState("");
     
-
+    const navigate = useNavigate();
 
 
     useEffect(() =>{
@@ -120,18 +122,15 @@ export default function Analytics() {
 
 
             let answers = await fetchUserAnswers();
-            setUserAnswers(answers)
-            let paceTarget = getTargetTime(answers);
+            let answerData = getDataFromAnswers(answers);
+            setUserAnswers(answerData);
+            let paceTarget = answerData.targetTime;
             let paceTargetSeconds = convertStringToSeconds(paceTarget);
             setPaceTarget(paceTargetSeconds);
             
             console.log("ansers");
             console.log(answers);
-            
-            
-
         }
-
         fetchData();
     }, [selectedTimeFrame])
 
@@ -232,8 +231,9 @@ export default function Analytics() {
                             : "bg-red-600 hover:bg-red-700 text-white"
                           }`}
                         onClick={() => {
-                          // TODO: Implement adapt plan logic here
-                          alert("Adapt plan functionality coming soon!");
+                          console.log("updating analytics")
+                          navigate('/dashboard')
+                          
                         }}
                       >
                         Adapt Plan
@@ -387,9 +387,8 @@ function getTotalDistanceOfSessions (sessions) {
     return totalDistance;
 }
 
-// helper function to convert an array ['M:SS']string to seconds
-function convertStringToSeconds(datestring) {
-  const pace = datestring[0];
+// helper function to convert an array 'M:SS'string to seconds
+function convertStringToSeconds(pace) {
   const [min, sec] = pace.split(':').map(Number);
   const totalSeconds = min * 60 + sec;
   return totalSeconds
@@ -433,10 +432,13 @@ function getDistanceActivitiesAndManuallyChecked(activities, planned) {
 
 }
 
-function getTargetTime(answers) {
-  return answers
-  .filter(answer => answer.question === "targetTime")
-  .map(answer => answer.answer)
+// get training plan input metrics from individual answers
+function getDataFromAnswers(answers) {
+  let answerData = {};
+  for (let answer of answers) {
+    answerData[answer.question] = answer.answer;
+  }
+  return answerData;
 }
 
 // get all (not) completed sessions
@@ -522,6 +524,50 @@ export function ChartLineDefault( {chartData} ) {
       toast.error("Failed to load your questionnaire answers");
     }
   };
+
+  const handleCreatePlanAndGoToDashboard = async (answers, targetPace) => {
+    
+    // Start plan creation in the background
+    try {
+      // Prepare training plan data based on the current plan type
+      const trainingPlanData = {
+        fitnessstatus: answers.fitnessStatus,
+        workoutfrequency: answers.workoutFrequency,
+        specialevent: answers.specialEvent,
+        healthissues: answers.healthIssues,
+        today: new Date().toISOString().split('T')[0],
+        token
+      };
+
+      // Only include relevant data based on plan type
+      if (answers.specialEvent && answers.specialEvent !== 'none') {
+        // Special event plan - include event date and target time
+        trainingPlanData.eventdate = answers.eventDate;
+        trainingPlanData.targettime = answers.targetTime;
+        trainingPlanData.sportstoimprove = "none"; // Not relevant for special events
+      } else {
+        // General fitness plan - include sports to improve
+        trainingPlanData.eventdate = null; // Not relevant for general fitness
+        trainingPlanData.sportstoimprove = answers.sportsToImprove;
+        trainingPlanData.targettime = "none"; // Not relevant for general fitness
+      }
+
+      const resposne = await generateTrainingPlanWithAI(trainingPlanData);
+      return response
+      
+      // At this exact moment, show toast and hide loading screen simultaneously
+      showSuccessToastAndHideLoader('Your personalized training plan has been created!');
+      
+    } catch (error) {
+      // At this exact moment, show error toast and hide loading screen simultaneously
+      showErrorToastAndHideLoader('Failed to create your training plan. Please try again.');
+    }
+  };
+
+
+  const adaptPlan = async (answers, updatedPace) => {
+
+  }
 
     // // Transform answers into the format needed for display
     // const personalQuestions = userAnswers
