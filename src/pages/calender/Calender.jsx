@@ -1111,7 +1111,7 @@ const handleEventCompletion = () => {
             </div>
           )}
 
-          {isRaceDay && !isFutureSession && (
+          {isRaceDay && isFutureSession && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
               <div className="flex items-start space-x-3">
                 <Crown className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
@@ -1123,26 +1123,24 @@ const handleEventCompletion = () => {
                       "event"}
                     !
                   </p>
-                  <Button
-                variant="outline"
-                onClick={() => handleEventCompletion()}
-                disabled={!isFutureSession}
-                className={`flex-1 mt-2 flex items-center justify-center gap-2 font-semibold transition-all duration-150 ${
-                  isFutureSession || session.completed
-                    ? "bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200"
-                    : "border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg"
-                }`}
-                title={
-                  !isFutureSession
-                    ? "You can only finish your event as done on or after the scheduled date."
-                    : session.completed
-                    ? 'Session already completed. Use "Skip" to change status.'
-                    : "Mark as done"
-                }
-              >
-                <CheckCircle className="w-4 h-4" />
-                Done
-              </Button>
+                  <div className="flex gap-3 mt-3">
+                    <Button
+                      variant="outline"
+                      onClick={() => onComplete()}
+                      className="flex-1 flex items-center justify-center gap-2 font-semibold border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg"
+                    >
+                      <CheckCircle className="w-4 h-4" />
+                      Complete Event
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => handleEventCompletion()}
+                      className="flex-1 flex items-center justify-center gap-2 font-semibold border-blue-600 text-blue-700 hover:bg-blue-600 hover:text-white hover:shadow-lg"
+                    >
+                      <CalendarIcon className="w-4 h-4" />
+                      New Training Plan
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
