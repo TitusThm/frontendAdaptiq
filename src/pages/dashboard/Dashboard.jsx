@@ -7,7 +7,7 @@ import { ActivityDetails } from "@/components/dashboard/ActivityDetails";
 import { getUserActivities, deleteActivity } from "../../services/activityService";
 
 import { useAuth } from "../../contexts/AuthContext";
-import { getNextTrainingSession, getTrainingPlans } from "../../services/trainingPlanService";
+import { getNextTrainingSession, getTrainingPlans } from "../../api/trainingsplan/trainingPlan";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 

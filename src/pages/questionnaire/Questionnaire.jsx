@@ -10,14 +10,14 @@ import HealthIssuesQuestion from '../../components/questionnaire/HealthIssuesQue
 import StravaConnection from '../../components/questionnaire/StravaConnection';
 import CompletionScreen from '../../components/questionnaire/CompletionScreen';
 import MainLayout from '../../components/layouts/MainLayout';
-import questionnaireService from '../../services/questionnaireService';
+import questionnaireService from '../../api/questionnaire/questionnaire';
 import { useAuth } from '../../contexts/AuthContext';
 //import { generateAndStoreTrainingPlan } from '../../services/trainingPlanService';
 import TargetTimeRun from '../../components/questionnaire/targetTimeRun';
 import TargetTimeCycling from '../../components/questionnaire/targetTimeCycling';
 import TargetTimeSwim from '../../components/questionnaire/targetTimeSwim';
 import TargetTimeTriathlon from '../../components/questionnaire/targetTimeTriathlon';
-import { generateTrainingPlanWithAI } from '../../services/trainingPlanService';
+import { generateTrainingPlanWithAI } from '../../api/trainingsplan/trainingPlan';
 
 // Custom toast function that also triggers loading screen removal
 const showSuccessToastAndHideLoader = (message) => {
