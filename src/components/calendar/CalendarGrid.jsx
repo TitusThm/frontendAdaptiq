@@ -11,15 +11,15 @@ export default function CalendarGrid({
 
   const getColorForType = (type, isRaceDay = false) => {
     if (isRaceDay) {
-      return "bg-purple-100 text-purple-800 border-2 border-purple-400 shadow-lg";
+      return "bg-yellow-100 text-yellow-800 border-2 border-yellow-400";
     }
     switch (type) {
       case "RUNNING":
         return "bg-green-100 text-green-800";
       case "CYCLING":
-        return "bg-yellow-100 text-yellow-800";
-      case "SWIMMING":
         return "bg-blue-100 text-blue-800";
+      case "SWIMMING":
+        return "bg-purple-100 text-purple-800";
       case "MULTI_SPORT":
         return "bg-orange-100 text-orange-800";
       case "REST":
@@ -27,7 +27,7 @@ export default function CalendarGrid({
       case "REST_DAY":
         return "bg-gray-100 text-gray-800";
       default:
-        return "bg-yellow-100 text-yellow-800";
+        return "bg-blue-100 text-blue-800";
     }
   };
 
@@ -119,7 +119,7 @@ export default function CalendarGrid({
                   </span>
                   {hasTraining &&
                     (trainingPlans[dateStr].isRaceDay ? (
-                      <Crown className="w-3 h-3 text-purple-600" />
+                      <Crown className="w-3 h-3 text-yellow-600" />
                     ) : (
                       getIconForType(trainingPlans[dateStr].type)
                     ))}

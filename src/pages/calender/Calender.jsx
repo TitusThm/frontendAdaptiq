@@ -151,6 +151,11 @@ export default function Calender() {
     setIsModalOpen(true);
   };
 
+  // Function to navigate to dashboard and show activity details
+  const handleViewActivity = (activityId) => {
+    navigate(`/dashboard?activity=${activityId}`);
+  };
+
   const handleSkipSession = async (session) => {
     const dateStr = getDateKey(session.scheduledDate);
 
@@ -388,6 +393,7 @@ export default function Calender() {
           onClose={() => setIsModalOpen(false)}
           onSkip={handleSkipSession}
           onComplete={handleCompleteSession}
+          onViewActivity={handleViewActivity}
           isUpdatingSession={isUpdatingSession}
         />
       </div>
