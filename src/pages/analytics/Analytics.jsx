@@ -4,6 +4,7 @@ import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
 import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription,CardAction } from "@/components/ui/card";
 import { generateTrainingPlanWithAI } from '../../services/trainingPlanService';
+import { useAuth } from '../../contexts/AuthContext';
 import {
     Select,
     SelectContent,
@@ -16,6 +17,7 @@ import {
 // Shows summary cards and a progress chart for selected time frames.
 export default function Analytics() {
 
+    const { token, user } = useAuth();
     const [trainingPlans, setTrainingPlans] = useState([]);
     const [activities, setActivities] = useState([]);
     const [trainingSessions, setTrainingSessions] = useState([]);
@@ -232,7 +234,8 @@ export default function Analytics() {
                           }`}
                         onClick={() => {
                           console.log("updating analytics")
-                          navigate('/dashboard')
+                          handleCreatePlanAndGoToDashboard(userAnswers, paceTargetSeconds + getPaceAdjustment(paceTargetSeconds, overallPctDifferenceTillToday, token));
+                          // navigate('/dashboard')
                           
                         }}
                       >
@@ -536,7 +539,7 @@ export function ChartLineDefault( {chartData} ) {
         specialevent: answers.specialEvent,
         healthissues: answers.healthIssues,
         today: new Date().toISOString().split('T')[0],
-        token
+        token: localStorage.getItem("authToken")
       };
 
       // Only include relevant data based on plan type
@@ -552,15 +555,15 @@ export function ChartLineDefault( {chartData} ) {
         trainingPlanData.targettime = "none"; // Not relevant for general fitness
       }
 
-      const resposne = await generateTrainingPlanWithAI(trainingPlanData);
-      return response
+      const response = await generateTrainingPlanWithAI(trainingPlanData);
       
       // At this exact moment, show toast and hide loading screen simultaneously
       showSuccessToastAndHideLoader('Your personalized training plan has been created!');
       
     } catch (error) {
       // At this exact moment, show error toast and hide loading screen simultaneously
-      showErrorToastAndHideLoader('Failed to create your training plan. Please try again.');
+      console.log(error)
+      // showErrorToastAndHideLoader('Failed to create your training plan. Please try again.');
     }
   };
 
