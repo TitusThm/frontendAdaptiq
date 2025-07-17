@@ -19,9 +19,9 @@ import {
   MapPin,
   Info
 } from "lucide-react";
-import { formatSessionType } from "../utils/formatters";
+import { formatSessionType } from "../../utils/formatters";
 import { RouteMap } from "./RouteMap";
-import { cn } from "../lib/utils";
+import { cn } from "../../lib/utils";
 
 // Sport configurations matching ActivityForm
 const sportConfigs = {

@@ -3,7 +3,45 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { Info, Pencil, Trash2, MoreVertical, Bike, Waves, Footprints, Layers, Moon } from "lucide-react";
 import { format } from "date-fns";
 import { formatSessionType } from "@/utils/formatters";
-import { formatActivityPace, formatDuration } from "@/dashboard/utils/dashboardHelpers";
+// Formatting functions
+/**
+ * Format duration from seconds or minutes
+ */
+const formatDuration = (secondsOrMinutes) => {
+  if (secondsOrMinutes == null) return '—';
+  // If less than 1000, assume minutes; if more, assume seconds
+  if (secondsOrMinutes > 1000) {
+    const minutes = Math.floor(secondsOrMinutes / 60);
+    const remainingSeconds = secondsOrMinutes % 60;
+    return `${minutes}min ${remainingSeconds}s`;
+  }
+  return `${secondsOrMinutes} min`;
+};
+
+/**
+ * Format activity pace by type
+ */
+const formatActivityPace = (activity) => {
+  if (activity.type === 'RUNNING') {
+    // min/km
+    if (!activity.averageSpeed) return '—';
+    const pace = 1000 / activity.averageSpeed / 60;
+    const min = Math.floor(pace);
+    const sec = Math.round((pace - min) * 60);
+    return `${min}:${sec.toString().padStart(2, '0')} min/km`;
+  } else if (activity.type === 'CYCLING') {
+    // km/h
+    return activity.averageSpeed ? (activity.averageSpeed * 3.6).toFixed(1) + ' km/h' : '—';
+  } else if (activity.type === 'SWIMMING') {
+    // min/100m
+    if (!activity.distance || !activity.duration) return '—';
+    const minPer100m = (activity.duration / 60) / (activity.distance / 100);
+    const min = Math.floor(minPer100m);
+    const sec = Math.round((minPer100m - min) * 60);
+    return `${min}:${sec.toString().padStart(2, '0')} /100m`;
+  }
+  return '—';
+};
 
 export default function ActivityCard({ 
   activity, 

@@ -5,19 +5,19 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "./ui/dialog";
+} from "../ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "./ui/select";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
-import { Label } from "./ui/label";
-import { cn } from "../lib/utils";
-import { createActivity, updateActivity } from "../services/activityService";
+} from "../ui/select";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { cn } from "../../lib/utils";
+import { createActivity, updateActivity } from "../../services/activityService";
 import {
   Footprints,
   Bike,

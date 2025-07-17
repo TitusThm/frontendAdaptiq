@@ -1,9 +1,9 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { Card, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
-import { Info, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState, useEffect } from "react";
-import { ActivityForm } from "../../components/ActivityForm";
-import { ActivityDetails } from "../../components/ActivityDetails";
+import { ActivityForm } from "@/components/dashboard/ActivityForm";
+import { ActivityDetails } from "@/components/dashboard/ActivityDetails";
 import { getUserActivities, deleteActivity } from "../../services/activityService";
 
 import { useAuth } from "../../contexts/AuthContext";
@@ -11,23 +11,135 @@ import { getNextTrainingSession, getTrainingPlans } from "../../services/trainin
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 
-import { TrainingPlanLoader } from "../../components/TrainingPlanLoader";
+import { TrainingPlanLoader } from "@/components/dashboard/TrainingPlanLoader";
 import connectWithStrava from "../../assets/btn_strava_connect_with_orange.svg";
 import { getUser } from "../../api/user/user";
-import PremiumModal from "@/dashboard/components/PremiumModal";
-import ActivityCard from "@/dashboard/components/ActivityCard";
-import CurrentGoalCard from "@/dashboard/components/CurrentGoalCard";
-import TrainingOverview from "@/dashboard/components/TrainingOverview";
-import NextTrainingSession from "@/dashboard/components/NextTrainingSession";
-import SessionsToConfirm from "@/dashboard/components/SessionsToConfirm";
-import { 
-  calculateWorkoutStreak, 
-  getWeekRange, 
-  formatDuration, 
-  formatActivityPace 
-} from "@/dashboard/utils/dashboardHelpers";
+import PremiumModal from "@/components/dashboard/PremiumModal";
+import ActivityCard from "@/components/dashboard/ActivityCard";
+import CurrentGoalCard from "@/components/dashboard/CurrentGoalCard";
+import TrainingOverview from "@/components/dashboard/TrainingOverview";
+import NextTrainingSession from "@/components/dashboard/NextTrainingSession";
+import SessionsToConfirm from "@/components/dashboard/SessionsToConfirm";
 
 
+// Helper Functions
+/**
+ * Calculate workout streak (consecutive completed sessions without missing any)
+ * 
+ * Streak Logic:
+ * 1. Only count consecutive completed sessions from past days
+ * 2. Add today's completed sessions to the streak count
+ * 3. Don't let today's incomplete sessions break an existing streak
+ * 4. Only sessions from previous days can break a streak if missed
+ */
+const calculateWorkoutStreak = (trainingSessions) => {
+  if (!trainingSessions || trainingSessions.length === 0) {
+    return { streak: 0, message: 'No training sessions scheduled yet' };
+  }
+  
+  // Sort sessions by scheduled date (most recent first)
+  const sortedSessions = [...trainingSessions]
+    .filter(session => session.scheduledDate) // Only sessions with dates
+    .sort((a, b) => new Date(b.scheduledDate) - new Date(a.scheduledDate));
+  
+  let streak = 0;
+  let message = '';
+  const today = new Date();
+  today.setHours(0, 0, 0, 0); // Reset time for date comparison
+  
+  // Separate today's sessions from past sessions to handle them differently
+  // Past sessions: Can break streak if missed, always count if completed
+  // Today's sessions: Completed ones count toward streak, incomplete ones don't break it
+  const pastSessions = sortedSessions.filter(session => {
+    const sessionDate = new Date(session.scheduledDate);
+    sessionDate.setHours(0, 0, 0, 0);
+    return sessionDate < today;
+  });
+  
+  const todaySessions = sortedSessions.filter(session => {
+    const sessionDate = new Date(session.scheduledDate);
+    sessionDate.setHours(0, 0, 0, 0);
+    return sessionDate.getTime() === today.getTime();
+  });
+  
+  if (pastSessions.length === 0 && todaySessions.length === 0) {
+    return { streak: 0, message: 'Your training plan starts soon!' };
+  }
+  
+  // Calculate base streak from past sessions only
+  // This ensures today's incomplete sessions don't break an existing streak
+  let missedWorkoutInfo = null;
+  for (const session of pastSessions) {
+    const sessionDate = new Date(session.scheduledDate);
+    sessionDate.setHours(0, 0, 0, 0);
+    
+    if (session.completed) {
+      streak++;
+    } else {
+      // Found a missed session - this breaks the streak
+      // Store info about the most recent missed session for user feedback
+      if (!missedWorkoutInfo) {
+        const dayName = sessionDate.toLocaleDateString('en-US', { weekday: 'long' });
+        const dateString = sessionDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        missedWorkoutInfo = `You missed a workout on ${dayName}, ${dateString}`;
+      }
+      break; // Stop counting - streak is broken
+    }
+  }
+  
+  // Add today's completed sessions to the streak
+  // This allows users to see their streak grow in real-time as they complete today's workouts
+  const todayCompletedSessions = todaySessions.filter(session => session.completed);
+  streak += todayCompletedSessions.length;
+  
+  // Check if there's a session scheduled for today that's not completed
+  const todayIncompleteSession = todaySessions.find(session => !session.completed);
+
+  // Generate appropriate message based on current streak status and today's sessions
+  if (streak > 0) {
+    // User has an active streak, show motivating messages
+    if (todayIncompleteSession) {
+      // There's still a workout left today - encourage them to maintain streak
+      message = 'Complete your workout today to keep the streak going!';
+    } else if (streak === 1) {
+      message = 'Great start! Keep it going!';
+    } else if (streak < 5) {
+      message = 'Building momentum!';
+    } else if (streak < 10) {
+      message = 'You\'re on fire!';
+    } else {
+      message = 'Incredible consistency!';
+    }
+  } else if (streak === 0) {
+    // No current streak - determine why and provide appropriate guidance
+    if (todayIncompleteSession) {
+      message = 'Complete today\'s workout to start your streak!';
+    } else if (missedWorkoutInfo) {
+      // They missed a recent workout - show which one
+      message = missedWorkoutInfo;
+    } else {
+      message = 'Complete your first workout to start your streak!';
+    }
+  }
+  
+  return { streak, message };
+};
+
+/**
+ * Get start and end of current week (Monday to Sunday)
+ */
+const getWeekRange = () => {
+  const now = new Date();
+  const day = now.getDay();
+  const diffToMonday = (day === 0 ? -6 : 1) - day; // Sunday is 0
+  const monday = new Date(now);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(now.getDate() + diffToMonday);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23, 59, 59, 999);
+  return { start: monday, end: sunday };
+};
 
 export default function Dashboard() {
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
@@ -403,7 +515,7 @@ export default function Dashboard() {
           activity={editActivity}
         />
   
-  <ActivityDetails
+      <ActivityDetails
         open={!!detailActivity}
         onOpenChange={val => {
           if (!val) setDetailActivity(null);

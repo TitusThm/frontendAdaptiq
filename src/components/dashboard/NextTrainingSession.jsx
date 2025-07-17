@@ -3,7 +3,31 @@ import { Button } from "@/components/ui/button";
 import { Bike, Waves, Footprints, CheckCircle, Layers, Moon } from "lucide-react";
 import { format } from "date-fns";
 import { formatSessionType, formatIntensity } from "@/utils/formatters";
-import { formatPlannedPace } from "@/dashboard/utils/dashboardHelpers";
+// Formatting function
+/**
+ * Format pace based on activity type
+ */
+const formatPlannedPace = (type, duration, distance) => {
+  if (!duration || !distance) return '—';
+  if (type === 'RUNNING') {
+    // min/km as M:SS
+    const total = duration / distance;
+    const min = Math.floor(total);
+    const sec = Math.round((total - min) * 60);
+    return `${min}:${sec.toString().padStart(2, '0')} min/km`;
+  } else if (type === 'CYCLING') {
+    // km/h
+    return `${((distance / duration) * 60).toFixed(2)} km/h`;
+  } else if (type === 'SWIMMING') {
+    // min/100m as M:SS
+    const total = duration / (distance * 10);
+    const min = Math.floor(total);
+    const sec = Math.round((total - min) * 60);
+    return `${min}:${sec.toString().padStart(2, '0')} min/100m`;
+  } else {
+    return '—';
+  }
+};
 
 export default function NextTrainingSession({ 
   nextSession, 
