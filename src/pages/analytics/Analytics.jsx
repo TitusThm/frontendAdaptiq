@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
 import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription,CardAction } from "@/components/ui/card";
-import { generateTrainingPlanWithAI } from '../../services/trainingPlanService';
+import { generateTrainingPlanWithAI } from '../../api/trainingsplan/trainingPlan';
 import { useAuth } from '../../contexts/AuthContext';
 import {
     Select,
