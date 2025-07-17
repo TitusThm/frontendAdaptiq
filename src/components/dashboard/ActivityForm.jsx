@@ -17,7 +17,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { cn } from "../../lib/utils";
-import { createActivity, updateActivity } from "../../services/activityService";
+import { createActivity, updateActivity } from "../../api/activity/activity";
 import {
   Footprints,
   Bike,
@@ -121,7 +121,7 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
         return;
       }
 
-      // Parse duration (support both MM:SS and HH:MM:SS)
+      // Parse duration - supports MM:SS (25:30) or HH:MM:SS (1:25:30)
       const timeParts = duration.split(":").map(Number);
       let totalMinutes = 0;
 
@@ -143,6 +143,7 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
 
       let paceValue = "";
 
+      // Calculate pace based on sport type - different units for each
       if (sport === ActivityTypes.RUNNING) {
         // min/km
         const minPerKm = totalMinutes / distanceNum;
@@ -266,7 +267,7 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
     if (!formData.duration) {
       newErrors.duration = "Duration is required";
     } else {
-      // Validate duration format
+      // Validate duration format - must be MM:SS or HH:MM:SS with proper ranges
       const timeParts = formData.duration.split(":").map(Number);
       
       if (timeParts.length < 2 || timeParts.length > 3) {
@@ -339,7 +340,7 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
           ? parseFloat(formData.distance) * 1000
           : parseFloat(formData.distance) * 1609.34; // Miles to meters
 
-      // build datetime from form inputs
+      // Build datetime from form inputs - keep user's local time, no timezone conversion
       const localDateTime = `${formData.date}T${formData.startTime}`;
       const startDateTime = new Date(localDateTime);
       
@@ -371,7 +372,7 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
         // Create new activity
         responseData = await createActivity(activityData);
 
-        // Check for new achievements
+        // Handle new achievements - show confetti and toast notifications
         if (responseData?.achievements?.createdAchievements?.length > 0) {
           // Show confetti
           setShowConfetti(true);
