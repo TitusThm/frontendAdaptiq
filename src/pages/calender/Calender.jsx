@@ -866,6 +866,7 @@ export default function Calender() {
  * Users can change status by clicking the opposite action button.
  */
 function TrainingSessionModal({ session, open, onClose, onSkip, onComplete, onViewActivity }) {
+  const navigate = useNavigate();
   if (!session) return null;
 
   // Check if the session is in the future (after today)
@@ -960,6 +961,17 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete, onVi
       return '—';
     }
   };
+
+const handleEventCompletion = () => {
+    // Clear any existing questionnaire answers to ensure fresh start
+    sessionStorage.removeItem("questionnaireAnswers");
+    onComplete(session)
+
+    // Premium users can always update answers
+    navigate("/questionnaire");
+    return;
+
+}
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -1062,7 +1074,7 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete, onVi
           </div>
 
           {/* Show message for race day events */}
-          {isRaceDay && (
+          {isRaceDay && isFutureSession && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
               <div className="flex items-start space-x-3">
                 <Crown className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
@@ -1074,6 +1086,63 @@ function TrainingSessionModal({ session, open, onClose, onSkip, onComplete, onVi
                       "event"}
                     !
                   </p>
+                  <Button
+                variant="outline"
+                onClick={() => handleEventCompletion()}
+                disabled={isFutureSession}
+                className={`flex-1 mt-2 flex items-center justify-center gap-2 font-semibold transition-all duration-150 ${
+                  isFutureSession || session.completed
+                    ? "bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200"
+                    : "border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg"
+                }`}
+                title={
+                  !isFutureSession
+                    ? "You can only finish your event as done on or after the scheduled date."
+                    : session.completed
+                    ? 'Session already completed. Use "Skip" to change status.'
+                    : "Mark as done"
+                }
+              >
+                <CheckCircle className="w-4 h-4" />
+                Done
+              </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isRaceDay && !isFutureSession && (
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+              <div className="flex items-start space-x-3">
+                <Crown className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-yellow-800 text-sm font-medium leading-relaxed">
+                    This is your race day! This special event cannot be marked as
+                    completed or skipped through the calendar. Good luck with your{" "}
+                    {session.title?.toLowerCase().replace("race day - ", "") ||
+                      "event"}
+                    !
+                  </p>
+                  <Button
+                variant="outline"
+                onClick={() => handleEventCompletion()}
+                disabled={!isFutureSession}
+                className={`flex-1 mt-2 flex items-center justify-center gap-2 font-semibold transition-all duration-150 ${
+                  isFutureSession || session.completed
+                    ? "bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200"
+                    : "border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg"
+                }`}
+                title={
+                  !isFutureSession
+                    ? "You can only finish your event as done on or after the scheduled date."
+                    : session.completed
+                    ? 'Session already completed. Use "Skip" to change status.'
+                    : "Mark as done"
+                }
+              >
+                <CheckCircle className="w-4 h-4" />
+                Done
+              </Button>
                 </div>
               </div>
             </div>
