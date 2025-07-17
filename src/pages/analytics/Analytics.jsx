@@ -209,7 +209,7 @@ export default function Analytics() {
                           </div>
                           <div className="flex-1 pl-4">
                             <p className="text-sm text-gray-500 mb-1">Recommended Adjustment</p>
-                            <p className={`text-xl font-semibold ${adaptText}`}>{formatDecimalToPct(overallPctDifferenceTillToday)}</p>
+                            <p className={`text-xl font-semibold ${adaptText}`}>{formatDecimalToPct(Math.min(1,overallPctDifferenceTillToday))}</p>
                           </div>
                         </CardContent>
                         <div className="border-t border-gray-200" />
@@ -220,7 +220,8 @@ export default function Analytics() {
                           </div>
                           <div className="flex-1 pl-4">
                             <p className="text-sm text-gray-500 mb-1">Recommended Pace Adjustment</p>
-                            <p className={`text-xl font-semibold ${adaptText}`}>{formatPace(overallPctDifferenceTillToday * paceTargetSeconds)}</p>
+                            {/* adjust pace by half of ratio difference to the training plan*/}
+                            <p className={`text-xl font-semibold ${adaptText}`}>{formatPace(getPaceAdjustment(paceTargetSeconds, overallPctDifferenceTillToday))}</p>
                           </div>
                         </CardContent>
                       </Card>
@@ -402,6 +403,21 @@ function formatPace(seconds) {
   const sec = Math.round(absSeconds % 60);
   return `${isNegative ? '-' : ''}${min}:${sec.toString().padStart(2, '0')}`;
 }
+
+function getPaceAdjustment(pace, diffToPace) {
+  let updatedPace; 
+
+  updatedPace = pace * diffToPace * 0.5;
+  // do not let the pace below 30 seconds
+  updatedPace = Math.max(30, updatedPace);
+  // do not let the updatedPace exceed twice the value of the orignial pace
+  updatedPace = Math.min(pace, updatedPace)
+
+  return updatedPace;
+}
+
+
+
 
 // new function for getting the completed distance by activity 
 function getDistanceActivitiesAndManuallyChecked(activities, planned) {
