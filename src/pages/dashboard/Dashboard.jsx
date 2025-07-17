@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ActivityForm } from "@/components/dashboard/ActivityForm";
 import { ActivityDetails } from "@/components/dashboard/ActivityDetails";
-import { getUserActivities, deleteActivity } from "../../services/activityService";
+import { getUserActivities, deleteActivity } from "../../api/activity/activity";
 
 import { useAuth } from "../../contexts/AuthContext";
 import { getNextTrainingSession, getTrainingPlans } from "../../api/trainingsplan/trainingPlan";
