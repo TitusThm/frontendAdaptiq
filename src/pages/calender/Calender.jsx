@@ -50,6 +50,7 @@ export default function Calender() {
       try {
         const data = await getUser();
         setUserData(data);
+        setNotificationEnabled(data.notifications);
       } catch (error) {
         console.error("Failed to fetch user data:", error);
       }

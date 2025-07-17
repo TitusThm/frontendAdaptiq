@@ -6,6 +6,7 @@ import macbookImage from "../../assets/macbook.png";
 import cyclingImage from "../../assets/cycling.jpg";
 import swimmingImage from "../../assets/swimming.jpg";
 import runningImage from "../../assets/running.jpg";
+import { Zap, BarChart3, Calendar, FileText, TrendingUp, Link } from "lucide-react";
 
 export default function Home() {
   const navigate = useNavigate();
@@ -17,7 +18,7 @@ export default function Home() {
   return (
     <>
       {/* Header shadow transition */}
-      <div className="h-2 bg-gradient-to-b from-[#7C3AED]/15 via-[#7C3AED]/5 to-transparent shadow-md"></div>
+      <div className="h-2 bg-gradient-to-b from-primary/15 via-primary/5 to-transparent shadow-md"></div>
       
       {/* Hero Section */}
       <div className="relative min-h-screen flex items-center justify-center overflow-hidden -mt-4">
@@ -93,8 +94,8 @@ export default function Home() {
               marathon, or just trying to build a consistent fitness routine,
               ADAPTIQ helps you train more effectively by turning your fitness
               tracker data into adaptive, AI-powered training plans. Each plan
-              evolves with your performance, fits around your schedule, and keeps
-              you on track toward your goals, without burnout or guesswork.
+              evolves with your performance and keeps you on track toward your goals, 
+              without burnout or guesswork.
             </p>
           </div>
           
@@ -162,6 +163,55 @@ export default function Home() {
       {/* Section Divider */}
       <div className="border-t border-border/50"></div>
 
+      {/* Start Your Journey Section */}
+      <div className="bg-muted/20 py-16">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl font-bold text-primary inline-block border-b-4 border-primary pb-2">Start Your Journey</h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto mt-6">
+              Get started with these essential features at no cost.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 max-w-5xl mx-auto mt-8">
+            {/* Feature 1 */}
+            <div className="text-center">
+              <div className="bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <FileText className="w-8 h-8 text-primary" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Your First Training Plan</h3>
+              <p className="text-muted-foreground">
+                Get a custom training plan based on your fitness level, goals, and event date.
+              </p>
+            </div>
+
+            {/* Feature 2 */}
+            <div className="text-center">
+              <div className="bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <TrendingUp className="w-8 h-8 text-primary" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Streaks & Progress</h3>
+              <p className="text-muted-foreground">
+                Track your workout streaks and see your progress bar toward your goal date.
+              </p>
+            </div>
+
+            {/* Feature 3 */}
+            <div className="text-center">
+              <div className="bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Link className="w-8 h-8 text-primary" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Fitness Tracker Integration</h3>
+              <p className="text-muted-foreground">
+                Connect with Strava to automatically log your activities.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Section Divider */}
+      <div className="border-t border-border/50"></div>
+
       {/* Premium Features Section */}
       <div className="bg-background py-16">
         <div className="container mx-auto px-6">
@@ -175,50 +225,38 @@ export default function Home() {
             <p className="text-muted-foreground max-w-4xl mx-auto">
               Get your first personalized training plan at no cost. Want your
               plan to evolve with your progress and sync with your calendar? Go
-              Premium and unlock the full{" "}
-              <span className="font-semibold text-primary">ADAPTIQ</span> experience.{" "}
+              Premium and unlock the full ADAPTIQ experience.{" "}
               <span className="font-semibold">
                 Explore our Premium features below.
               </span>
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
             {/* AI Training Plan Card */}
             <Card className="border-border shadow-lg hover:shadow-xl transition-shadow duration-300">
               <CardHeader>
                 <div className="flex items-center gap-4">
                   <div className="bg-primary/10 p-3 rounded-lg">
-                    <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
+                    <Zap className="w-6 h-6 text-primary" />
                   </div>
                   <div>
-                    <CardTitle className="text-lg">AI Training Plan</CardTitle>
+                    <CardTitle className="text-lg">AI-Powered Training</CardTitle>
                     <CardDescription>
-                      Your plan adapts to your performance
+                      Your plan adapts to your performance with AI support
                     </CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
-                <ul className="space-y-4">
-                  <li className="flex items-center gap-3 text-muted-foreground">
-                    <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4" />
-                    </svg>
+                <ul className="space-y-3 list-disc list-outside pl-5">
+                  <li className="text-muted-foreground">
                     Plan adjusts based on your completed activities
                   </li>
-                  <li className="flex items-center gap-3 text-muted-foreground">
-                    <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                    AI analyzes your performance trends
+                  <li className="text-muted-foreground">
+                    Ask Q – your personal fitness & health chatbot
                   </li>
-                  <li className="flex items-center gap-3 text-muted-foreground">
-                    <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 4V2a1 1 0 011-1h8a1 1 0 011 1v2m-9 0h10a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2z" />
-                    </svg>
+                  <li className="text-muted-foreground">
                     Intelligent recommendations for better results
                   </li>
                 </ul>
@@ -226,7 +264,44 @@ export default function Home() {
               <CardFooter>
                 <blockquote className="p-4 bg-primary/5 border-l-4 border-primary rounded-r-lg w-full">
                   <p className="text-muted-foreground italic">
-                    "The AI coach feels like having a personal trainer who knows exactly when to push you and when to let you recover"
+                    "Like having a personal trainer who knows when to push and when to rest"
+                  </p>
+                </blockquote>
+              </CardFooter>
+            </Card>
+
+            {/* Advanced Analytics Card */}
+            <Card className="border-border shadow-lg hover:shadow-xl transition-shadow duration-300">
+              <CardHeader>
+                <div className="flex items-center gap-4">
+                  <div className="bg-primary/10 p-3 rounded-lg">
+                    <BarChart3 className="w-6 h-6 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg">Advanced Analytics</CardTitle>
+                    <CardDescription>
+                      Track your progress with detailed insights
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-3 list-disc list-outside pl-5">
+                  <li className="text-muted-foreground">
+                    Detailed analytics to track your progress and trends
+                  </li>
+                  <li className="text-muted-foreground">
+                    Performance metrics and trends analysis
+                  </li>
+                  <li className="text-muted-foreground">
+                    Better understand your improvements over time
+                  </li>
+                </ul>
+              </CardContent>
+              <CardFooter>
+                <blockquote className="p-4 bg-primary/5 border-l-4 border-primary rounded-r-lg w-full">
+                  <p className="text-muted-foreground italic">
+                    "Having detailed insights into my performance helps me stay motivated and see real progress"
                   </p>
                 </blockquote>
               </CardFooter>
@@ -237,37 +312,26 @@ export default function Home() {
               <CardHeader>
                 <div className="flex items-center gap-4">
                   <div className="bg-primary/10 p-3 rounded-lg">
-                    <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
+                    <Calendar className="w-6 h-6 text-primary" />
                   </div>
                   <div>
                     <CardTitle className="text-lg">Calendar Integration</CardTitle>
                     <CardDescription>
-                      Seamlessly integrate your training schedule with your personal calendar
+                      Seamlessly integrate your training schedule
                     </CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
-                <ul className="space-y-4">
-                  <li className="flex items-center gap-3 text-muted-foreground">
-                    <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                    Export to Google Calendar, Outlook, or Apple Calendar
+                <ul className="space-y-3 list-disc list-outside pl-5">
+                  <li className="text-muted-foreground">
+                    Export your training plan as an ICS calendar file
                   </li>
-                  <li className="flex items-center gap-3 text-muted-foreground">
-                    <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    Automatic sync with real-time updates
+                  <li className="text-muted-foreground">
+                    One-click import to any calendar app of your choice
                   </li>
-                  <li className="flex items-center gap-3 text-muted-foreground">
-                    <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                    </svg>
-                    Never miss a workout with smart notifications
+                  <li className="text-muted-foreground">
+                    Email notifications to stay on top of your schedule
                   </li>
                 </ul>
               </CardContent>
@@ -283,88 +347,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Section Divider */}
-      <div className="border-t border-border/50"></div>
 
-      {/* Features Section */}
-      <div className="bg-muted/20 py-16">
-        <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-primary inline-block border-b-4 border-primary pb-2">Key Features</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 max-w-5xl mx-auto mt-8">
-            {/* Feature 1 */}
-            <div className="text-center">
-              <div className="bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg
-                  className="w-8 h-8 text-primary"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M13 10V3L4 14h7v7l9-11h-7z"
-                  />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold mb-2">AI-Powered Training</h3>
-              <p className="text-muted-foreground">
-                Smart training plans that adapt to your progress and goals.
-              </p>
-            </div>
-
-            {/* Feature 2 */}
-            <div className="text-center">
-              <div className="bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg
-                  className="w-8 h-8 text-primary"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                  />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold mb-2">Progress Tracking</h3>
-              <p className="text-muted-foreground">
-                Monitor your achievements and stay motivated with detailed
-                analytics.
-              </p>
-            </div>
-
-            {/* Feature 3 */}
-            <div className="text-center">
-              <div className="bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg
-                  className="w-8 h-8 text-primary"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
-                  />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold mb-2">Personalized Plans</h3>
-              <p className="text-muted-foreground">
-                Custom workout routines tailored to your fitness level and goals.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Section Divider */}
       <div className="border-t border-border/50"></div>
@@ -377,11 +360,14 @@ export default function Home() {
           </h2>
           <p className="text-muted-foreground mb-8 max-w-2xl mx-auto mt-8">
             Join thousands of athletes who have already improved their
-            performance with AdaptiQ's AI-powered training plans. Starting at
-            just 9.99€/month.
+            performance with ADAPTIQ's AI-powered training plans. Get even more with ADAPTIQ Premium — at just 9.99€/month.
           </p>
-          <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
-            Get Premium Now
+          <Button 
+            size="lg" 
+            className="bg-primary hover:bg-primary/90 text-primary-foreground"
+            onClick={handleRegisterClick}
+          >
+            Start Your Free Training Plan
           </Button>
         </div>
       </div>

@@ -8,6 +8,7 @@ import HomeLayout from "./components/layouts/HomeLayout";
 import Analytics from "./pages/analytics/Analytics";
 import { AuthProvider } from "./contexts/AuthContext";
 import PrivateRoute from "./routes/PrivateRoute";
+import PremiumRoute from "./routes/PremiumRoute";
 import RegistrationDetails from "./pages/authentication/RegistrationDetails";
 import MainLayout from "./components/layouts/MainLayout";
 import Profile from "./pages/profile/Profile";
@@ -141,9 +142,11 @@ function App() {
             path="/analytics"
             element={
               <PrivateRoute>
-                <MainLayout>
-                  <Analytics />
-                </MainLayout>
+                <PremiumRoute>
+                  <MainLayout>
+                    <Analytics />
+                  </MainLayout>
+                </PremiumRoute>
               </PrivateRoute>
             }
           />
@@ -159,30 +162,6 @@ function App() {
         </Routes>
         <UserProvider>
           <Routes>
-            <Route
-              path="/login"
-              element={
-                <HomeLayout>
-                  <Login />
-                </HomeLayout>
-              }
-            />
-            <Route
-              path="/signup"
-              element={
-                <HomeLayout>
-                  <Registration />
-                </HomeLayout>
-              }
-            />
-            <Route
-              path="/signup/details"
-              element={
-                <HomeLayout>
-                  <RegistrationDetails />
-                </HomeLayout>
-              }
-            />
             <Route
               path="/questionnaire"
               element={
