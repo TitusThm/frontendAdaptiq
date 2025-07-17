@@ -5,19 +5,19 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "./ui/dialog";
+} from "../ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "./ui/select";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
-import { Label } from "./ui/label";
-import { cn } from "../lib/utils";
-import { createActivity, updateActivity } from "../services/activityService";
+} from "../ui/select";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { cn } from "../../lib/utils";
+import { createActivity, updateActivity } from "../../services/activityService";
 import {
   Footprints,
   Bike,
@@ -339,20 +339,17 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
           ? parseFloat(formData.distance) * 1000
           : parseFloat(formData.distance) * 1609.34; // Miles to meters
 
-      // Combine date and time with timezone handling
+      // build datetime from form inputs
       const localDateTime = `${formData.date}T${formData.startTime}`;
       const startDateTime = new Date(localDateTime);
-
-      // Add timezone offset to keep the local time as entered
-      const timezoneOffset = startDateTime.getTimezoneOffset() * 60000;
-      const startDateTimeUTC = new Date(
-        startDateTime.getTime() - timezoneOffset
-      );
+      
+      // keep original time, no timezone conversion
+      const startDateTimeUTC = startDateTime;
       const endDateTimeUTC = new Date(
-        startDateTimeUTC.getTime() + durationInSeconds * 1000
+        startDateTime.getTime() + durationInSeconds * 1000
       );
 
-      // Calculate average speed in meters per second
+      // calc speed
       const averageSpeed = distanceInMeters / durationInSeconds;
 
       const activityData = {
