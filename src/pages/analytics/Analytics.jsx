@@ -189,26 +189,6 @@ function formatDecimalToPct(num) {
   }).format(num);
 }
 
-// Strips the time of day of the date object
-function toDateOnly(date) {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  }
-
-// gets the total distance of sessions in km (for sessions coming from strava distance has to be converted from M to KM)
-function getTotalDistanceOfSessions (sessions) {
-    let totalDistance = 0;
-    for (const session of sessions) {
-        if (typeof session.distance === "number" && !isNaN(session.distance)) {
-            let distanceKm = session.distance
-            if (session?.dataSource === "STRAVA" || session?.dataSource === "MANUALLY") {
-                // strava distances are in meters. Convert to km by dividing by 1000. Round to one decimal
-                distanceKm = parseFloat((distanceKm / 1000).toFixed(1));
-            }
-            totalDistance += distanceKm;
-        }
-    }
-    return totalDistance;
-}
 // format a number of seconds to "mm:ss". Also handles negative seoncd numbers correctly
 function formatPace(seconds) {
   const isNegative = seconds < 0;
@@ -228,20 +208,6 @@ function getPaceAdjustment(pace, diffToPace) {
   updatedPace = Math.min(pace, updatedPace)
 
   return updatedPace;
-}
-
-// new function for getting the completed distance by activity 
-function getDistanceActivitiesAndManuallyChecked(activities, planned) {
-  let activityDistance = 0;
-  let manuallyCompletedTrainings = 0;
-
-  activityDistance = getTotalDistanceOfSessions(activities);
-  const manuallyCheckedSessions = planned.filter(item => item.completed === true && item.activity == null && item.type !== "REST");
-  manuallyCompletedTrainings = getTotalDistanceOfSessions(manuallyCheckedSessions);
-
-  return activityDistance + manuallyCompletedTrainings
-
-
 }
 
 
