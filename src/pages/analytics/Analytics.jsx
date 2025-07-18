@@ -288,7 +288,7 @@ const filterTrainingSessions = (trainingSessions, startDate, endDate) => {
     for (const session of trainingSessions) {
         let sessionDate = new Date(session.scheduledDate);
         sessionDate = toDateOnly(sessionDate);
-        if ((startDate <= sessionDate) && (sessionDate < endDate)) {
+        if ((startDate <= sessionDate) && (sessionDate <= endDate)) {
             filteredSessions.push(session)
         }
     }
@@ -302,7 +302,7 @@ const filterActivities = (activities, startDate, endDate) => {
     for (const actitivty of activities) {
         let activityDate = new Date(actitivty.endTime);
         activityDate = toDateOnly(activityDate);
-        if ((startDate <= activityDate) && (activityDate < endDate)) {
+        if ((startDate <= activityDate) && (activityDate <= endDate)) {
             filteredActivities.push(actitivty)
         }
     }
