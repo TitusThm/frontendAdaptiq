@@ -38,12 +38,6 @@ export default function Analytics() {
       trainingPlanStart
     } = useAnalyticsData(selectedTimeFrame);
 
-    console.log(trainingPlanStart)
-    // setTrainingPlanStart(trainingPlanStartDate);
-
-    console.log("datelist");
-    console.log(trainingPlanStart);
-
     let adaptStatus, adaptMessage, adaptBg, adaptBorder, adaptText, adaptIcon;
     if (overallKmDifferenceTillToday > 5) {
       adaptStatus = "ahead";
@@ -71,7 +65,7 @@ export default function Analytics() {
     return (
         <div className="m-5">
             <h1 className="text-3xl font-bold mb-6 text-primary">Training Analytics</h1>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch mb-5">
               <div className="lg:col-span-2 md:col-span-2 col-span-1 h-full">
               <Card className="my-3 shadow-lg h-full flex flex-col">
                 <CardHeader>
@@ -125,7 +119,7 @@ export default function Analytics() {
                         <CardContent className="flex justify-between items-start">
                           <div className="flex-1 pr-4 border-r border-gray-200">
                             <p className="text-sm text-gray-500 mb-1">Your target pace</p>
-                            <p className={`text-xl font-semibold ${adaptText}`}>{formatPace(paceTargetSeconds)} min/Km</p>
+                            <p className={`text-xl font-semibold ${adaptText}`}>{userAnswers.targetTime} {formatEventUnit(userAnswers.specialEvent)}</p>
                           </div>
                           <div className="flex-1 pl-4">
                             <p className="text-sm text-gray-500 mb-1">Recommended Pace Adjustment</p>
@@ -195,6 +189,27 @@ function formatDecimalToPct(num) {
     style: 'percent',
     minimumFractionDigits: 1
   }).format(num);
+}
+
+function formatEventUnit(eventType) {
+    if (!eventType) {
+    return "—";
+  }
+    else if (eventType === "marathon" || eventType === "half marathon") {
+    // min/km
+    return "min/km"
+  } else if (eventType === "swimming Event") {
+    // min/100m
+    return "min/100m"
+  } else if (eventType === "cycling Event") {
+    // km/h
+    return "km/h";
+  } else if (eventType === "triathlon") {
+    // You may want to show all three, or just the main one
+    return "n.a.";
+  } else {
+    return "—";
+  }
 }
 
 // format a number of seconds to "mm:ss". Also handles negative seoncd numbers correctly
