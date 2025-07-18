@@ -49,11 +49,13 @@ export default function useAnalyticsData(selectedTimeFrame) {
       const progress = completedTrainings.length / allTrainings.length;
       setOverallTrainingPlanProgress(progress);
 
-      const { completionPctUntilToday, absoluteDifferenceToPlan, completionDiffUntilTodayPct, trainingPlanStart } = getTrainingProgressUntilNow(allTrainings, activities);
+      const { completionPctUntilToday, absoluteDifferenceToPlan, completionDiffUntilTodayPct, trainingStart } = getTrainingProgressUntilNow(allTrainings, activities);
+      console.log("startdate");
+      console.log(trainingStart)
       setOverallPrograssTillToday(completionPctUntilToday);
       setOverallKmDifferenceTillToday(absoluteDifferenceToPlan);
       setOverallPctDifferenceTillToday(completionDiffUntilTodayPct);
-      setTrainingPlanStart(trainingPlanStart);
+      setTrainingPlanStart(trainingStart);
 
       let endDate = new Date();
       endDate.setDate(endDate.getDate());
@@ -204,6 +206,7 @@ const timeFrameLabels = {
         startDate = currentDate;
       }
     }
+    console.log(startDate);
   
     // Set endDate to today
     let endDate = toDateOnly(new Date());

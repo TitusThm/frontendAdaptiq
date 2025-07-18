@@ -42,7 +42,7 @@ export default function Analytics() {
     // setTrainingPlanStart(trainingPlanStartDate);
 
     console.log("datelist");
-    console.log(dateList);
+    console.log(trainingPlanStart);
 
     let adaptStatus, adaptMessage, adaptBg, adaptBorder, adaptText, adaptIcon;
     if (overallKmDifferenceTillToday > 5) {
@@ -80,8 +80,8 @@ export default function Analytics() {
                 </CardHeader>
                 <div className="grid grid-cols-3 gap-4 mx-6">
                   <SummaryCard title="Total Plan Progress (sessions in %)" value={overallTrainingPlanProgress} trainingPlanStart={trainingPlanStart} />
-                  <SummaryCard title="Plan Progress until today (by KM)" value={overallPrograssTillToday} />
-                  <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={formatDecimalToPct(currentTimeFrameProgress)} />
+                  <SummaryCard title="Plan Progress until today (by KM)" value={overallPrograssTillToday} trainingPlanStart={trainingPlanStart}/>
+                  <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={formatDecimalToPct(currentTimeFrameProgress)} trainingPlanStart={trainingPlanStart} />
                 </div>
               </Card>
               </div>
