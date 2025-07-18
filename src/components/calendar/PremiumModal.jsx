@@ -1,4 +1,5 @@
 import { Button } from "../ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Crown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -9,8 +10,6 @@ export default function PremiumModal({
   input = "" 
 }) {
   const navigate = useNavigate();
-
-  if (!isOpen) return null;
 
   const handleUpgrade = () => {
     onClose();
@@ -86,38 +85,42 @@ export default function PremiumModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-8 max-w-md mx-4 text-center">
-        <div className="flex justify-center mb-4">
-          <div className="bg-gradient-to-br from-purple-500 to-purple-700 rounded-full p-4">
-            <Crown className="w-8 h-8 text-white" />
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-md">
+        <div className="text-center">
+          <div className="flex justify-center mb-4">
+            <div className="bg-gradient-to-br from-purple-500 to-purple-700 rounded-full p-4">
+              <Crown className="w-8 h-8 text-white" />
+            </div>
+          </div>
+          
+          <DialogHeader className="text-center">
+            <DialogTitle className="text-2xl font-bold mb-4 text-gray-800 text-center">
+              {getTitleForTrigger()}
+            </DialogTitle>
+          </DialogHeader>
+          
+          <p className="text-gray-600 mb-6">
+            {getMessageForTrigger()}
+          </p>
+          
+          <div className="flex gap-3 justify-center">
+            <Button
+              variant="outline"
+              onClick={onClose}
+              className="px-6"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleUpgrade}
+              className="bg-purple-600 hover:bg-purple-700 px-6"
+            >
+              {getButtonTextForTrigger()}
+            </Button>
           </div>
         </div>
-        
-        <h3 className="text-2xl font-bold mb-4 text-gray-800">
-          {getTitleForTrigger()}
-        </h3>
-        
-        <p className="text-gray-600 mb-6">
-          {getMessageForTrigger()}
-        </p>
-        
-        <div className="flex gap-3 justify-center">
-          <Button
-            variant="outline"
-            onClick={onClose}
-            className="px-6"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleUpgrade}
-            className="bg-purple-600 hover:bg-purple-700 px-6"
-          >
-            {getButtonTextForTrigger()}
-          </Button>
-        </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 } 
