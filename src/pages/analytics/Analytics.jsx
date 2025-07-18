@@ -71,23 +71,23 @@ export default function Analytics() {
     return (
         <div className="m-5">
             <h1 className="text-3xl font-bold mb-6 text-primary">Training Analytics</h1>
-            <div className="grid grid-cols-3 gap-4 items-strech">
-              <div className="col-span-2">
-              <Card className="my-3 shadow-lg">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+              <div className="lg:col-span-2 md:col-span-2 col-span-1 h-full">
+              <Card className="my-3 shadow-lg h-full flex flex-col">
                 <CardHeader>
                   <CardTitle>Training Progress Overview</CardTitle>
                   {/* <CardDescription>See how you have progressed in your training!</CardDescription> */}
                 </CardHeader>
-                <div className="grid grid-cols-3 gap-4 mx-6">
-                  <SummaryCard title="Total Plan Progress (sessions in %)" value={overallTrainingPlanProgress} trainingPlanStart={trainingPlanStart} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mx-2 md:mx-4 lg:mx-6">
+                  <SummaryCard title="Total Plan Progress (sessions in %)" value={formatDecimalToPct(overallTrainingPlanProgress)} trainingPlanStart={trainingPlanStart} />
                   <SummaryCard title="Plan Progress until today (by KM)" value={overallPrograssTillToday} trainingPlanStart={trainingPlanStart}/>
                   <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={formatDecimalToPct(currentTimeFrameProgress)} trainingPlanStart={trainingPlanStart} />
                 </div>
               </Card>
               </div>
-              <div className="col-span-1 h-full w-full self-stretch">
+              <div className="lg:col-span-1 md:col-span-2 col-span-1 h-full">
                 {adaptStatus === "on track" ? (
-                  <Card className={`my-3 rounded-lg border-2 ${adaptBg} ${adaptBorder} transition-all duration-300 flex flex-col items-center justify-center`}>
+                  <Card className={`my-3 rounded-lg border-2 h-full flex flex-col transition-all duration-300 ${adaptBg} ${adaptBorder}`}>
                     <CardHeader>
                       <CardTitle className={`flex items-center gap-2 ${adaptText}`}>
                         {adaptIcon} Adaptiq Recommendation
@@ -100,7 +100,7 @@ export default function Analytics() {
                     </CardContent>
                   </Card>
                 ) : (
-                  <Card className={`my-3 rounded-lg border-2 ${adaptBg} ${adaptBorder} transition-all duration-300`}>
+                  <Card className={`my-3 rounded-lg border-2 h-full flex flex-col transition-all duration-300 ${adaptBg} ${adaptBorder}`}>
                     <CardHeader>
                       <CardTitle className={`flex items-center gap-2 ${adaptText}`}>
                         {adaptIcon} Adaptiq Recommendation
