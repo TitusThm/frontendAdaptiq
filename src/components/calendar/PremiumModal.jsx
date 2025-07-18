@@ -1,0 +1,126 @@
+import { Button } from "../ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
+import { Crown } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+
+export default function PremiumModal({ 
+  isOpen, 
+  onClose, 
+  trigger, 
+  input = "" 
+}) {
+  const navigate = useNavigate();
+
+  const handleUpgrade = () => {
+    onClose();
+    navigate("/premium");
+  };
+
+  const getTitleForTrigger = () => {
+    switch (trigger) {
+      case "chat":
+        return "ASK Q";
+      case "export":
+        return "Calendar Export";
+      case "notifications":
+        return "Email Notifications";
+      default:
+        return "Premium Feature";
+    }
+  };
+
+  const getMessageForTrigger = () => {
+    switch (trigger) {
+      case "chat":
+        return input.trim() ? (
+          <>
+            Great question! The AI Sports Assistant Q is available for
+            Premium users only. Upgrade now to get personalized answers
+            to "
+            <em>
+              {input.length > 50
+                ? input.substring(0, 50) + "..."
+                : input}
+            </em>
+            " and all your other fitness questions!
+          </>
+        ) : (
+          <>
+            The AI Sports Assistant Q is available for Premium users
+            only. Upgrade now to get personalized training advice and
+            answers to all your fitness questions!
+          </>
+        );
+      case "export":
+        return (
+          <>
+            Export your training plan as an ICS file to add it to your
+            personal calendar. This premium feature lets you keep all your
+            training sessions organized across all your devices!
+          </>
+        );
+      case "notifications":
+        return (
+          <>
+            Enable email notifications to receive updates about your
+            training and achievements.
+          </>
+        );
+      default:
+        return "This feature is available for Premium users only.";
+    }
+  };
+
+  const getButtonTextForTrigger = () => {
+    switch (trigger) {
+      case "chat":
+        return "Unlock AI Assistant";
+      case "export":
+        return "Enable Calendar Export";
+      case "notifications":
+        return "Enable Email Notifications";
+      default:
+        return "Upgrade";
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-md">
+        <div className="text-center">
+          <div className="flex justify-center mb-4">
+            <div className="bg-gradient-to-br from-purple-500 to-purple-700 rounded-full p-4">
+              <Crown className="w-8 h-8 text-white" />
+            </div>
+          </div>
+          
+          <DialogHeader className="text-center">
+            <DialogTitle className="text-2xl font-bold mb-4 text-gray-800 text-center">
+              {getTitleForTrigger()}
+            </DialogTitle>
+          </DialogHeader>
+          
+          <p className="text-gray-600 mb-6">
+            {getMessageForTrigger()}
+          </p>
+          
+          <div className="flex gap-3 justify-center">
+            <Button
+              variant="outline"
+              onClick={onClose}
+              className="px-6"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleUpgrade}
+              className="bg-purple-600 hover:bg-purple-700 px-6"
+            >
+              {getButtonTextForTrigger()}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+} 

@@ -1,12 +1,18 @@
 import { checkForAchievements } from "@/api/achievement/achievements";
 const API_URL = import.meta.env.VITE_BACKEND_BASE_URL;
 
+/**
+ * Creates a new activity and checks for achievements
+ * @param {Object} activityData - Activity data (type, duration, distance, etc.)
+ * @returns {Object} Created activity and any unlocked achievements
+ */
 export const createActivity = async (activityData) => {
   const token = localStorage.getItem("authToken");
   if (!token) {
     throw new Error("No authentication token found");
   }
 
+  // Mark as manually entered and set timestamp
   const enrichedActivityData = {
     ...activityData,
     dataSource: "MANUALLY",
@@ -23,7 +29,8 @@ export const createActivity = async (activityData) => {
   });
 
   const data = await response.json();
-  // Check for achievements
+  
+  // Check for new achievements after creating activity
   const achievements = await checkForAchievements();
   console.log("Achievements:", achievements);
 
@@ -37,6 +44,10 @@ export const createActivity = async (activityData) => {
   return { activity: data, achievements: achievements.data };
 };
 
+/**
+ * Fetches all activities for the current user
+ * @returns {Array} List of user activities
+ */
 export const getUserActivities = async () => {
   const token = localStorage.getItem("authToken");
   if (!token) {
@@ -61,6 +72,11 @@ export const getUserActivities = async () => {
   return data;
 };
 
+/**
+ * Deletes an activity by ID
+ * @param {string} activityId - ID of the activity to delete
+ * @returns {boolean} Success status
+ */
 export const deleteActivity = async (activityId) => {
   const token = localStorage.getItem("authToken");
   if (!token) {
@@ -85,12 +101,19 @@ export const deleteActivity = async (activityId) => {
   return true;
 };
 
+/**
+ * Updates an existing activity
+ * @param {string} activityId - ID of the activity to update
+ * @param {Object} activityData - Updated activity data
+ * @returns {Object} Updated activity data
+ */
 export const updateActivity = async (activityId, activityData) => {
   const token = localStorage.getItem("authToken");
   if (!token) {
     throw new Error("No authentication token found");
   }
 
+  // Mark as manually updated and set timestamp
   const enrichedActivityData = {
     ...activityData,
     dataSource: "MANUALLY",
@@ -116,4 +139,4 @@ export const updateActivity = async (activityId, activityData) => {
   }
 
   return data;
-};
+}; 
