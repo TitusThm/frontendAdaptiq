@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
 import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription,CardAction } from "@/components/ui/card";
-import { generateTrainingPlanWithAI } from '../../services/trainingPlanService';
+import { generateTrainingPlanWithAI } from '../../api/trainingsPlan/trainingPlan';
 import useAnalyticsData from "./useAnalyticsData";
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -18,6 +18,7 @@ import {
 // Shows summary cards and a progress chart for selected time frames.
 export default function Analytics() {
     const [selectedTimeFrame, setSelectedTimeFrame] = useState("7");
+    const [trainingPlanStartDate, setTrainingPlanStartDate] = useState(new Date());
   
     // The hook handles all fetching and state internally
     const {
@@ -34,7 +35,14 @@ export default function Analytics() {
       overallKmDifferenceTillToday,
       userAnswers,
       paceTargetSeconds,
+      trainingPlanStart
     } = useAnalyticsData(selectedTimeFrame);
+
+    console.log(trainingPlanStart)
+    // setTrainingPlanStart(trainingPlanStartDate);
+
+    console.log("datelist");
+    console.log(dateList);
 
     let adaptStatus, adaptMessage, adaptBg, adaptBorder, adaptText, adaptIcon;
     if (overallKmDifferenceTillToday > 5) {
@@ -71,7 +79,7 @@ export default function Analytics() {
                   {/* <CardDescription>See how you have progressed in your training!</CardDescription> */}
                 </CardHeader>
                 <div className="grid grid-cols-3 gap-4 mx-6">
-                  <SummaryCard title="Total Plan Progress (sessions in %)" value={overallTrainingPlanProgress} />
+                  <SummaryCard title="Total Plan Progress (sessions in %)" value={overallTrainingPlanProgress} trainingPlanStart={trainingPlanStart} />
                   <SummaryCard title="Plan Progress until today (by KM)" value={overallPrograssTillToday} />
                   <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={formatDecimalToPct(currentTimeFrameProgress)} />
                 </div>
@@ -211,14 +219,22 @@ function getPaceAdjustment(pace, diffToPace) {
 }
 
 
-function SummaryCard({ title, value }) {
+function SummaryCard({ title, value, trainingPlanStart }) {
+  // Ensure trainingPlanStart is a Date object
+  const planStartDate = trainingPlanStart ? new Date(trainingPlanStart) : null;
+  const now = new Date();
+
+  // Only show value if planStartDate is not in the future
+  const displayValue =
+    planStartDate && planStartDate < now ? value : "Plan hasn't started yet";
+
   return (
     <Card className="text-center">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-semibold">{value}</div>
+        <div className="text-2xl font-semibold">{displayValue}</div>
       </CardContent>
     </Card>
   );

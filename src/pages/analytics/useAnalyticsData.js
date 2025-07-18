@@ -32,6 +32,7 @@ export default function useAnalyticsData(selectedTimeFrame) {
   const [overallKmDifferenceTillToday, setOverallKmDifferenceTillToday] = useState(0);
   const [userAnswers, setUserAnswers] = useState([]);
   const [paceTargetSeconds, setPaceTarget] = useState("");
+  const [trainingPlanStart, setTrainingPlanStart] = useState(new Date());
 
   useEffect(() => {
     const fetchData = async () => {
@@ -48,10 +49,11 @@ export default function useAnalyticsData(selectedTimeFrame) {
       const progress = completedTrainings.length / allTrainings.length;
       setOverallTrainingPlanProgress(progress);
 
-      const { completionPctUntilToday, absoluteDifferenceToPlan, completionDiffUntilTodayPct } = getTrainingProgressUntilNow(allTrainings, activities);
+      const { completionPctUntilToday, absoluteDifferenceToPlan, completionDiffUntilTodayPct, trainingPlanStart } = getTrainingProgressUntilNow(allTrainings, activities);
       setOverallPrograssTillToday(completionPctUntilToday);
       setOverallKmDifferenceTillToday(absoluteDifferenceToPlan);
       setOverallPctDifferenceTillToday(completionDiffUntilTodayPct);
+      setTrainingPlanStart(trainingPlanStart);
 
       let endDate = new Date();
       endDate.setDate(endDate.getDate());
@@ -110,6 +112,7 @@ export default function useAnalyticsData(selectedTimeFrame) {
     overallKmDifferenceTillToday,
     userAnswers,
     paceTargetSeconds,
+    trainingPlanStart
   };
 } 
 
@@ -188,6 +191,7 @@ const timeFrameLabels = {
     // 3. Filter planned sessions and activities within the date range
     // 4. Calculate total planned and actual kilometers
     // 5. Calculate completion percentage and absolute difference
+        // 5.2 Consider difference pace metrics for events: Running - min/km, Swimming, min/100m, Cycling - km/h
     // 6. Return results as an object
   
     if (!plannedSessions || plannedSessions.length === 0) return [];
@@ -220,7 +224,8 @@ const timeFrameLabels = {
     return {
       completionPctUntilToday: completion_pct,
       absoluteDifferenceToPlan: abs_diff_activity_training_km,
-      completionDiffUntilTodayPct: completion_diff_pct
+      completionDiffUntilTodayPct: completion_diff_pct,
+      trainingStart : startDate
     };
   }
   
