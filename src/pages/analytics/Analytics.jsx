@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
 import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription,CardAction } from "@/components/ui/card";
-import { generateTrainingPlanWithAI } from '../../api/trainingsplan/trainingPlan';
+import { generateTrainingPlanWithAI } from '../../services/trainingPlanService';
+import useAnalyticsData from "./useAnalyticsData";
 import { useAuth } from '../../contexts/AuthContext';
 import {
     Select,
@@ -16,125 +17,24 @@ import {
 // Analytics: Dashboard for visualizing training plan progress and activity completion.
 // Shows summary cards and a progress chart for selected time frames.
 export default function Analytics() {
-
-    const { token, user } = useAuth();
-    const [trainingPlans, setTrainingPlans] = useState([]);
-    const [activities, setActivities] = useState([]);
-    const [trainingSessions, setTrainingSessions] = useState([]);
-    const [totalDistance, setTotalDistance] = useState(0);
     const [selectedTimeFrame, setSelectedTimeFrame] = useState("7");
-    const [dateList, setDateList] = useState([]);
-    const [chartData, setChartData] = useState([]);
-    const [overallTrainingPlanProgress, setOverallTrainingPlanProgress] = useState(0);
-    const [currentTimeFrameProgress, setCurrentTimeFrameProgress] = useState(0);
-    const [overallPrograssTillToday, setOverallPrograssTillToday] = useState(0);
-    const [overallPctDifferenceTillToday, setOverallPctDifferenceTillToday] = useState(0);
-    const [overallKmDifferenceTillToday, setOverallKmDifferenceTillToday] = useState(0);
-    const [userAnswers, setUserAnswers] = useState([]);
-    const [paceTargetSeconds, setPaceTarget] = useState("");
-    
-    const navigate = useNavigate();
-
-
-    useEffect(() =>{
-        const fetchData = async () => {
-            // Overview:
-            // 1. Fetch training plans and set state
-            // 2. Fetch activities and set state
-            // 3. Calculate overall training plan progress (by completed sessions)
-            // 4. Calculate progress for the selected time frame
-            // 5. Prepare data for the progress chart
-
-            // 1. get training sessions and set them in the state variable
-            const result =  await getTrainingPlans();
-            setTrainingPlans(result);
-            // get amount of sessions in first training plan
-            const sessions = result[0].trainingSessions;
-            console.log("planned sessions");
-            console.log(sessions);
-            setTrainingSessions(sessions);
-
-            // 2. get activities and set them to the state variable
-            const activities = await getActivities();
-            console.log(activities);
-            console.log(activities);
-
-
-            //get overall training plan progress from the amount of complete training sessions
-            // 1. by amount of completed sessions
-            const completedTrainings = getTrainingSessionsOnCompletion(sessions, true);
-            const allTrainings = getTrainingSessionsOnCompletion(sessions, null);
-            const progress = completedTrainings.length / allTrainings.length
-            const progress_pct = formatDecimalToPct(progress)
-            setOverallTrainingPlanProgress(progress_pct);
-
-            // 2. By activity kilometers compared to the planned kilometers
-            const { completionPctUntilToday, absoluteDifferenceToPlan, completionDiffUntilTodayPct } = getTrainingProgressUntilNow(allTrainings, activities);
-            console.log(`overall completion ${completionPctUntilToday} km diff: ${absoluteDifferenceToPlan}`)
-            setOverallPrograssTillToday(completionPctUntilToday);
-            setOverallKmDifferenceTillToday(absoluteDifferenceToPlan);
-            setOverallPctDifferenceTillToday(completionDiffUntilTodayPct);
-
-
-            // get the current date range based on the selection of the dropdown
-            let endDate = toDateOnly(new Date());
-            endDate.setDate(endDate.getDate());
-
-            let startDate = new Date(endDate);
-            startDate.setDate(endDate.getDate() - Number(selectedTimeFrame));
-            startDate = toDateOnly(startDate);
-            // filter sessions for the last x days
-            const filteredSessions = filterTrainingSessions(sessions, startDate, endDate);
-
-            let totalDistance = getTotalDistanceOfSessions(filteredSessions);
-            setTotalDistance(totalDistance);
-
-            let dateRange = getDateRange(startDate, endDate)
-            setDateList(dateRange);
-
-
-            // Filter and get distance of activites
-            const filteredActivities = filterActivities(activities, startDate, endDate);
-            // get total distance of all ht efiltered activities
-            let totalActivityDistance = getDistanceActivitiesAndManuallyChecked(filteredActivities, completedTrainings);
-
-            getDistanceActivitiesAndManuallyChecked(filteredActivities, completedTrainings)
-            
-            let cummulativePlannedDistance = 0;
-            let cummulativeActivityDistance = 0;
-            let chartData = dateRange.map(date => {
-                let endDate = new Date(date);
-                endDate.setDate(endDate.getDate() + 1);
-                // use filtered sessions to optimize search space and thus runtime at bit. (searching only in pre-filtered not in entire sesion data)
-                const currentPlannedSessions =filterTrainingSessions(filteredSessions, date, endDate);
-                cummulativePlannedDistance += getTotalDistanceOfSessions(currentPlannedSessions);
-                const currentActivitties = filterActivities(filteredActivities, date, endDate);
-                cummulativeActivityDistance += getDistanceActivitiesAndManuallyChecked(currentActivitties, currentPlannedSessions);
-                return {
-                    date: date.toLocaleDateString("de-DE"),
-                    plannedDistance: cummulativePlannedDistance,
-                    actualActivities: cummulativeActivityDistance
-                }
-              });
-            setChartData(chartData);
-
-            // calculate the ratio of planned and actual progress (in terms of km) capped at 100%
-            const currentTimeFrameProgress = Math.min(totalActivityDistance / totalDistance, 1);
-            setCurrentTimeFrameProgress(currentTimeFrameProgress);
-
-
-            let answers = await fetchUserAnswers();
-            let answerData = getDataFromAnswers(answers);
-            setUserAnswers(answerData);
-            let paceTarget = answerData.targetTime;
-            let paceTargetSeconds = convertStringToSeconds(paceTarget);
-            setPaceTarget(paceTargetSeconds);
-            
-            console.log("ansers");
-            console.log(answers);
-        }
-        fetchData();
-    }, [selectedTimeFrame])
+  
+    // The hook handles all fetching and state internally
+    const {
+      trainingPlans,
+      activities,
+      trainingSessions,
+      totalDistance,
+      dateList,
+      chartData,
+      overallTrainingPlanProgress,
+      currentTimeFrameProgress,
+      overallPrograssTillToday,
+      overallPctDifferenceTillToday,
+      overallKmDifferenceTillToday,
+      userAnswers,
+      paceTargetSeconds,
+    } = useAnalyticsData(selectedTimeFrame);
 
     let adaptStatus, adaptMessage, adaptBg, adaptBorder, adaptText, adaptIcon;
     if (overallKmDifferenceTillToday > 5) {
@@ -281,120 +181,12 @@ const timeFrameLabels = {
   "90": "3 Months"
 };
 
-// Returns all training sessions within the given date range
-const filterTrainingSessions = (trainingSessions, startDate, endDate) => {
-    // filter the session by the date range
-    let filteredSessions = [];
-    for (const session of trainingSessions) {
-        let sessionDate = new Date(session.scheduledDate);
-        sessionDate = toDateOnly(sessionDate);
-        if ((startDate <= sessionDate) && (sessionDate < endDate)) {
-            filteredSessions.push(session)
-        }
-    }
-    return filteredSessions;
-}
-
-// Returns all activities within the given date range
-const filterActivities = (activities, startDate, endDate) => {
-    // filter the session by the date range
-    let filteredActivities = [];
-    for (const actitivty of activities) {
-        let activityDate = new Date(actitivty.endTime);
-        activityDate = toDateOnly(activityDate);
-        if ((startDate <= activityDate) && (activityDate < endDate)) {
-            filteredActivities.push(actitivty)
-        }
-    }
-    return filteredActivities;
-}
-
-// Helper function to generate date range array
-function getDateRange(startDate, endDate) {
-    let dateRange = [];
-    for (let d = new Date(startDate); d < endDate; d.setDate(d.getDate() + 1)) {
-        dateRange.push(new Date(d));
-    }
-    return dateRange;
-}
-
-function getTrainingProgressUntilNow(plannedSessions, activities) {
-  // Overview:
-  // 1. Find the earliest planned session date
-  // 2. Set end date to today (+7 days for testing)
-  // 3. Filter planned sessions and activities within the date range
-  // 4. Calculate total planned and actual kilometers
-  // 5. Calculate completion percentage and absolute difference
-  // 6. Return results as an object
-
-  if (!plannedSessions || plannedSessions.length === 0) return [];
-
-  // Find the earliest session date
-  let startDate = toDateOnly(new Date(plannedSessions[0].scheduledDate));
-  for (let session of plannedSessions) {
-    const currentDate = toDateOnly(new Date(session.scheduledDate));
-    if (currentDate < startDate) {
-      startDate = currentDate;
-    }
-  }
-
-  // Set endDate to today
-  let endDate = toDateOnly(new Date());
-  endDate.setDate(endDate.getDate()); 
-
-  // get planned sessions in this time frame
-  const filteredTrainings = filterTrainingSessions(plannedSessions, startDate, endDate);
-  const trainingKM = getTotalDistanceOfSessions(filteredTrainings);
-
-  // get acutal activities in this time frame
-  const filteredActivities = filterActivities(activities, startDate, endDate);
-  const activityKM = getDistanceActivitiesAndManuallyChecked(filteredActivities, filteredTrainings);
-
-  // set calculate metrics
-  const completion_pct = formatDecimalToPct(activityKM / trainingKM);
-  const completion_diff_pct = (activityKM / trainingKM - 1)
-  const abs_diff_activity_training_km = activityKM - trainingKM;
-  return {
-    completionPctUntilToday: completion_pct,
-    absoluteDifferenceToPlan: abs_diff_activity_training_km,
-    completionDiffUntilTodayPct: completion_diff_pct
-  };
-}
-
 // Formats a decimal (e.g., 0.75) as a percentage string (e.g., "75.0%")
 function formatDecimalToPct(num) {
   return new Intl.NumberFormat('en-US', {
     style: 'percent',
     minimumFractionDigits: 1
   }).format(num);
-}
-
-// Strips the time of day of the date object
-function toDateOnly(date) {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  }
-
-// gets the total distance of sessions in km (for sessions coming from strava distance has to be converted from M to KM)
-function getTotalDistanceOfSessions (sessions) {
-    let totalDistance = 0;
-    for (const session of sessions) {
-        if (typeof session.distance === "number" && !isNaN(session.distance)) {
-            let distanceKm = session.distance
-            if (session?.dataSource === "STRAVA" || session?.dataSource === "MANUALLY") {
-                // strava distances are in meters. Convert to km by dividing by 1000. Round to one decimal
-                distanceKm = parseFloat((distanceKm / 1000).toFixed(1));
-            }
-            totalDistance += distanceKm;
-        }
-    }
-    return totalDistance;
-}
-
-// helper function to convert an array 'M:SS'string to seconds
-function convertStringToSeconds(pace) {
-  const [min, sec] = pace.split(':').map(Number);
-  const totalSeconds = min * 60 + sec;
-  return totalSeconds
 }
 
 // format a number of seconds to "mm:ss". Also handles negative seoncd numbers correctly
@@ -416,47 +208,6 @@ function getPaceAdjustment(pace, diffToPace) {
   updatedPace = Math.min(pace, updatedPace)
 
   return updatedPace;
-}
-
-
-
-
-// new function for getting the completed distance by activity 
-function getDistanceActivitiesAndManuallyChecked(activities, planned) {
-  let activityDistance = 0;
-  let manuallyCompletedTrainings = 0;
-
-  activityDistance = getTotalDistanceOfSessions(activities);
-  const manuallyCheckedSessions = planned.filter(item => item.completed === true && item.activity == null && item.type !== "REST");
-  manuallyCompletedTrainings = getTotalDistanceOfSessions(manuallyCheckedSessions);
-
-  return activityDistance + manuallyCompletedTrainings
-
-
-}
-
-// get training plan input metrics from individual answers
-function getDataFromAnswers(answers) {
-  let answerData = {};
-  for (let answer of answers) {
-    answerData[answer.question] = answer.answer;
-  }
-  return answerData;
-}
-
-// get all (not) completed sessions
-function getTrainingSessionsOnCompletion (sessions, completed = null) {
-      // filter the session by the date completion
-      let filteredSessions = [];
-      // If completed is null, include all sessions
-      // If completed is true, include only completed sessions
-      // If completed is false, include only not completed sessions
-      for (const session of sessions) {
-        if (completed === null || session.completed === completed) {
-          filteredSessions.push(session);
-      }
-      }
-      return filteredSessions
 }
 
 
@@ -511,23 +262,6 @@ export function ChartLineDefault( {chartData} ) {
     );
   }
 
-  const fetchUserAnswers = async () => {
-    try {
-      const response = await fetch("http://localhost:3000/api/answers/user", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
-        },
-      });
-      const data = await response.json();
-      if (data.success) {
-        return data.data;
-      }
-    } catch (error) {
-      console.error("Failed to fetch user answers:", error);
-      toast.error("Failed to load your questionnaire answers");
-    }
-  };
-
   const handleCreatePlanAndGoToDashboard = async (answers, targetPace) => {
     
     // Start plan creation in the background
@@ -566,21 +300,3 @@ export function ChartLineDefault( {chartData} ) {
       // showErrorToastAndHideLoader('Failed to create your training plan. Please try again.');
     }
   };
-
-
-  const adaptPlan = async (answers, updatedPace) => {
-
-  }
-
-    // // Transform answers into the format needed for display
-    // const personalQuestions = userAnswers
-    // .filter((answer) => answer.question !== "stravaConnection")
-    // .map((answer) => ({
-    //   question: formatQuestionText(answer.question),
-    //   answer: formatAnswer(answer.question, answer.answer),
-    //   answers:
-    //     answer.question === "sportsToImprove"
-    //       ? formatAnswer(answer.question, answer.answer)
-    //       : null,
-    //   color: "bg-purple-600",
-    // }));
