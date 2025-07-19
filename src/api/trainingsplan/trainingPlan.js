@@ -1,37 +1,58 @@
-import axios from "axios";
-
 export async function getNextTrainingSession(token) {
-  const response = await axios.get('http://localhost:3000/api/training-plans/next-session', {
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-    withCredentials: true
-  });
-  return response.data;
+  const response = await fetch(
+    "http://localhost:3000/api/training-plans/next-session",
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
+  }
+
+  return response.json();
 }
 
 export async function getTrainingPlans(token) {
-  const response = await axios.get('http://localhost:3000/api/training-plans/', {
+  const response = await fetch("http://localhost:3000/api/training-plans/", {
+    method: "GET",
     headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
     },
-    withCredentials: true
+    credentials: "include",
   });
-  return response.data;
+
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
+  }
+
+  return response.json();
 }
 
 export async function exportTrainingPlanICS(token) {
-  const response = await axios.get('http://localhost:3000/api/training-plans/export-ics', {
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Accept': 'text/calendar'
-    },
-    responseType: 'blob',
-    withCredentials: true
-  });
-  return response.data;
+  const response = await fetch(
+    "http://localhost:3000/api/training-plans/export-ics",
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "text/calendar",
+      },
+      credentials: "include",
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
+  }
+
+  return response.blob();
 }
 
 export async function generateTrainingPlanWithAI({
@@ -43,38 +64,79 @@ export async function generateTrainingPlanWithAI({
   healthissues,
   targettime,
   today,
-  token
+  token,
 }) {
-  const response = await axios.post(
-    'http://localhost:3000/api/training-plans/generate',
+  const headers = {
+    "Content-Type": "application/json",
+  };
+
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(
+    "http://localhost:3000/api/training-plans/generate",
     {
-      fitnessstatus,
-      workoutfrequency,
-      specialevent,
-      eventdate,
-      sportstoimprove,
-      healthissues,
-      targettime,
-      today
-    },
-    token
-      ? { headers: { Authorization: `Bearer ${token}` } }
-      : undefined
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        fitnessstatus,
+        workoutfrequency,
+        specialevent,
+        eventdate,
+        sportstoimprove,
+        healthissues,
+        targettime,
+        today,
+      }),
+    }
   );
-  return response.data;
+
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
+  }
+
+  return response.json();
 }
 
 export async function updateTrainingSession(token, sessionId, updateData) {
-  const response = await axios.put(
+  const response = await fetch(
     `http://localhost:3000/api/training-sessions/${sessionId}`,
-    updateData,
     {
+      method: "PUT",
       headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
       },
-      withCredentials: true
+      credentials: "include",
+      body: JSON.stringify(updateData),
     }
   );
-  return response.data;
-} 
+
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export async function markSessionAsCompleted(token, sessionId) {
+  const response = await fetch(
+    `http://localhost:3000/api/training-sessions/${sessionId}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({ completed: true }),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to update session");
+  }
+
+  return response.json();
+}

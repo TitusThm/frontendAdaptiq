@@ -85,9 +85,7 @@ export default function ProfileHeader({
           <h2 className="text-4xl font-bold mb-2 text-gray-900">
             {userData?.firstName + " " + userData?.lastName || "Welcome"}
           </h2>
-          <p className="text-gray-600 text-xl mb-4">
-            {userData?.email || "athlete@adaptiq.com"}
-          </p>
+          <p className="text-gray-600 text-xl mb-4">{userData?.email}</p>
 
           {/* Settings Menu */}
           {userData?.authProviders?.some(
