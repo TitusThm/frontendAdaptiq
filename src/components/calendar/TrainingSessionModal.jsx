@@ -221,24 +221,6 @@ export default function TrainingSessionModal({
             </div>
           </div>
 
-          {/* Show message for race day events */}
-          {isRaceDay && (
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <div className="flex items-start space-x-3">
-                <Crown className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
-                <div>
-                  <p className="text-yellow-800 text-sm font-medium leading-relaxed">
-                    This is your race day! This special event cannot be marked as
-                    completed or skipped through the calendar. Good luck with your{" "}
-                    {session.title?.toLowerCase().replace("race day - ", "") ||
-                      "event"}
-                    !
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* Show message for future sessions */}
           {isFutureSession && !isRaceDay && (
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
@@ -267,7 +249,7 @@ export default function TrainingSessionModal({
           )}
 
           {/* Only show action buttons for non-race day events */}
-          {!isRaceDay && (
+          {(
             <div className="flex gap-3 pt-2">
               <Button
                 variant="outline"
