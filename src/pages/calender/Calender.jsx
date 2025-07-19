@@ -174,6 +174,7 @@ export default function Calender() {
             ...updated[dateStr],
             skipped: true,
             completed: false,
+            activity: null,
           };
         }
         return updated;
@@ -205,6 +206,7 @@ export default function Calender() {
             ...updated[dateStr],
             completed: true,
             skipped: false,
+            activity: session.activity,
           };
         }
         return updated;
