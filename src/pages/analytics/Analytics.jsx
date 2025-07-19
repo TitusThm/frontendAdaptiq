@@ -288,6 +288,7 @@ export default function Analytics() {
                                     <SelectItem value="RUNNING">Running</SelectItem>
                                     <SelectItem value="SWIMMING">Swimming</SelectItem>
                                     <SelectItem value="CYCLING">Cycling</SelectItem>
+                                    <SelectItem value="MULTI_SPORT">Cycling</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
