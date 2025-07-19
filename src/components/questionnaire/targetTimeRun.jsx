@@ -12,11 +12,11 @@ export default function TargetTimeRun({ onNext, onBack }) {
 
     // Check if format matches MM:SS (exactly 2 digits for minutes and seconds)
     const paceRegex = /^([0-5][0-9]):([0-5][0-9])$/;
-    
+
     if (!paceRegex.test(value.trim())) return false;
 
     // Additional validation: ensure reasonable pace values
-    const [minutes, seconds] = value.trim().split(":").map(Number);
+    const [minutes] = value.trim().split(":").map(Number);
     if (minutes < 3 || minutes > 59) return false;
 
     return true;
@@ -27,12 +27,12 @@ export default function TargetTimeRun({ onNext, onBack }) {
     if (!value.trim()) return "";
 
     const paceRegex = /^([0-5][0-9]):([0-5][0-9])$/;
-    
+
     if (!paceRegex.test(value.trim())) {
       return "Please enter pace in MM:SS format (e.g., 05:30)";
     }
 
-    const [minutes, seconds] = value.trim().split(":").map(Number);
+    const [minutes] = value.trim().split(":").map(Number);
     if (minutes < 3 || minutes > 59) {
       return "Minutes should be between 03 and 59";
     }
@@ -61,7 +61,9 @@ export default function TargetTimeRun({ onNext, onBack }) {
         <p className="text-xl text-center mt-4">
           What is your target pace for the event?
         </p>
-        <p className="text-center text-gray-500">Please enter your goal in MM:SS format.</p>
+        <p className="text-center text-gray-500">
+          Please enter your goal in MM:SS format.
+        </p>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="space-y-2">
@@ -71,16 +73,22 @@ export default function TargetTimeRun({ onNext, onBack }) {
             onChange={handlePaceChange}
             placeholder="e.g. 05:30"
             className={`w-full p-3 border rounded-lg text-center text-xl ${
-              error ? 'border-red-500' : 'border-gray-300'
+              error ? "border-red-500" : "border-gray-300"
             }`}
           />
-          {error && (
-            <p className="text-red-500 text-sm text-center">{error}</p>
-          )}
+          {error && <p className="text-red-500 text-sm text-center">{error}</p>}
         </div>
         <div className="flex justify-between mt-8">
-          <Button onClick={onBack} variant="outline">Back</Button>
-          <Button onClick={handleSubmit} variant="default" disabled={!isValidPace}>Next</Button>
+          <Button onClick={onBack} variant="outline">
+            Back
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            variant="default"
+            disabled={!isValidPace}
+          >
+            Next
+          </Button>
         </div>
       </CardContent>
     </Card>

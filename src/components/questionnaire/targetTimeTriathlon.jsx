@@ -12,12 +12,12 @@ export default function TargetTimeTriathlon({ onNext, onBack }) {
 
     // Check if format matches HH:MM (exactly 2 digits for hours and minutes)
     const timeRegex = /^([0-2][0-9]):([0-5][0-9])$/;
-    
+
     if (!timeRegex.test(value.trim())) return false;
 
     // Additional validation: ensure reasonable time values for triathlon
-    const [hours, minutes] = value.trim().split(":").map(Number);
-    
+    const [hours] = value.trim().split(":").map(Number);
+
     if (hours < 1) return false;
     if (hours > 23) return false;
 
@@ -29,17 +29,17 @@ export default function TargetTimeTriathlon({ onNext, onBack }) {
     if (!value.trim()) return "";
 
     const timeRegex = /^([0-2][0-9]):([0-5][0-9])$/;
-    
+
     if (!timeRegex.test(value.trim())) {
       return "Please enter time in HH:MM format (e.g., 02:45)";
     }
 
-    const [hours, minutes] = value.trim().split(":").map(Number);
-    
+    const [hours] = value.trim().split(":").map(Number);
+
     if (hours < 1) {
       return "Total time should be at least 01:00";
     }
-    
+
     if (hours > 23) {
       return "Please enter a realistic time (under 24 hours)";
     }
@@ -68,7 +68,9 @@ export default function TargetTimeTriathlon({ onNext, onBack }) {
         <p className="text-xl text-center mt-4">
           What is your target total time for the event?
         </p>
-        <p className="text-center text-gray-500">Please enter your goal in HH:MM format.</p>
+        <p className="text-center text-gray-500">
+          Please enter your goal in HH:MM format.
+        </p>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="space-y-2">
@@ -78,16 +80,22 @@ export default function TargetTimeTriathlon({ onNext, onBack }) {
             onChange={handleTimeChange}
             placeholder="e.g. 02:45"
             className={`w-full p-3 border rounded-lg text-center text-xl ${
-              error ? 'border-red-500' : 'border-gray-300'
+              error ? "border-red-500" : "border-gray-300"
             }`}
           />
-          {error && (
-            <p className="text-red-500 text-sm text-center">{error}</p>
-          )}
+          {error && <p className="text-red-500 text-sm text-center">{error}</p>}
         </div>
         <div className="flex justify-between mt-8">
-          <Button onClick={onBack} variant="outline">Back</Button>
-          <Button onClick={handleSubmit} variant="default" disabled={!isValidTime}>Next</Button>
+          <Button onClick={onBack} variant="outline">
+            Back
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            variant="default"
+            disabled={!isValidTime}
+          >
+            Next
+          </Button>
         </div>
       </CardContent>
     </Card>

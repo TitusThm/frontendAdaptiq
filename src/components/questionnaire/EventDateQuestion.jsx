@@ -1,33 +1,39 @@
-import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
+import { useState } from "react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "../ui/card";
 import { Button } from "../ui/button";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 
 /**
  * EventDateQuestion Component
- * 
+ *
  * Allows users to select a date for their special event using a calendar interface
  * Users can either:
  * - Select a specific date (within the next 4 months)
  * - Skip date selection for now
- * 
+ *
  * @param {Object} props
  * @param {Function} props.onNext - Callback function to proceed to next question
  * @param {Function} props.onBack - Callback function to return to previous question
  */
 export default function EventDateQuestion({ onNext, onBack }) {
   const [selectedDate, setSelectedDate] = useState(null);
-  const [dateError, setDateError] = useState('');
+  const [dateError, setDateError] = useState("");
 
   // Calculate date limits - simplified approach
   const today = new Date();
   today.setHours(0, 0, 0, 0); // Set to start of day
-  
+
   // Calculate tomorrow as the minimum selectable date
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
-  
+
   // Calculate max date by adding exactly 4 months
   const maxDate = new Date(today);
   maxDate.setMonth(maxDate.getMonth() + 4);
@@ -36,10 +42,6 @@ export default function EventDateQuestion({ onNext, onBack }) {
   if (maxDate.getDate() !== today.getDate()) {
     maxDate.setDate(0); // This sets to the last day of the previous month
   }
-  
-  console.log('Today:', today.toDateString());
-  console.log('Tomorrow (min date):', tomorrow.toDateString());
-  console.log('Max date (4 months from today):', maxDate.toDateString());
 
   /**
    * Handler for skipping date selection
@@ -53,72 +55,65 @@ export default function EventDateQuestion({ onNext, onBack }) {
    */
   const handleDateSelect = (date) => {
     if (!date) return;
-    
+
     // Clear any previous error
-    setDateError('');
-    
+    setDateError("");
+
     // Normalize dates to avoid time comparison issues
     const selectedDateNormalized = new Date(date);
     selectedDateNormalized.setHours(0, 0, 0, 0);
-    
+
     const todayNormalized = new Date(today);
     todayNormalized.setHours(0, 0, 0, 0);
-    
+
     const tomorrowNormalized = new Date(tomorrow);
     tomorrowNormalized.setHours(0, 0, 0, 0);
-    
+
     const maxDateNormalized = new Date(maxDate);
     maxDateNormalized.setHours(0, 0, 0, 0);
-    
-    console.log('Selected date:', selectedDateNormalized.toDateString());
-    console.log('Max date:', maxDateNormalized.toDateString());
-    console.log('Is selected date > maxDate?', selectedDateNormalized > maxDateNormalized);
-    
+
     // Check if date is beyond 4 months
     if (selectedDateNormalized > maxDateNormalized) {
-      setDateError('This date is too far in the future! Please select a date within the next 4 months.');
+      setDateError(
+        "This date is too far in the future! Please select a date within the next 4 months."
+      );
       setSelectedDate(null);
       return;
     }
-    
+
     // Check if date is today or in the past
     if (selectedDateNormalized < tomorrowNormalized) {
       if (selectedDateNormalized.getTime() === todayNormalized.getTime()) {
-        setDateError('You cannot select today\'s date. Please choose a date starting from tomorrow.');
+        setDateError(
+          "You cannot select today's date. Please choose a date starting from tomorrow."
+        );
       } else {
-        setDateError('Event date cannot be in the past. Please select a date from tomorrow onwards.');
+        setDateError(
+          "Event date cannot be in the past. Please select a date from tomorrow onwards."
+        );
       }
       setSelectedDate(null);
       return;
     }
-    
+
     // Create a new date that represents the selected day at noon UTC
     // This prevents timezone conversion issues
     const year = date.getFullYear();
     const month = date.getMonth();
     const day = date.getDate();
-    
+
     // Create date at noon UTC to avoid timezone issues
     const correctedDate = new Date(Date.UTC(year, month, day, 12, 0, 0, 0));
-    
-    setSelectedDate(correctedDate);
-  };
 
-  // Format the date for display
-  const formatDate = (date) => {
-    if (!date) return '';
-    return date.toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
+    setSelectedDate(correctedDate);
   };
 
   return (
     <Card className="max-w-3xl mx-auto">
       <CardHeader className="space-y-6">
-        <CardTitle className="text-3xl text-center">Personal fitness questions</CardTitle>
+        <CardTitle className="text-3xl text-center">
+          Personal fitness questions
+        </CardTitle>
         <CardDescription className="text-2xl text-center">
           4. Do you have a fixed date for your event?
         </CardDescription>
@@ -194,7 +189,7 @@ export default function EventDateQuestion({ onNext, onBack }) {
               margin-bottom: 0.5rem;
             }
           `}</style>
-          
+
           {/* Date picker container with error popup */}
           <div className="relative p-4">
             <DatePicker
@@ -215,10 +210,13 @@ export default function EventDateQuestion({ onNext, onBack }) {
                 maxDateNormalized.setHours(0, 0, 0, 0);
                 const tomorrowNormalized = new Date(tomorrow);
                 tomorrowNormalized.setHours(0, 0, 0, 0);
-                return dateNormalized >= tomorrowNormalized && dateNormalized <= maxDateNormalized;
+                return (
+                  dateNormalized >= tomorrowNormalized &&
+                  dateNormalized <= maxDateNormalized
+                );
               }}
             />
-            
+
             {/* Error popup positioned next to the calendar */}
             {dateError && (
               <div className="absolute top-4 left-full ml-4 z-50 w-64">
@@ -231,9 +229,7 @@ export default function EventDateQuestion({ onNext, onBack }) {
                       <p className="text-red-800 font-semibold text-sm">
                         Date Not Allowed
                       </p>
-                      <p className="text-red-700 text-xs mt-1">
-                        {dateError}
-                      </p>
+                      <p className="text-red-700 text-xs mt-1">{dateError}</p>
                     </div>
                   </div>
                   {/* Arrow pointing to calendar */}
@@ -241,22 +237,18 @@ export default function EventDateQuestion({ onNext, onBack }) {
                 </div>
               </div>
             )}
-            
+
             {/* Error message for mobile/small screens (fallback) */}
             {dateError && (
               <div className="block lg:hidden mt-4 w-full max-w-md mx-auto">
                 <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-center">
-                  <p className="text-red-800 font-medium">
-                    Date Not Allowed
-                  </p>
-                  <p className="text-red-700 text-sm mt-1">
-                    {dateError}
-                  </p>
+                  <p className="text-red-800 font-medium">Date Not Allowed</p>
+                  <p className="text-red-700 text-sm mt-1">{dateError}</p>
                 </div>
               </div>
             )}
           </div>
-          
+
           {/* Skip option */}
           <Button
             onClick={handleSkip}

@@ -17,34 +17,43 @@ export const AuthProvider = ({ children }) => {
   // State for storing user data and JWT token
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true); // Track initial load
+  const [loading, setLoading] = useState(true); // Track initial auth load
+  const [questionnaireLoading, setQuestionnaireLoading] = useState(false); // Track questionnaire completion check
   const navigate = useNavigate();
 
   /**
    * Check if user has completed questionnaire by checking for answers in database
-   * @returns {Promise<boolean>}
+   * @returns {Promise<boolean|null>} - Returns true if completed, false if not, null if error
    */
   const checkQuestionnaireCompletion = async (currentToken) => {
     try {
-      const response = await fetch('http://localhost:3000/api/answers/check-completion', {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${currentToken}`,
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        mode: 'cors'
-      });
+      setQuestionnaireLoading(true);
+
+      const response = await fetch(
+        "http://localhost:3000/api/answers/check-completion",
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${currentToken}`,
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          mode: "cors",
+        }
+      );
 
       if (!response.ok) {
-        throw new Error('Failed to check questionnaire completion');
+        throw new Error("Failed to check questionnaire completion");
       }
 
       const data = await response.json();
       return data.hasAnswers;
     } catch (error) {
-      console.error('Error checking questionnaire completion:', error);
-      return false;
+      console.error("Error checking questionnaire completion:", error);
+      // Return null to indicate we couldn't determine the status
+      return null;
+    } finally {
+      setQuestionnaireLoading(false);
     }
   };
 
@@ -73,13 +82,25 @@ export const AuthProvider = ({ children }) => {
           logout();
         } else {
           setUser(decodedToken);
+
           // Check actual questionnaire completion in database
           const hasAnswers = await checkQuestionnaireCompletion(storedToken);
-          if (!hasAnswers && window.location.pathname !== '/questionnaire') {
-            navigate("/questionnaire");
-          } else if (hasAnswers && window.location.pathname === '/questionnaire') {
-            navigate("/dashboard");
+
+          // Only make redirect decisions if we successfully got questionnaire status
+          if (hasAnswers !== null) {
+            const currentPath = window.location.pathname;
+
+            if (!hasAnswers && currentPath !== "/questionnaire") {
+              // User hasn't completed questionnaire and is not on questionnaire page
+              navigate("/questionnaire");
+            } else if (hasAnswers && currentPath === "/questionnaire") {
+              // User has completed questionnaire but is on questionnaire page
+              navigate("/dashboard");
+            }
+            // If hasAnswers is true and user is not on questionnaire page, don't redirect (they're probably on dashboard/other valid page)
+            // If hasAnswers is false and user is on questionnaire page, don't redirect (they're in the right place)
           }
+          // If hasAnswers is null (error occurred), don't redirect - let user stay where they are
         }
       }
       setLoading(false);
@@ -100,19 +121,25 @@ export const AuthProvider = ({ children }) => {
     setToken(token);
     const decodedToken = jwtDecode(token);
     setUser(decodedToken);
-    
+
     // Check actual questionnaire completion in database
     const hasAnswers = await checkQuestionnaireCompletion(token);
-    if (!hasAnswers) {
-      navigate("/questionnaire");
-    } else {
+
+    // For login, we should redirect even if there's an error checking questionnaire
+    // Default to questionnaire if unsure
+    if (hasAnswers === true) {
       navigate("/dashboard");
+    } else {
+      // hasAnswers is false or null (error) - redirect to questionnaire
+      navigate("/questionnaire");
     }
   };
 
   // Provide authentication context to children components
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, loading }}>
+    <AuthContext.Provider
+      value={{ user, token, login, logout, loading, questionnaireLoading }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -122,7 +149,7 @@ export const AuthProvider = ({ children }) => {
  * Custom hook to use authentication context
  * Provides easy access to auth state and methods
  *
- * @returns {Object} Authentication context containing user, token, login, and logout
+ * @returns {Object} Authentication context containing user, token, login, logout, loading, and questionnaireLoading
  */
 export const useAuth = () => {
   return React.useContext(AuthContext);

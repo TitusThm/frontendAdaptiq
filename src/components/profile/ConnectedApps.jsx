@@ -1,11 +1,39 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Zap } from "lucide-react";
+import { disconnectStrava } from "@/api/activity/activity";
+import { useState, useEffect } from "react";
 
 export default function ConnectedApps({ userData }) {
-  const isStravaConnected = userData?.authProviders?.some(
-    (auth) => auth.provider === "STRAVA"
-  );
+  const [isConnected, setIsConnected] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Update local state when userData changes
+  useEffect(() => {
+    setIsConnected(
+      userData?.authProviders?.some((auth) => auth.provider === "STRAVA")
+    );
+  }, [userData]);
+
+  // Check if Strava is the only auth provider
+  const isStravaOnlyProvider =
+    userData?.authProviders?.length === 1 &&
+    userData?.authProviders?.some((auth) => auth.provider === "STRAVA");
+
+  const handleDisconnectStrava = async () => {
+    try {
+      setIsLoading(true);
+      await disconnectStrava();
+
+      // Update local state immediately
+      setIsConnected(false);
+    } catch (error) {
+      console.error("Error disconnecting Strava:", error);
+      alert("Failed to disconnect Strava. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleStravaConnect = () => {
     window.location.href =
@@ -23,7 +51,7 @@ export default function ConnectedApps({ userData }) {
         </div>
       </CardHeader>
       <CardContent className="p-4 pt-2">
-        {isStravaConnected ? (
+        {isConnected ? (
           <div className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-orange-50 border border-green-200 rounded-xl hover:shadow-md transition-all duration-200">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center shadow-sm">
@@ -36,20 +64,35 @@ export default function ConnectedApps({ userData }) {
                 </svg>
               </div>
               <div>
-                <span className="font-semibold text-gray-800 text-sm">
-                  STRAVA
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-gray-800 text-sm">
+                    STRAVA
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span className="text-sm font-medium text-green-700">
+                      Connected
+                    </span>
+                  </div>
+                </div>
                 <p className="text-xs text-gray-600">
                   Activity tracking enabled
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-              <span className="text-sm font-medium text-green-700">
-                Connected
-              </span>
-            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-red-600 hover:text-red-700 border-red-300 hover:border-red-400 text-xs px-3 py-1.5"
+              onClick={handleDisconnectStrava}
+              disabled={isLoading || isStravaOnlyProvider}
+            >
+              {isLoading
+                ? "Disconnecting..."
+                : isStravaOnlyProvider
+                ? "Auth Method"
+                : "Disconnect"}
+            </Button>
           </div>
         ) : (
           <div className="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-orange-50 border border-gray-200 rounded-xl hover:shadow-md hover:border-orange-300 transition-all duration-200">

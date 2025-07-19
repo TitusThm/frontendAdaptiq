@@ -3,8 +3,6 @@ import { toast } from "sonner";
 const API_URL = import.meta.env.VITE_BACKEND_BASE_URL;
 
 export async function getUser() {
-  console.log("HANDLE GET USER");
-
   const token = localStorage.getItem("authToken");
 
   if (!token) {
@@ -20,7 +18,6 @@ export async function getUser() {
   });
 
   let data;
-  console.log("RESPONSE", response);
 
   try {
     data = await response.json();
@@ -63,55 +60,10 @@ export const handleFileUpload = async (file) => {
     throw new Error("File too large");
   }
 
-  console.log("Uploading file:", {
-    name: file.name,
-    type: file.type,
-    size: file.size,
-    apiUrl: `${API_URL}/user/upload-profile-picture`,
-  });
-
-  console.log("API_URL environment variable:", API_URL);
-
   try {
     // Create FormData for file upload
     const formData = new FormData();
     formData.append("profilePicture", file);
-
-    // If above doesn't work, try these alternatives:
-    // formData.append("file", file);
-    // formData.append("image", file);
-    // formData.append("avatar", file);
-
-    // Debug: Log FormData contents
-    console.log("FormData entries:");
-    for (let pair of formData.entries()) {
-      console.log(pair[0], pair[1]);
-    }
-
-    // Additional debugging - check if FormData has the file
-    console.log("FormData has profilePicture:", formData.has("profilePicture"));
-    console.log("FormData get profilePicture:", formData.get("profilePicture"));
-
-    // Debug the file object itself
-    console.log("File object details:", {
-      name: file.name,
-      size: file.size,
-      type: file.type,
-      lastModified: file.lastModified,
-    });
-
-    console.log(
-      "About to send request to:",
-      `${API_URL}/user/upload-profile-picture`
-    );
-    console.log("Request headers will be:", {
-      Authorization: `Bearer ${token}`,
-      // Content-Type will be set automatically by browser
-    });
-
-    // Log the actual request being made
-    console.log("Request method: POST");
-    console.log("Request body type:", formData.constructor.name);
 
     // Upload to your backend API
     // IMPORTANT: Don't set Content-Type header for FormData - let browser set it automatically
@@ -124,16 +76,13 @@ export const handleFileUpload = async (file) => {
       },
     });
 
-    console.log("Upload response status:", response.status);
-    console.log("Upload response headers:", [...response.headers.entries()]);
-
     // Try to get response body for debugging
     let responseText;
     try {
       responseText = await response.clone().text();
-      console.log("Response body:", responseText);
-    } catch {
-      console.log("Could not read response body");
+    } catch (error) {
+      console.error("Error cloning response:", error);
+      // do nothing
     }
 
     if (!response.ok) {
@@ -154,7 +103,6 @@ export const handleFileUpload = async (file) => {
     const result = await response.json();
 
     toast.success("Profile picture updated successfully!");
-    console.log("Upload successful:", result);
 
     return result;
   } catch (error) {
@@ -175,23 +123,16 @@ export const handleFileUpload = async (file) => {
 
 // Function to create a proxy URL for Google images with high quality
 export const getProxiedImageUrl = (url) => {
-  console.log("=== getProxiedImageUrl called ===");
-  console.log("Input URL:", url);
-
   if (!url) {
-    console.log("No URL provided, returning null");
     return null;
   }
 
   // For Google Cloud Storage images - handle CORS issues
   if (url.includes("storage.googleapis.com")) {
-    console.log("GCS image detected, creating proxy URL");
     // Use your backend as a proxy to avoid CORS issues
     const proxyUrl = `${API_URL}/user/proxy-image?url=${encodeURIComponent(
       url
     )}`;
-    console.log("Proxy URL created:", proxyUrl);
-    console.log("Original URL (encoded):", encodeURIComponent(url));
     return proxyUrl;
   }
 
@@ -202,22 +143,17 @@ export const getProxiedImageUrl = (url) => {
     url.includes("lh5.googleusercontent.com") ||
     url.includes("lh6.googleusercontent.com")
   ) {
-    console.log("Google profile picture detected");
     // Remove size parameters and request original size
     const baseUrl = url.split("=")[0];
     const highResUrl = `${baseUrl}=s512-c`; // 512px size, cropped and centered
-    console.log("High-res Google URL:", highResUrl);
     return highResUrl;
   }
 
-  console.log("Direct URL returned:", url);
   return url;
 };
 
 // Delete profile picture
 export const deleteProfilePicture = async () => {
-  console.log("HANDLE DELETE PROFILE PICTURE");
-
   const token = localStorage.getItem("authToken");
 
   if (!token) {
@@ -248,7 +184,6 @@ export const deleteProfilePicture = async () => {
     }
 
     toast.success("Profile picture deleted successfully!");
-    console.log("Delete successful:", data);
 
     return data;
   } catch (error) {
@@ -268,8 +203,6 @@ export const deleteProfilePicture = async () => {
 };
 
 export const deleteAccount = async () => {
-  console.log("HANDLE DELETE ACCOUNT");
-
   const token = localStorage.getItem("authToken");
 
   if (!token) {
@@ -304,12 +237,15 @@ export const deleteAccount = async () => {
 
 export const createPortalSession = async () => {
   try {
-    const response = await fetch(`${API_URL}/api/payment/create-portal-session`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("authToken")}`,
-      },
-    });
+    const response = await fetch(
+      `${API_URL}/api/payment/create-portal-session`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
+        },
+      }
+    );
 
     if (!response.ok) {
       throw new Error("Failed to create portal session");

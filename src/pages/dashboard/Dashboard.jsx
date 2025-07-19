@@ -22,9 +22,6 @@ import TrainingOverview from "@/components/dashboard/TrainingOverview";
 import NextTrainingSession from "@/components/dashboard/NextTrainingSession";
 import SessionsToConfirm from "@/components/dashboard/SessionsToConfirm";
 import TrainingPlanCompletionModal from "@/components/dashboard/TrainingPlanCompletionModal";
-import { toast } from "sonner";
-
-
 
 // Helper Functions
 /**
@@ -354,37 +351,13 @@ export default function Dashboard() {
     if (!session) return; // Guard: no session provided
     try {
       // Send update to backend to mark session as completed
-      const res = await fetch(`http://localhost:3000/api/training-sessions/${session._id}`,
-        {
-          method: 'PUT',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          credentials: 'include', // Send cookies if needed
-          body: JSON.stringify({ completed: true })
-        }
-      );
-      if (!res.ok) throw new Error('Failed to update session');
-      
-      const updatedSession = await res.json();
-      
+      const updatedSession = await markSessionAsCompleted(token, session._id);
+
       // Check if training plan was completed
       if (updatedSession.trainingPlanCompleted) {
         setShowCompletionModal(true);
       }
-      
-      // Refresh next session and plan to reflect changes
-      if (res.trainingPlan) {
-        toast.success("Training plan finished! Create a new one!", {
-          action: {
-            label: "Create new plan",
-            onClick: () => {
-              navigate("/questionnaire");
-            },
-          },
-        });
-      }
+
       fetchNextSession();
       fetchTrainingPlan();
     } catch (error) {
@@ -409,13 +382,14 @@ export default function Dashboard() {
       <div className="container mx-auto p-4 sm:p-6 max-w-7xl pb-16 sm:pb-12">
         {/* Training Plan Creation Loading Overlay */}
         {isPlanCreating && <TrainingPlanLoader />}
-      
+
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-4xl font-bold text-purple-600">Your Training Overview</h1>
-          <div className="flex gap-2 items-center">
-          </div>
+          <h1 className="text-4xl font-bold text-purple-600">
+            Your Training Overview
+          </h1>
+          <div className="flex gap-2 items-center"></div>
         </div>
-        
+
         {/* Main grid container with 2 columns - flexible height for dynamic content */}
         <div className="grid grid-cols-1 md:[grid-template-columns:1.5fr_1fr] gap-6 min-h-[calc(100vh-12rem)] md:items-start auto-rows-max">
           {/* Left Column */}
@@ -532,6 +506,9 @@ export default function Dashboard() {
             fetchTrainingPlan();
           }}
           activity={editActivity}
+          onTrainingPlanCompleted={() => {
+            setShowCompletionModal(true);
+          }}
         />
 
         <ActivityDetails
@@ -541,8 +518,6 @@ export default function Dashboard() {
           }}
           activity={detailActivity}
         />
-
-
 
         {/* Training Plan Completion Modal */}
         <TrainingPlanCompletionModal

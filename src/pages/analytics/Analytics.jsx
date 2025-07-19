@@ -1,12 +1,25 @@
-import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from 'react-router-dom';
-import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
-import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line, Legend } from "recharts";
-import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription,CardAction } from "@/components/ui/card";
-import { generateTrainingPlanWithAI } from '../../api/trainingsplan/trainingPlan';
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  Legend,
+} from "recharts";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  CardDescription,
+} from "@/components/ui/card";
 import useAnalyticsData from "../../utils/useAnalyticsData";
 import { updateTrainingSession } from "../../api/trainingsplan/trainingPlan";
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from "../../contexts/AuthContext";
 import { toast } from "sonner";
 import { getUser } from "../../api/user/user";
 import { isPremiumUser } from "../../utils/premiumHelper";
@@ -15,12 +28,20 @@ import { updateTrainingPlanDB } from "../../api/trainingsplan/trainingPlan";
 import { TrendingUp, Target, Calendar, Activity, CheckSquare, Ruler } from "lucide-react";
 import { getDistanceActivitiesAndManuallyChecked,  getTotalDistanceOfSessions} from "../../utils/useAnalyticsData";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-  } from "@/components/ui/select"
+  TrendingUp,
+  Target,
+  Calendar,
+  Activity,
+  CheckSquare,
+  Ruler,
+} from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 // Analytics: Dashboard for visualizing training plan progress and activity completion.
 // Shows summary cards and a progress chart for selected time frames.
@@ -122,22 +143,10 @@ export default function Analytics() {
       return formatted.charAt(0).toUpperCase() + formatted.slice(1).toLowerCase();
     };
 
-    const goalText = userAnswers?.specialEvent ? formatEventName(userAnswers.specialEvent) : "your goal";
-
-    let adaptStatus, adaptMessage, adaptIcon;
-    if (overallKmDifferenceTillToday > 5) {
-      adaptStatus = "ahead";
-      adaptMessage = `We have noticed you are ahead of the plan to reach your ${goalText} goal!`;
-      adaptIcon = <TrendingUp className="h-5 w-5" />;
-    } else if (overallKmDifferenceTillToday < -5) {
-      adaptStatus = "behind";
-      adaptMessage = `We have noticed you are behind the plan to reach your ${goalText} goal!`;
-      adaptIcon = <Target className="h-5 w-5" />;
-    } else {
-      adaptStatus = "on track";
-      adaptMessage = `We have noticed you are on track to reach your ${goalText} goal!`;
-      adaptIcon = <Activity className="h-5 w-5" />;
+    if (user && token) {
+      fetchUserData();
     }
+  }, [user, token]);
 
     return (
         <>
@@ -299,34 +308,37 @@ export default function Analytics() {
                     </CardContent>
                 </Card>
             </div>
-        </>
-    );
+            <ChartLineDefault chartData={chartData} />
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  );
 }
 
 const timeFrameLabels = {
-  "7": "Week",
-  "30": "Month",
-  "90": "3 Months"
+  7: "Week",
+  30: "Month",
+  90: "3 Months",
 };
 
 // Formats a decimal (e.g., 0.75) as a percentage string (e.g., "75.0%")
 function formatDecimalToPct(num) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'percent',
-    minimumFractionDigits: 1
+  return new Intl.NumberFormat("en-US", {
+    style: "percent",
+    minimumFractionDigits: 1,
   }).format(num);
 }
 
 function formatEventUnit(eventType) {
-    if (!eventType) {
+  if (!eventType) {
     return "—";
-  }
-    else if (eventType === "marathon" || eventType === "half marathon") {
+  } else if (eventType === "marathon" || eventType === "half marathon") {
     // min/km
-    return "min/km"
+    return "min/km";
   } else if (eventType === "swimming Event") {
     // min/100m
-    return "min/100m"
+    return "min/100m";
   } else if (eventType === "cycling Event") {
     // km/h
     return "km/h";
@@ -357,7 +369,9 @@ function SummaryCard({ title, subtitle, value, analyticsStartDate, icon, alwaysS
           <div className="text-purple-600">{icon}</div>
           <div className="text-sm font-medium text-foreground">{title}</div>
         </div>
-        <div className="text-2xl font-bold text-purple-600 mb-1">{displayValue}</div>
+        <div className="text-2xl font-bold text-purple-600 mb-1">
+          {displayValue}
+        </div>
         <div className="text-xs text-muted-foreground">{subtitle}</div>
       </CardContent>
     </Card>
@@ -365,72 +379,112 @@ function SummaryCard({ title, subtitle, value, analyticsStartDate, icon, alwaysS
 }
 
 // chart visualization of progress data
-export function ChartLineDefault( {chartData} ) {
-    return (
-        <div className="bg-white/50 backdrop-blur-sm rounded-lg p-4 border border-purple-100">
-            <ResponsiveContainer width="100%" height={300}>
-                <LineChart
-                    data={chartData}
-                    margin={{
-                        left: 12,
-                        right: 12,
-                    }}
-                >
-                    <CartesianGrid vertical={false} stroke="#e2e8f0" strokeDasharray="3 3" />
-                    <XAxis
-                        dataKey="date"
-                        tickLine={false}
-                        axisLine={false}
-                        tickMargin={8}
-                        fontSize={12}
-                        tick={{ fill: '#64748b' }}
-                    />
-                    <YAxis
-                        tickLine={false}
-                        axisLine={false}
-                        fontSize={12}
-                        tick={{ fill: '#64748b' }}
-                    />
-                    <Tooltip 
-                        contentStyle={{ 
-                            backgroundColor: 'white', 
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '8px',
-                            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                        }}
-                        formatter={(value, name) => [
-                            `${Number(value).toFixed(1)} km`,
-                            name === 'plannedDistance' ? 'Planned Distance' : 
-                            name === 'actualActivities' ? 'Actual Distance' : name
-                        ]}
-                        labelFormatter={(label) => `Date: ${label}`}
-                    />
-                    <Legend 
-                        wrapperStyle={{ paddingTop: '20px' }}
-                        iconType="line"
-                    />
-                    <Line
-                        dataKey="plannedDistance"
-                        type="monotone"
-                        stroke="#9333ea"
-                        strokeWidth={3}
-                        dot={{ fill: '#9333ea', strokeWidth: 2, r: 4 }}
-                        activeDot={{ r: 6, stroke: '#9333ea', strokeWidth: 2 }}
-                        name="Planned Distance"
-                    />
-                    <Line
-                        dataKey="actualActivities"
-                        type="monotone"
-                        stroke="#06b6d4"
-                        strokeWidth={3}
-                        dot={{ fill: '#06b6d4', strokeWidth: 2, r: 4 }}
-                        activeDot={{ r: 6, stroke: '#06b6d4', strokeWidth: 2 }}
-                        name="Actual Distance"
-                    />
-                </LineChart>
-            </ResponsiveContainer>
-        </div>
-    );
+export function ChartLineDefault({ chartData }) {
+  return (
+    <div className="bg-white/50 backdrop-blur-sm rounded-lg p-4 border border-purple-100">
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart
+          data={chartData}
+          margin={{
+            left: 12,
+            right: 12,
+          }}
+        >
+          <CartesianGrid
+            vertical={false}
+            stroke="#e2e8f0"
+            strokeDasharray="3 3"
+          />
+          <XAxis
+            dataKey="date"
+            tickLine={false}
+            axisLine={false}
+            tickMargin={8}
+            fontSize={12}
+            tick={{ fill: "#64748b" }}
+          />
+          <YAxis
+            tickLine={false}
+            axisLine={false}
+            fontSize={12}
+            tick={{ fill: "#64748b" }}
+          />
+          <Tooltip
+            contentStyle={{
+              backgroundColor: "white",
+              border: "1px solid #e2e8f0",
+              borderRadius: "8px",
+              boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
+            }}
+            formatter={(value, name) => [
+              `${Number(value).toFixed(1)} km`,
+              name === "plannedDistance"
+                ? "Planned Distance"
+                : name === "actualActivities"
+                ? "Actual Distance"
+                : name,
+            ]}
+            labelFormatter={(label) => `Date: ${label}`}
+          />
+          <Legend wrapperStyle={{ paddingTop: "20px" }} iconType="line" />
+          <Line
+            dataKey="plannedDistance"
+            type="monotone"
+            stroke="#9333ea"
+            strokeWidth={3}
+            dot={{ fill: "#9333ea", strokeWidth: 2, r: 4 }}
+            activeDot={{ r: 6, stroke: "#9333ea", strokeWidth: 2 }}
+            name="Planned Distance"
+          />
+          <Line
+            dataKey="actualActivities"
+            type="monotone"
+            stroke="#06b6d4"
+            strokeWidth={3}
+            dot={{ fill: "#06b6d4", strokeWidth: 2, r: 4 }}
+            activeDot={{ r: 6, stroke: "#06b6d4", strokeWidth: 2 }}
+            name="Actual Distance"
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+const updateTrainingPlan = async (trainingSessions, adjustmentPct) => {
+  // adjust training plan by half the difference between plan and actual activities
+  // adjustmentPct *= 0.5
+  // Clamp adjustmentPct between -0.5 and 2
+  const ratio = 1 + Math.max(-0.5, Math.min(2, adjustmentPct));
+  const token = localStorage.getItem("authToken");
+
+  // Collect promises to wait for all updates
+  const updatePromises = [];
+
+  const now = new Date();
+  for (let training of trainingSessions) {
+    // update only sessions in the future
+    const scheduledDate = new Date(training.scheduledDate);
+    if (scheduledDate > now) {
+      if (
+        training.type === "RUNNING" ||
+        training.type === "SWIMMING" ||
+        training.type === "CYCLING"
+      ) {
+        // Adjust the distance
+        const newDistance = training.distance * ratio;
+        // create copy before changing the training object
+        const updatedTraining = {
+          ...training,
+          distance: Math.round(newDistance * 10) / 10,
+        };
+
+        // Push the promise to the array
+        updatePromises.push(
+          updateTrainingSession(token, training._id, updatedTraining)
+        );
+      }
+    }
   }
 
   const updateTrainingPlan = async (trainingSessions, adjustmentPct) => {

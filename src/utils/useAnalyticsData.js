@@ -25,11 +25,14 @@ export default function useAnalyticsData(selectedTimeFrame) {
   const [totalDistance, setTotalDistance] = useState(0);
   const [dateList, setDateList] = useState([]);
   const [chartData, setChartData] = useState([]);
-  const [overallTrainingPlanProgress, setOverallTrainingPlanProgress] = useState(0);
+  const [overallTrainingPlanProgress, setOverallTrainingPlanProgress] =
+    useState(0);
   const [currentTimeFrameProgress, setCurrentTimeFrameProgress] = useState(0);
   const [overallPrograssTillToday, setOverallPrograssTillToday] = useState(0);
-  const [overallPctDifferenceTillToday, setOverallPctDifferenceTillToday] = useState(0);
-  const [overallKmDifferenceTillToday, setOverallKmDifferenceTillToday] = useState(0);
+  const [overallPctDifferenceTillToday, setOverallPctDifferenceTillToday] =
+    useState(0);
+  const [overallKmDifferenceTillToday, setOverallKmDifferenceTillToday] =
+    useState(0);
   const [userAnswers, setUserAnswers] = useState([]);
   const [paceTargetSeconds, setPaceTarget] = useState("");
   const [trainingPlanStart, setTrainingPlanStart] = useState(new Date());
@@ -77,7 +80,10 @@ export default function useAnalyticsData(selectedTimeFrame) {
       const activities = await getActivities();
       setActivities(activities);
 
-      const completedTrainings = getTrainingSessionsOnCompletion(sessions, true);
+      const completedTrainings = getTrainingSessionsOnCompletion(
+        sessions,
+        true
+      );
       const allTrainings = getTrainingSessionsOnCompletion(sessions, null);
       const progress = completedTrainings.length / allTrainings.length;
       setOverallTrainingPlanProgress(progress);
@@ -88,33 +94,46 @@ export default function useAnalyticsData(selectedTimeFrame) {
 
       let cummulativePlannedDistance = 0;
       let cummulativeActivityDistance = 0;
-      let chartData = dateRange.map(date => {
+      let chartData = dateRange.map((date) => {
         let endDate = new Date(date);
         endDate.setDate(endDate.getDate() + 1);
-        const currentPlannedSessions = filterTrainingSessions(filteredSessions, date, endDate);
-        cummulativePlannedDistance += getTotalDistanceOfSessions(currentPlannedSessions);
-        const currentActivitties = filterActivities(filteredActivities, date, endDate);
-        cummulativeActivityDistance += getDistanceActivitiesAndManuallyChecked(currentActivitties, currentPlannedSessions);
+        const currentPlannedSessions = filterTrainingSessions(
+          filteredSessions,
+          date,
+          endDate
+        );
+        cummulativePlannedDistance += getTotalDistanceOfSessions(
+          currentPlannedSessions
+        );
+        const currentActivitties = filterActivities(
+          filteredActivities,
+          date,
+          endDate
+        );
+        cummulativeActivityDistance += getDistanceActivitiesAndManuallyChecked(
+          currentActivitties,
+          currentPlannedSessions
+        );
         return {
           date: date.toLocaleDateString("de-DE"),
           plannedDistance: cummulativePlannedDistance,
-          actualActivities: cummulativeActivityDistance
-        }
+          actualActivities: cummulativeActivityDistance,
+        };
       });
       // set data from chart
-      const  overallKmDifferenceTillToday = cummulativeActivityDistance - cummulativePlannedDistance
-      setOverallKmDifferenceTillToday(overallKmDifferenceTillToday)
-      const overallPrograssTillToday = cummulativeActivityDistance / cummulativePlannedDistance
-      setOverallPrograssTillToday(overallPrograssTillToday)
-      const overallPctDifferenceTillToday = overallPrograssTillToday - 1 
+      const overallKmDifferenceTillToday =
+        cummulativeActivityDistance - cummulativePlannedDistance;
+      setOverallKmDifferenceTillToday(overallKmDifferenceTillToday);
+      const overallPrograssTillToday =
+        cummulativeActivityDistance / cummulativePlannedDistance;
+      setOverallPrograssTillToday(overallPrograssTillToday);
+      const overallPctDifferenceTillToday = overallPrograssTillToday - 1;
       setOverallPctDifferenceTillToday(overallPctDifferenceTillToday);
-
-
-
 
       setChartData(chartData);
 
-      const currentTimeFrameProgress = totalActivityDistance / getTotalDistanceOfSessions(filteredSessions);
+      const currentTimeFrameProgress =
+        totalActivityDistance / getTotalDistanceOfSessions(filteredSessions);
       setCurrentTimeFrameProgress(currentTimeFrameProgress);
 
       let answers = await fetchUserAnswers();
@@ -141,34 +160,33 @@ export default function useAnalyticsData(selectedTimeFrame) {
     overallKmDifferenceTillToday,
     userAnswers,
     paceTargetSeconds,
-    trainingPlanStart
+    trainingPlanStart,
   };
-} 
-
+}
 
 // get training plan input metrics from individual answers
 function getDataFromAnswers(answers) {
-    let answerData = {};
-    for (let answer of answers) {
-      answerData[answer.question] = answer.answer;
+  let answerData = {};
+  for (let answer of answers) {
+    answerData[answer.question] = answer.answer;
+  }
+  return answerData;
+}
+
+// get all (not) completed sessions
+function getTrainingSessionsOnCompletion(sessions, completed = null) {
+  // filter the session by the date completion
+  let filteredSessions = [];
+  // If completed is null, include all sessions
+  // If completed is true, include only completed sessions
+  // If completed is false, include only not completed sessions
+  for (const session of sessions) {
+    if (completed === null || session.completed === completed) {
+      filteredSessions.push(session);
     }
-    return answerData;
   }
-  
-  // get all (not) completed sessions
-  function getTrainingSessionsOnCompletion (sessions, completed = null) {
-        // filter the session by the date completion
-        let filteredSessions = [];
-        // If completed is null, include all sessions
-        // If completed is true, include only completed sessions
-        // If completed is false, include only not completed sessions
-        for (const session of sessions) {
-          if (completed === null || session.completed === completed) {
-            filteredSessions.push(session);
-        }
-        }
-        return filteredSessions
-  }
+  return filteredSessions;
+}
 
 const timeFrameLabels = {
     "7": "Week",
@@ -224,7 +242,6 @@ const timeFrameLabels = {
         startDate = currentDate;
       }
     }
-    return startDate;
   }
   
   // Formats a decimal (e.g., 0.75) as a percentage string (e.g., "75.0%")
@@ -253,16 +270,18 @@ const timeFrameLabels = {
               totalDistance += distanceKm;
           }
       }
-      return totalDistance;
+      totalDistance += distanceKm;
+    }
   }
-  
-  // helper function to convert an array 'M:SS'string to seconds
-  function convertStringToSeconds(pace) {
-    const [min, sec] = pace.split(':').map(Number);
-    const totalSeconds = min * 60 + sec;
-    return totalSeconds
-  }
+  return totalDistance;
+}
 
+// helper function to convert an array 'M:SS'string to seconds
+function convertStringToSeconds(pace) {
+  const [min, sec] = pace.split(":").map(Number);
+  const totalSeconds = min * 60 + sec;
+  return totalSeconds;
+}
 
   // new function for getting the completed distance by activity 
 export function getDistanceActivitiesAndManuallyChecked(activities, planned) {
