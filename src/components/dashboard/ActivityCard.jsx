@@ -2,21 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Info, Pencil, Trash2, MoreVertical, Bike, Waves, Footprints, Layers, Moon } from "lucide-react";
 import { format } from "date-fns";
-import { formatSessionType } from "@/utils/formatters";
-// Formatting functions
-/**
- * Format duration from seconds or minutes
- */
-const formatDuration = (secondsOrMinutes) => {
-  if (secondsOrMinutes == null) return '—';
-  // If less than 1000, assume minutes; if more, assume seconds
-  if (secondsOrMinutes > 1000) {
-    const minutes = Math.floor(secondsOrMinutes / 60);
-    const remainingSeconds = secondsOrMinutes % 60;
-    return `${minutes}min ${remainingSeconds}s`;
-  }
-  return `${secondsOrMinutes} min`;
-};
+import { formatSessionType, formatDuration } from "@/utils/formatters";
 
 /**
  * Format activity pace by type

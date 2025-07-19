@@ -2,11 +2,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Bike, Waves, Footprints, CheckCircle, Layers, Moon } from "lucide-react";
 import { format } from "date-fns";
-import { formatSessionType, formatIntensity } from "@/utils/formatters";
-// Formatting function
-/**
- * Format pace based on activity type
- */
+import { formatSessionType, formatIntensity, formatDuration } from "@/utils/formatters";
+
+// Calculate pace based on activity type and session data
 const formatPlannedPace = (type, duration, distance) => {
   if (!duration || !distance) return '—';
   if (type === 'RUNNING') {
@@ -50,7 +48,7 @@ export default function NextTrainingSession({
           ) : nextSession ? (
             <>
               <div>
-                {/* Type badge */}
+                {/* Activity type badge with icon and color coding */}
                 {nextSession.type && (
                   <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase mb-1 ${
                     nextSession.type === 'RUNNING' ? 'bg-green-100 text-green-800' :
@@ -84,6 +82,8 @@ export default function NextTrainingSession({
                 </h3>
                 <p className="text-sm text-muted-foreground">{nextSession.scheduledDate ? format(new Date(nextSession.scheduledDate), "EEEE, dd MMM yyyy") : '—'}</p>
               </div>
+              
+              {/* Session metrics grid */}
               <div className="grid grid-cols-3 gap-4">
                 <div>
                   <p className="text-sm text-muted-foreground uppercase">DISTANCE</p>
@@ -91,19 +91,23 @@ export default function NextTrainingSession({
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground uppercase">DURATION</p>
-                  <p className="text-sm font-semibold">{nextSession.duration ? `${nextSession.duration} min` : '—'}</p>
+                  <p className="text-sm font-semibold">{nextSession.duration ? formatDuration(nextSession.duration * 60) : '—'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground uppercase">PACE</p>
                   <p className="text-sm font-semibold">{formatPlannedPace(nextSession.type, nextSession.duration, nextSession.distance)}</p>
                 </div>
               </div>
+              
+              {/* Intensity level */}
               <div className="grid grid-cols-1 gap-4">
                 <div>
                   <p className="text-sm text-muted-foreground uppercase">INTENSITY</p>
                   <p className="text-sm font-semibold">{nextSession.intensity ? formatIntensity(nextSession.intensity) : '—'}</p>
                 </div>
               </div>
+              
+              {/* Session description */}
               <div className="grid grid-cols-1 gap-4">
                 <div>
                   <p className="text-sm text-muted-foreground uppercase">DESCRIPTION</p>
@@ -112,7 +116,17 @@ export default function NextTrainingSession({
                   </p>
                 </div>
               </div>
+              
+              {/* Action buttons */}
               <div className="flex gap-4 mt-4">
+                {/* Primary action - view session details */}
+                <Button
+                  className="flex-1 flex items-center justify-center gap-2 text-lg font-semibold"
+                  onClick={() => onNavigateToCalendar(nextSession._id)}
+                >
+                  Open
+                </Button>
+                {/* Secondary action - mark as completed (only enabled on scheduled day) */}
                 <Button
                   variant="outline"
                   className={`flex-1 flex items-center justify-center gap-2 text-lg font-semibold transition-all duration-150
@@ -141,12 +155,6 @@ export default function NextTrainingSession({
                 >
                   <CheckCircle className="w-5 h-5" />
                   Done
-                </Button>
-                <Button
-                  className="flex-1 flex items-center justify-center gap-2 text-lg font-semibold"
-                  onClick={() => onNavigateToCalendar(nextSession._id)}
-                >
-                  Open
                 </Button>
               </div>
             </>

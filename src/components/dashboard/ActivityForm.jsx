@@ -367,7 +367,6 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
       if (activity) {
         // Update existing activity
         responseData = await updateActivity(activity._id, activityData);
-        console.log("Response data:", responseData);
       } else {
         // Create new activity
         responseData = await createActivity(activityData);
@@ -388,6 +387,7 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
             }
           );
         }
+
       }
 
       onSuccess?.(responseData);

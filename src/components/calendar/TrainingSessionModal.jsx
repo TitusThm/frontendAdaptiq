@@ -1,7 +1,7 @@
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogHeader } from "../ui/dialog";
 import { Crown, CheckCircle, X, Footprints, Bike, Waves, Layers, Moon, Calendar as CalendarIcon } from "lucide-react";
-import { formatSessionType, formatIntensity } from "../../utils/formatters";
+import { formatSessionType, formatIntensity, formatDuration } from "../../utils/formatters";
 
 /**
  * Training Session Modal Component
@@ -163,7 +163,7 @@ export default function TrainingSessionModal({
             <div>
               <p className="text-xs text-gray-500 uppercase tracking-wide font-medium">Duration</p>
               <p className="text-sm font-semibold text-gray-900 mt-1">
-                {session.duration ? `${session.duration} min` : "—"}
+                {session.duration ? formatDuration(session.duration * 60) : "—"}
               </p>
             </div>
             <div>
