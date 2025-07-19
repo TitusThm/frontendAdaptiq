@@ -222,7 +222,7 @@ const timeFrameLabels = {
     }
   
   // gets the total distance of sessions in km (for sessions coming from strava distance has to be converted from M to KM)
-  function getTotalDistanceOfSessions (sessions) {
+  export function getTotalDistanceOfSessions (sessions) {
       let totalDistance = 0;
       for (const session of sessions) {
           if (typeof session.distance === "number" && !isNaN(session.distance)) {
@@ -246,7 +246,7 @@ const timeFrameLabels = {
 
 
   // new function for getting the completed distance by activity 
-function getDistanceActivitiesAndManuallyChecked(activities, planned) {
+export function getDistanceActivitiesAndManuallyChecked(activities, planned) {
     let activityDistance = 0;
     let manuallyCompletedTrainings = 0;
   

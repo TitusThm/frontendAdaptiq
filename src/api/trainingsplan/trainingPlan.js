@@ -142,7 +142,7 @@ export async function markSessionAsCompleted(token, sessionId) {
 }
 
 // Update training plan (PUT /api/training-plans/)
-export async function updateTrainingPlan(token, updates) {
+export async function updateTrainingPlanDB(token, updates) {
   const response = await fetch("http://localhost:3000/api/training-plans/", {
     method: "PUT",
     headers: {

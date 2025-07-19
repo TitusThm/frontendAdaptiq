@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { getUser } from "../../api/user/user";
 import { isPremiumUser } from "../../utils/premiumHelper";
 import PremiumModal from "../../components/shared/PremiumModal";
+import { updateTrainingPlanDB } from "../../api/trainingsplan/trainingPlan";
 import { TrendingUp, Target, Calendar, Activity, CheckSquare, Ruler } from "lucide-react";
 import { getDistanceActivitiesAndManuallyChecked,  getTotalDistanceOfSessions} from "../../utils/useAnalyticsData";
 import {
@@ -431,11 +432,16 @@ export function ChartLineDefault( {chartData} ) {
   const updateTrainingPlan = async (trainingSessions, adjustmentPct) => {
     console.log("updating training plan")
 
+
+
     // adjust training plan by half the difference between plan and actual activities
     // adjustmentPct *= 0.5 
     // Clamp adjustmentPct between -0.5 and 2
     const ratio = 1 + Math.max(-0.5, Math.min(2, adjustmentPct));
     const token = localStorage.getItem("authToken");
+
+    // 1. update the updatedAtDate of the overarching training plan
+    updateTrainingPlanDB(token, {'updatedAtDate' :  new Date().toISOString()});
 
     // Collect promises to wait for all updates
     const updatePromises = [];
@@ -455,7 +461,8 @@ export function ChartLineDefault( {chartData} ) {
           // create copy before changing the training object
           const updatedTraining = {
             ...training,
-            distance: Math.round(newDistance * 10) / 10
+            distance: Math.round(newDistance * 10) / 10,
+            updateAtDate: new Date()
           };
 
           console.log("updatedTraining")
@@ -472,5 +479,5 @@ export function ChartLineDefault( {chartData} ) {
       }
     // Wait for all updates to finish
     await Promise.all(updatePromises);
-    toast.message("update distances of future sessions");
+    toast.message("Successfully updated distances of future sessions!");
   };
