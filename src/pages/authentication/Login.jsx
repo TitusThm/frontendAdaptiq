@@ -12,7 +12,7 @@ export default function Login() {
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const token = urlParams.get("token");
-    console.log("TOKEN", token);
+
     if (token) {
       login(token); // Let AuthContext handle redirect logic
     }
@@ -21,7 +21,6 @@ export default function Login() {
   // If user is logged in, let AuthContext handle the redirect
   // Don't hardcode redirect to questionnaire here!
   if (user) {
-    console.log("User is already logged in:", user);
     return <Navigate to="/dashboard" />;
   }
 
@@ -29,15 +28,11 @@ export default function Login() {
   const handleLoginWithPassword = async (e) => {
     e.preventDefault();
 
-    console.log("HANDLE LOGIN WITH PASSWORD");
-    console.log(e.target.email.value);
-
     const email = e.target.email.value;
     const password = e.target.password.value;
 
     try {
       const { token } = await loginUser({ email, password });
-      console.log("TOKEN", token);
       login(token); // Let AuthContext handle redirect logic
     } catch (error) {
       switch (error.code) {

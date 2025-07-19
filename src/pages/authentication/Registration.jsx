@@ -7,7 +7,6 @@ export default function Registration() {
 
   // check if user is already logged in
   if (user) {
-    console.log("User is already logged in:", user);
     return <Navigate to="/dashboard" />;
   }
 

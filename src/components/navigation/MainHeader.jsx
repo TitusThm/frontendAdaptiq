@@ -16,26 +16,21 @@ export default function MainHeader() {
   const baseNavItems = [
     { name: "Dashboard", path: "/dashboard" },
     { name: "Calendar", path: "/calender" },
-    { name: "Analytics", path: "/analytics" }
+    { name: "Analytics", path: "/analytics" },
   ];
 
   // Only show "Go Premium" for non-premium users
-  const navItems = userData?.subscription?.type !== 'PREMIUM' 
-    ? [...baseNavItems, { name: "Go Premium", path: "/premium" }]
-    : baseNavItems;
+  const navItems =
+    userData?.subscription?.type !== "PREMIUM"
+      ? [...baseNavItems, { name: "Go Premium", path: "/premium" }]
+      : baseNavItems;
 
   useEffect(() => {
     const fetchUserData = async () => {
-      console.log(
-        "MainHeader: Attempting to fetch user data, authUser:",
-        authUser
-      );
       try {
         const data = await getUser();
-        console.log("MainHeader: Successfully fetched user data:", data);
         setUserData(data);
       } catch (error) {
-        console.error("MainHeader: Failed to fetch user data:", error);
         // If the error is auth-related, we might want to clear authUser
         if (
           error.message.includes("No authentication token") ||
@@ -49,7 +44,6 @@ export default function MainHeader() {
     if (authUser) {
       fetchUserData();
     } else {
-      console.log("MainHeader: No authUser, clearing userData");
       setUserData(null);
     }
   }, [authUser]);

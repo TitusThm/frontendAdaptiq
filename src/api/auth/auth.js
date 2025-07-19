@@ -2,7 +2,6 @@ const API_URL = import.meta.env.VITE_BACKEND_BASE_URL;
 
 // function to call backend login function
 export async function loginUser({ email, password }) {
-  console.log("HANDLE LOGIN");
   const response = await fetch(`${API_URL}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -10,7 +9,6 @@ export async function loginUser({ email, password }) {
   });
 
   let data;
-  console.log("RESPONSE", response);
 
   try {
     data = await response.json();
@@ -29,7 +27,6 @@ export async function loginUser({ email, password }) {
 
 // function to call backend registration function
 export async function registerUser({ email, password, firstName, lastName }) {
-  console.log("HANDLE Password REGISTRATION");
   const response = await fetch(`${API_URL}/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -44,7 +41,6 @@ export async function registerUser({ email, password, firstName, lastName }) {
   const data = await response.json();
 
   if (!response.ok) {
-    console.log(data);
     const error = new Error(
       data.error.message || "Registration with Password failed"
     );
@@ -67,8 +63,6 @@ export const handleStrava = () => {
 
 // handle forgot password
 export const forgotPassword = async ({ email }) => {
-  console.log("HANDLE Password FORGOT");
-
   const response = await fetch(`${API_URL}/auth/forgot-password`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -89,9 +83,6 @@ export const forgotPassword = async ({ email }) => {
 
 // handle reset password
 export const resetPassword = async ({ token, newPassword }) => {
-  console.log("HANDLE Password RESET");
-  console.log(token, newPassword);
-
   const response = await fetch(`${API_URL}/auth/reset-password`, {
     method: "POST",
     headers: {

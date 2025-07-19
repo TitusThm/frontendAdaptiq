@@ -14,16 +14,12 @@ export default function StravaCallback() {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const code = params.get("code");
-    console.log("Strava callback - code:", code);
-    console.log("Strava callback - token:", token);
 
     // Check if user came from questionnaire
     const redirectSource = sessionStorage.getItem("stravaRedirectSource");
     const isFromQuestionnaire = redirectSource === "questionnaire";
-    console.log("Strava callback - isFromQuestionnaire:", isFromQuestionnaire);
 
     if (code && token) {
-      console.log("Strava callback - Starting API call to exchange code");
       fetch("http://localhost:3000/strava/exchange", {
         method: "POST",
         headers: {
@@ -33,20 +29,12 @@ export default function StravaCallback() {
         body: JSON.stringify({ code }),
       })
         .then((res) => {
-          console.log("Strava callback - API response status:", res.status);
           if (!res.ok) throw new Error("Failed to exchange Strava code");
           return res.json();
         })
         .then((data) => {
-          console.log("Strava callback - API success, data:", data);
-
           // Check for auto-matched sessions from Strava import
           if (data.matchedSessions && data.matchedSessions.length > 0) {
-            console.log(
-              "Strava callback - Found matched sessions:",
-              data.matchedSessions
-            );
-
             // Store the notification data for the dashboard to pick up
             const notifications = data.matchedSessions.map((match) => ({
               type: "success",
@@ -62,10 +50,6 @@ export default function StravaCallback() {
 
             const newAchievements = checkForAchievements();
             if (newAchievements) {
-              console.log(
-                "Strava callback - Found new achievements:",
-                newAchievements
-              );
               // show the achievements
               for (const achievement of newAchievements) {
                 toast.success(`🏆 New Achievement: ${achievement.name}`, {
@@ -81,54 +65,35 @@ export default function StravaCallback() {
           sessionStorage.removeItem("stravaRedirectSource");
 
           if (isFromQuestionnaire) {
-            console.log(
-              "Strava callback - Redirecting to questionnaire with success"
-            );
             // Redirect back to questionnaire with completion step and Strava connected flag
             navigate("/questionnaire?step=completion&strava=connected");
           } else {
-            console.log("Strava callback - Redirecting to dashboard");
             // Normal flow - redirect to dashboard
             navigate("/dashboard");
           }
         })
         .catch((err) => {
-          console.error("Strava callback - API error:", err);
           // Clean up the redirect source flag on error
           sessionStorage.removeItem("stravaRedirectSource");
 
           if (isFromQuestionnaire) {
-            console.log(
-              "Strava callback - Redirecting to questionnaire with failure"
-            );
             alert("Strava connection failed: " + err.message);
             navigate("/questionnaire?step=completion&strava=failed");
           } else {
             alert("Strava connection failed: " + err.message);
-            console.log(
-              "Strava callback - Redirecting to dashboard after error"
-            );
             navigate("/dashboard");
           }
         });
     } else if (code && !token) {
       // If we have a code but no token yet, wait for token to load
-      console.log(
-        "Strava callback - Have code but waiting for token to load..."
-      );
       // Don't clear sessionStorage or redirect yet, let the effect run again when token loads
     } else {
-      console.log("Strava callback - No code parameter, treating as failure");
       // Clean up the redirect source flag only when there's truly no code
       sessionStorage.removeItem("stravaRedirectSource");
 
       if (isFromQuestionnaire) {
-        console.log(
-          "Strava callback - Redirecting to questionnaire with failure (no code)"
-        );
         navigate("/questionnaire?step=completion&strava=failed");
       } else {
-        console.log("Strava callback - Redirecting to dashboard (no code)");
         navigate("/dashboard");
       }
     }
