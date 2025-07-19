@@ -41,13 +41,38 @@ export default function useAnalyticsData(selectedTimeFrame) {
       const sessions = result[0].trainingSessions;
       setTrainingSessions(sessions);
 
-      const planUpdatedDate = result[0]?.updatedAtDate ? toDateOnly(new Date(result[0].updatedAtDate)) : null;
-      let trainingStartDate = getTrainingPlanStartDate(sessions);
-      trainingStartDate = toDateOnly(trainingStartDate);
-      if (planUpdatedDate && trainingStartDate < planUpdatedDate) {
-        trainingStartDate = planUpdatedDate;
+      // Helper: normalize a date to midnight
+      function toDateOnly(date) {
+        return new Date(date.getFullYear(), date.getMonth(), date.getDate());
       }
-      setTrainingPlanStart(trainingStartDate);
+
+      // 1. Get the plan's updated date (if any)
+      const planUpdatedDate = result[0]?.updatedAtDate ? toDateOnly(new Date(result[0].updatedAtDate)) : null;
+
+      // 2. Get the plan's original start date (first scheduled session)
+      let planStartDate = getTrainingPlanStartDate(sessions); // returns a Date
+      planStartDate = toDateOnly(planStartDate);
+
+      // 3. The analytics start date is the later of planStartDate and planUpdatedDate
+      let analyticsStartDate = planStartDate;
+      if (planUpdatedDate && planStartDate < planUpdatedDate) {
+        analyticsStartDate = planUpdatedDate;
+      }
+      setTrainingPlanStart(analyticsStartDate);
+
+      // 4. The analytics end date is today
+      const analyticsEndDate = toDateOnly(new Date());
+
+      // 5. The chart window start is the later of analyticsStartDate and (today - selectedTimeFrame)
+      let chartWindowStart = new Date(analyticsEndDate);
+      chartWindowStart.setDate(chartWindowStart.getDate() - Number(selectedTimeFrame));
+      chartWindowStart = toDateOnly(chartWindowStart);
+      
+      // 6. Use these dates for filtering
+      const filteredSessions = filterTrainingSessions(sessions, analyticsStartDate, analyticsEndDate);
+      setTotalDistance(getTotalDistanceOfSessions(filteredSessions));
+      let dateRange = getDateRange(chartWindowStart, analyticsEndDate);
+      setDateList(dateRange);
 
       const activities = await getActivities();
       setActivities(activities);
@@ -58,19 +83,7 @@ export default function useAnalyticsData(selectedTimeFrame) {
       setOverallTrainingPlanProgress(progress);
 
 
-      let endDate = new Date();
-      endDate.setDate(endDate.getDate());
-      let startDate = new Date(endDate);
-      startDate.setDate(endDate.getDate() - Number(selectedTimeFrame));
-
-      // select either chart
-      startDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-      const filteredSessions = filterTrainingSessions(sessions, trainingStartDate, endDate);
-      setTotalDistance(getTotalDistanceOfSessions(filteredSessions));
-      let dateRange = getDateRange(startDate, endDate);
-      setDateList(dateRange);
-
-      const filteredActivities = filterActivities(activities, trainingStartDate, endDate);
+      const filteredActivities = filterActivities(activities, analyticsStartDate, analyticsEndDate);
       let totalActivityDistance = getDistanceActivitiesAndManuallyChecked(filteredActivities, completedTrainings);
 
       let cummulativePlannedDistance = 0;
