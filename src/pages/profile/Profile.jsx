@@ -23,7 +23,7 @@ import Achievements from "@/components/profile/Achievements";
 import ProfileSettings from "@/components/profile/ProfileSettings";
 import DeleteAccount from "@/components/profile/DeleteAccount";
 import DeleteModal from "@/components/profile/DeleteModal";
-import PremiumModal from "@/components/profile/PremiumModal";
+import PremiumModal from "@/components/shared/PremiumModal";
 import ChangePasswordModal from "@/components/profile/ChangePasswordModal";
 
 // Add this function at the top level, outside the component
@@ -486,10 +486,6 @@ export default function Profile() {
       <PremiumModal
         isOpen={showPremiumModal}
         onClose={() => setShowPremiumModal(false)}
-        onUpgrade={() => {
-          setShowPremiumModal(false);
-          navigate("/premium");
-        }}
         trigger={premiumModalTrigger}
         planEndDate={planEndDate}
       />

@@ -7,7 +7,6 @@ import { Navigate } from "react-router-dom";
 
 export default function Login() {
   const { user, login } = useAuth();
-  //const navigate = useNavigate();
 
   // check if backend already returned with token
   useEffect(() => {
@@ -15,13 +14,15 @@ export default function Login() {
     const token = urlParams.get("token");
     console.log("TOKEN", token);
     if (token) {
-      login(token, "/questionnaire"); // Save token
+      login(token); // Let AuthContext handle redirect logic
     }
   }, [login]);
 
+  // If user is logged in, let AuthContext handle the redirect
+  // Don't hardcode redirect to questionnaire here!
   if (user) {
     console.log("User is already logged in:", user);
-    return <Navigate to="/questionnaire" />;
+    return <Navigate to="/dashboard" />;
   }
 
   // handle login with password
@@ -37,7 +38,7 @@ export default function Login() {
     try {
       const { token } = await loginUser({ email, password });
       console.log("TOKEN", token);
-      login(token, "/questionnaire");
+      login(token); // Let AuthContext handle redirect logic
     } catch (error) {
       switch (error.code) {
         case "USER_NOT_FOUND":

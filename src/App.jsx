@@ -142,11 +142,9 @@ function App() {
             path="/analytics"
             element={
               <PrivateRoute>
-                <PremiumRoute>
-                  <MainLayout>
-                    <Analytics />
-                  </MainLayout>
-                </PremiumRoute>
+                <MainLayout>
+                  <Analytics />
+                </MainLayout>
               </PrivateRoute>
             }
           />

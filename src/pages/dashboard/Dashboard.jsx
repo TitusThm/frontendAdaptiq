@@ -15,13 +15,16 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { TrainingPlanLoader } from "@/components/dashboard/TrainingPlanLoader";
 import connectWithStrava from "../../assets/btn_strava_connect_with_orange.svg";
 import { getUser } from "../../api/user/user";
-import PremiumModal from "@/components/dashboard/PremiumModal";
+
 import ActivityCard from "@/components/dashboard/ActivityCard";
 import CurrentGoalCard from "@/components/dashboard/CurrentGoalCard";
 import TrainingOverview from "@/components/dashboard/TrainingOverview";
 import NextTrainingSession from "@/components/dashboard/NextTrainingSession";
 import SessionsToConfirm from "@/components/dashboard/SessionsToConfirm";
+import TrainingPlanCompletionModal from "@/components/dashboard/TrainingPlanCompletionModal";
 import { toast } from "sonner";
+
+
 
 // Helper Functions
 /**
@@ -152,14 +155,13 @@ const getWeekRange = () => {
 };
 
 export default function Dashboard() {
-  const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
-  const [activities, setActivities] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const { token } = useAuth();
+  // --- State declarations ---
   const [nextSession, setNextSession] = useState(null);
-  const [isNextSessionLoading, setIsNextSessionLoading] = useState(true);
+  const [isNextSessionLoading, setIsNextSessionLoading] = useState(false);
   const [nextSessionError, setNextSessionError] = useState(null);
   const [trainingPlan, setTrainingPlan] = useState(null);
+  const [activities, setActivities] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [goal, setGoal] = useState(null);
   const [goalProgress, setGoalProgress] = useState(0);
   const [daysLeft, setDaysLeft] = useState(null);
@@ -172,7 +174,11 @@ export default function Dashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isPlanCreating, setIsPlanCreating] = useState(false);
   const [userData, setUserData] = useState(null);
-  const [showPremiumModal, setShowPremiumModal] = useState(false);
+  const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
+
+  // Auth context
+  const { token } = useAuth();
 
   const fetchActivities = async () => {
     try {
@@ -348,8 +354,26 @@ export default function Dashboard() {
     if (!session) return; // Guard: no session provided
     try {
       // Send update to backend to mark session as completed
-      const res = await markSessionAsCompleted(token, session._id);
-
+      const res = await fetch(`http://localhost:3000/api/training-sessions/${session._id}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include', // Send cookies if needed
+          body: JSON.stringify({ completed: true })
+        }
+      );
+      if (!res.ok) throw new Error('Failed to update session');
+      
+      const updatedSession = await res.json();
+      
+      // Check if training plan was completed
+      if (updatedSession.trainingPlanCompleted) {
+        setShowCompletionModal(true);
+      }
+      
       // Refresh next session and plan to reflect changes
       if (res.trainingPlan) {
         toast.success("Training plan finished! Create a new one!", {
@@ -385,14 +409,13 @@ export default function Dashboard() {
       <div className="container mx-auto p-4 sm:p-6 max-w-7xl pb-16 sm:pb-12">
         {/* Training Plan Creation Loading Overlay */}
         {isPlanCreating && <TrainingPlanLoader />}
-
+      
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-4xl font-bold text-purple-600">
-            Your Training Overview
-          </h1>
-          <div className="flex gap-2 items-center"></div>
+          <h1 className="text-4xl font-bold text-purple-600">Your Training Overview</h1>
+          <div className="flex gap-2 items-center">
+          </div>
         </div>
-
+        
         {/* Main grid container with 2 columns - flexible height for dynamic content */}
         <div className="grid grid-cols-1 md:[grid-template-columns:1.5fr_1fr] gap-6 min-h-[calc(100vh-12rem)] md:items-start auto-rows-max">
           {/* Left Column */}
@@ -402,7 +425,6 @@ export default function Dashboard() {
               weekDistance={weekDistance}
               trainingPlan={trainingPlan}
               userData={userData}
-              setShowPremiumModal={setShowPremiumModal}
             />
 
             {/* Recent Activities Section */}
@@ -519,17 +541,16 @@ export default function Dashboard() {
           }}
           activity={detailActivity}
         />
-      </div>
 
-      {/* Premium upgrade modal - shown when free users try to access premium features */}
-      <PremiumModal
-        open={showPremiumModal}
-        onOpenChange={setShowPremiumModal}
-        onUpgrade={() => {
-          setShowPremiumModal(false);
-          navigate("/premium");
-        }}
-      />
+
+
+        {/* Training Plan Completion Modal */}
+        <TrainingPlanCompletionModal
+          isOpen={showCompletionModal}
+          onClose={() => setShowCompletionModal(false)}
+          goalType={goal?.type || "Training Plan"}
+        />
+      </div>
     </>
   );
 }

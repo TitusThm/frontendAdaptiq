@@ -1,8 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Bike, Waves, Footprints, CheckCircle, Layers, Moon } from "lucide-react";
+import { Bike, Waves, Footprints, CheckCircle, Layers, Moon, Plus } from "lucide-react";
 import { format } from "date-fns";
 import { formatSessionType, formatIntensity, formatDuration } from "@/utils/formatters";
+import { useNavigate } from "react-router-dom";
 
 // Calculate pace based on activity type and session data
 const formatPlannedPace = (type, duration, distance) => {
@@ -34,6 +35,14 @@ export default function NextTrainingSession({
   onCompleteSession, 
   onNavigateToCalendar 
 }) {
+  const navigate = useNavigate();
+
+  const handleCreateNewPlan = () => {
+    // Clear any existing questionnaire answers to ensure fresh start
+    sessionStorage.removeItem('questionnaireAnswers');
+    navigate('/questionnaire');
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -44,7 +53,16 @@ export default function NextTrainingSession({
           {isNextSessionLoading ? (
             <p>Loading next session...</p>
           ) : nextSessionError ? (
-            <p className="text-red-500">{nextSessionError}</p>
+            <div className="text-center space-y-4">
+              <p className="text-gray-600">No training plan found</p>
+              <Button 
+                onClick={handleCreateNewPlan}
+                className="w-full bg-purple-600 hover:bg-purple-700"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Create Training Plan
+              </Button>
+            </div>
           ) : nextSession ? (
             <>
               <div>
@@ -159,7 +177,16 @@ export default function NextTrainingSession({
               </div>
             </>
           ) : (
-            <p>No upcoming training session found.</p>
+            <div className="text-center space-y-4">
+              <p className="text-gray-600">No upcoming training session found</p>
+              <Button 
+                onClick={handleCreateNewPlan}
+                className="w-full bg-purple-600 hover:bg-purple-700"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Create Training Plan
+              </Button>
+            </div>
           )}
         </div>
       </CardContent>

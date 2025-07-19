@@ -103,7 +103,7 @@ export default function useAnalyticsData(selectedTimeFrame) {
 
       setChartData(chartData);
 
-      const currentTimeFrameProgress = Math.min(totalActivityDistance / getTotalDistanceOfSessions(filteredSessions), 1);
+      const currentTimeFrameProgress = totalActivityDistance / getTotalDistanceOfSessions(filteredSessions);
       setCurrentTimeFrameProgress(currentTimeFrameProgress);
 
       let answers = await fetchUserAnswers();
