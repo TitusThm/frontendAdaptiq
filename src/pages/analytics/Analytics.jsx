@@ -24,6 +24,9 @@ import { toast } from "sonner";
 import { getUser } from "../../api/user/user";
 import { isPremiumUser } from "../../utils/premiumHelper";
 import PremiumModal from "../../components/shared/PremiumModal";
+import { updateTrainingPlanDB } from "../../api/trainingsplan/trainingPlan";
+import { TrendingUp, Target, Calendar, Activity, CheckSquare, Ruler } from "lucide-react";
+import { getDistanceActivitiesAndManuallyChecked,  getTotalDistanceOfSessions} from "../../utils/useAnalyticsData";
 import {
   TrendingUp,
   Target,
@@ -43,30 +46,101 @@ import {
 // Analytics: Dashboard for visualizing training plan progress and activity completion.
 // Shows summary cards and a progress chart for selected time frames.
 export default function Analytics() {
-  const [selectedTimeFrame, setSelectedTimeFrame] = useState("7");
-  const [userData, setUserData] = useState(null);
-  const [showPremiumModal, setShowPremiumModal] = useState(false);
-
-  const navigate = useNavigate();
-  const { token, user } = useAuth();
-
-  // Check if user is premium
-  const isPremium = isPremiumUser(userData);
-
-  // Fetch user data to check subscription status
-  useEffect(() => {
-    const fetchUserData = async () => {
-      try {
-        const data = await getUser();
-        setUserData(data);
-        // Show premium modal immediately if not premium
-        if (!isPremiumUser(data)) {
-          setShowPremiumModal(true);
+    const [selectedTimeFrame, setSelectedTimeFrame] = useState("7");
+    const [selectedSport, setSelectedSport] = useState("ALL"); // NEW: sport filter state
+    const [trainingPlanStartDate, setTrainingPlanStartDate] = useState(new Date());
+    const [userData, setUserData] = useState(null);
+    const [showPremiumModal, setShowPremiumModal] = useState(false);
+    
+    const navigate = useNavigate();
+    const { token, user } = useAuth();
+    
+    // Check if user is premium
+    const isPremium = isPremiumUser(userData);
+    
+    // Fetch user data to check subscription status
+    useEffect(() => {
+        const fetchUserData = async () => {
+            try {
+                const data = await getUser();
+                setUserData(data);
+                // Show premium modal immediately if not premium
+                if (!isPremiumUser(data)) {
+                    setShowPremiumModal(true);
+                }
+            } catch (error) {
+                console.error("Error fetching user data:", error);
+                setUserData(null);
+            }
+        };
+        
+        if (user && token) {
+            fetchUserData();
         }
-      } catch (error) {
-        console.error("Error fetching user data:", error);
-        setUserData(null);
-      }
+    }, [user, token]);
+    
+    // Premium modal handlers
+    const handlePremiumModalClose = () => {
+        setShowPremiumModal(false);
+        navigate("/dashboard");
+    };
+    
+    const handlePremiumUpgrade = () => {
+        setShowPremiumModal(false);
+        navigate("/premium");
+    };
+  
+    // The hook handles all fetching and state internally
+    const {
+      trainingPlans,
+      activities,
+      trainingSessions,
+      totalDistance,
+      dateList,
+      chartData,
+      overallTrainingPlanProgress,
+      currentTimeFrameProgress,
+      overallPrograssTillToday,
+      overallPctDifferenceTillToday,
+      overallKmDifferenceTillToday,
+      userAnswers,
+      paceTargetSeconds,
+      trainingPlanStart,
+      totalTrainingplanLength,
+      analyticsStartDate
+    } = useAnalyticsData(selectedTimeFrame);
+
+    const getFilteredChartData = () => {
+      if (selectedSport === "ALL") return chartData;
+      let cummulativePlannedDistance = 0;
+      let cummulativeActivityDistance = 0;
+      return dateList.map(date => {
+        let endDate = new Date(date);
+        endDate.setDate(endDate.getDate() + 1);
+        // Filter sessions/activities by sport and date
+        const planned = trainingSessions.filter(
+          s => s.type === selectedSport && new Date(s.scheduledDate) >= date && new Date(s.scheduledDate) < endDate
+        );
+        const acts = activities.filter(
+          a => (a.type === selectedSport || a.sportType === selectedSport) && new Date(a.endTime) >= date && new Date(a.endTime) < endDate
+        );
+        cummulativePlannedDistance += getTotalDistanceOfSessions(planned);
+        cummulativeActivityDistance += getDistanceActivitiesAndManuallyChecked(acts, planned);
+        return {
+          date: date.toLocaleDateString("de-DE"),
+          plannedDistance: cummulativePlannedDistance,
+          actualActivities: cummulativeActivityDistance
+        };
+      });
+    };
+    const filteredChartData = getFilteredChartData();
+
+
+    // Format event name for display
+    const formatEventName = (eventType) => {
+      if (!eventType) return "your goal";
+      const formatted = eventType.replace(/([A-Z])/g, ' $1').trim();
+      return formatted.charAt(0).toUpperCase() + formatted.slice(1).toLowerCase();
     };
 
     if (user && token) {
@@ -74,232 +148,165 @@ export default function Analytics() {
     }
   }, [user, token]);
 
-  // Premium modal handlers
-  const handlePremiumModalClose = () => {
-    setShowPremiumModal(false);
-    navigate("/dashboard");
-  };
-
-  // The hook handles all fetching and state internally
-  const {
-    trainingSessions,
-    chartData,
-    overallTrainingPlanProgress,
-    currentTimeFrameProgress,
-    overallPrograssTillToday,
-    overallPctDifferenceTillToday,
-    overallKmDifferenceTillToday,
-    userAnswers,
-    trainingPlanStart,
-  } = useAnalyticsData(selectedTimeFrame);
-
-  // Format event name for display
-  const formatEventName = (eventType) => {
-    if (!eventType) return "your goal";
-    const formatted = eventType.replace(/([A-Z])/g, " $1").trim();
-    return formatted.charAt(0).toUpperCase() + formatted.slice(1).toLowerCase();
-  };
-
-  const goalText = userAnswers?.specialEvent
-    ? formatEventName(userAnswers.specialEvent)
-    : "your goal";
-
-  let adaptStatus, adaptMessage, adaptIcon;
-  if (overallKmDifferenceTillToday > 5) {
-    adaptStatus = "ahead";
-    adaptMessage = `We have noticed you are ahead of the plan to reach your ${goalText} goal!`;
-    adaptIcon = <TrendingUp className="h-5 w-5" />;
-  } else if (overallKmDifferenceTillToday < -5) {
-    adaptStatus = "behind";
-    adaptMessage = `We have noticed you are behind the plan to reach your ${goalText} goal!`;
-    adaptIcon = <Target className="h-5 w-5" />;
-  } else {
-    adaptStatus = "on track";
-    adaptMessage = `We have noticed you are on track to reach your ${goalText} goal!`;
-    adaptIcon = <Activity className="h-5 w-5" />;
-  }
-
-  return (
-    <>
-      {/* Premium Modal */}
-      <PremiumModal
-        isOpen={showPremiumModal}
-        onClose={handlePremiumModalClose}
-        trigger="analytics"
-        input=""
-      />
-
-      {/* Main content with conditional blur */}
-      <div
-        className={`container mx-auto p-4 sm:p-6 max-w-7xl pb-16 sm:pb-12 space-y-6 ${
-          !isPremium ? "filter blur-sm pointer-events-none" : ""
-        }`}
-      >
-        <h1 className="text-4xl font-bold text-purple-600">
-          Training Analytics
-        </h1>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Progress Overview - Takes up 2 columns */}
-          <div className="lg:col-span-2">
-            <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-purple-50/30 h-full">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-xl text-foreground">
-                  Training Progress Overview
-                </CardTitle>
-                <CardDescription className="text-muted-foreground">
-                  Track your training milestones and achievements
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <SummaryCard
-                    title="Total Plan Progress"
-                    subtitle="sessions completed"
-                    value={formatDecimalToPct(overallTrainingPlanProgress)}
-                    trainingPlanStart={trainingPlanStart}
-                    icon={<CheckSquare className="h-4 w-4" />}
-                  />
-                  <SummaryCard
-                    title="Progress by Distance"
-                    subtitle="distance covered vs planned since plan started"
-                    value={
-                      overallPrograssTillToday > 1
-                        ? `+${formatDecimalToPct(overallPrograssTillToday)}`
-                        : formatDecimalToPct(overallPrograssTillToday)
-                    }
-                    trainingPlanStart={trainingPlanStart}
-                    icon={<Ruler className="h-4 w-4" />}
-                  />
-                  <SummaryCard
-                    title={`Recent ${timeFrameLabels[selectedTimeFrame]} Progress`}
-                    subtitle={`distance covered vs planned this ${timeFrameLabels[
-                      selectedTimeFrame
-                    ].toLowerCase()}`}
-                    value={
-                      currentTimeFrameProgress > 1
-                        ? `+${formatDecimalToPct(currentTimeFrameProgress)}`
-                        : formatDecimalToPct(currentTimeFrameProgress)
-                    }
-                    trainingPlanStart={trainingPlanStart}
-                    icon={<Calendar className="h-4 w-4" />}
-                  />
+    return (
+        <>
+            {/* Premium Modal */}
+            <PremiumModal
+                isOpen={showPremiumModal}
+                onClose={handlePremiumModalClose}
+                trigger="analytics"
+                input=""
+            />
+            
+            {/* Main content with conditional blur */}
+            <div className={`container mx-auto p-4 sm:p-6 max-w-7xl pb-16 sm:pb-12 space-y-6 ${!isPremium ? 'filter blur-sm pointer-events-none' : ''}`}>
+                <h1 className="text-4xl font-bold text-purple-600">Training Analytics</h1>
+                
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Progress Overview - Takes up 2 columns */}
+                    <div className="lg:col-span-2">
+                        <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-purple-50/30 h-full">
+                            <CardHeader className="pb-4">
+                                <CardTitle className="text-xl text-foreground">
+                                    Training Progress Overview
+                                </CardTitle>
+                                <CardDescription className="text-muted-foreground">
+                                    Track your training milestones and achievements
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <SummaryCard 
+                                        title="Total Plan Progress" 
+                                        subtitle="sessions completed"
+                                        value={formatDecimalToPct(overallTrainingPlanProgress)}     
+                                        icon={<CheckSquare className="h-4 w-4" />}
+                                        alwaysShowValue={true}
+                                    />
+                                    <SummaryCard 
+                                        title="Progress by Distance" 
+                                        subtitle="distance covered vs planned since plan started"
+                                        value={formatDecimalToPct(overallPrograssTillToday)} 
+                                        analyticsStartDate={analyticsStartDate}
+                                        icon={<Ruler className="h-4 w-4" />}
+                                    />
+                                    <SummaryCard 
+                                        title={`Recent ${timeFrameLabels[selectedTimeFrame]} Progress`}
+                                        subtitle={`distance covered vs planned this ${timeFrameLabels[selectedTimeFrame].toLowerCase()}`}
+                                        value={formatDecimalToPct(currentTimeFrameProgress)} 
+                                        analyticsStartDate={analyticsStartDate}
+                                        icon={<Calendar className="h-4 w-4" />}
+                                    />
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                    
+                    {/* ADAPTIQ Recommendation */}
+                    <div className="lg:col-span-1">
+                        <Card className="text-white bg-gradient-to-br from-purple-400 via-purple-600 to-purple-900 shadow-lg border-0 relative overflow-visible h-full">
+                            <CardContent className="pt-6 relative overflow-visible">
+                                {/* Background pattern with multiple circles */}
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-white/8 rounded-full -translate-y-16 translate-x-16"></div>
+                                <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
+                                <div className="absolute top-1/2 left-1/4 w-16 h-16 bg-purple-400/20 rounded-full -translate-y-8"></div>
+                                <div className="absolute bottom-2 right-1/4 w-12 h-12 bg-white/6 rounded-full"></div>
+                                
+                                <div className="relative z-10">
+                                    <div className="flex items-center gap-2 mb-2">
+                                        {adaptIcon}
+                                        <h3 className="text-xl font-semibold">ADAPTIQ Recommendation</h3>
+                                    </div>
+                                    <p className="mb-3">{adaptMessage}</p>
+                                    
+                                    {adaptStatus !== "on track" && (
+                                        <>
+                                            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 mb-4">
+                                                <div className="grid grid-cols-2 gap-4 mb-4">
+                                                    <div className="text-center">
+                                                        <p className="text-xs text-white/70 mb-1">Distance Gap</p>
+                                                        <p className="text-xs text-white/70 mb-1">(Total Planned vs Actual)</p>
+                                                        <p className="text-lg font-bold text-white">
+                                                            {overallKmDifferenceTillToday > 0 ? '+' : ''}{overallKmDifferenceTillToday.toFixed(1)} km
+                                                        </p>
+                                                    </div>
+                                                    <div className="text-center">
+                                                        <p className="text-xs text-white/70 mb-1">Recommended</p>
+                                                        <p className="text-xs text-white/70 mb-1">Adjustment</p>
+                                                        <p className="text-lg font-bold text-white">
+                                                            {formatDecimalToPct(Math.min(1,overallPctDifferenceTillToday))}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div className="text-center border-t border-white/20 pt-3">
+                                                    <p className="text-xs text-white/70 mb-1">Your target</p>
+                                                    <p className="text-sm font-semibold text-white">
+                                                        {userAnswers.targetTime} {formatEventUnit(userAnswers.specialEvent)}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            
+                                            <button
+                                                className="w-full bg-white text-purple-600 hover:bg-gray-100 px-4 py-2 rounded-lg font-medium transition-colors duration-200"
+                                                onClick={() => {
+                                                    console.log("updating analytics")
+                                                    console.log(trainingSessions)
+                                                    updateTrainingPlan(trainingSessions, overallPctDifferenceTillToday);
+                                                }}
+                                            >
+                                                Adapt Plan
+                                            </button>
+                                        </>
+                                    )}
+                                    
+                                    {adaptStatus === "on track" && (
+                                        <p className="text-white/90">You're perfectly on track with your training plan. Keep up the excellent work!</p>
+                                    )}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* ADAPTIQ Recommendation */}
-          <div className="lg:col-span-1">
-            <Card className="text-white bg-gradient-to-br from-purple-400 via-purple-600 to-purple-900 shadow-lg border-0 relative overflow-visible h-full">
-              <CardContent className="pt-6 relative overflow-visible">
-                {/* Background pattern with multiple circles */}
-                <div className="absolute top-0 right-0 w-32 h-32 bg-white/8 rounded-full -translate-y-16 translate-x-16"></div>
-                <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
-                <div className="absolute top-1/2 left-1/4 w-16 h-16 bg-purple-400/20 rounded-full -translate-y-8"></div>
-                <div className="absolute bottom-2 right-1/4 w-12 h-12 bg-white/6 rounded-full"></div>
-
-                <div className="relative z-10">
-                  <div className="flex items-center gap-2 mb-2">
-                    {adaptIcon}
-                    <h3 className="text-xl font-semibold">
-                      ADAPTIQ Recommendation
-                    </h3>
-                  </div>
-                  <p className="mb-3">{adaptMessage}</p>
-
-                  {adaptStatus !== "on track" && (
-                    <>
-                      <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 mb-4">
-                        <div className="grid grid-cols-2 gap-4 mb-4">
-                          <div className="text-center">
-                            <p className="text-xs text-white/70 mb-1">
-                              Distance Gap
-                            </p>
-                            <p className="text-xs text-white/70 mb-1">
-                              (Total Planned vs Actual)
-                            </p>
-                            <p className="text-lg font-bold text-white">
-                              {overallKmDifferenceTillToday > 0 ? "+" : ""}
-                              {overallKmDifferenceTillToday.toFixed(1)} km
-                            </p>
-                          </div>
-                          <div className="text-center">
-                            <p className="text-xs text-white/70 mb-1">
-                              Recommended
-                            </p>
-                            <p className="text-xs text-white/70 mb-1">
-                              Adjustment
-                            </p>
-                            <p className="text-lg font-bold text-white">
-                              {formatDecimalToPct(
-                                Math.min(1, overallPctDifferenceTillToday)
-                              )}
-                            </p>
-                          </div>
+                
+                {/* Distance Progress Chart */}
+                <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-slate-50/30">
+                    <CardHeader>
+                        <CardTitle className="text-xl text-foreground">
+                            Distance Progress Chart
+                        </CardTitle>
+                        <CardDescription className="text-muted-foreground">
+                            Compare your planned vs actual training distances over time
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="mb-6 flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+                            <Select value={selectedTimeFrame} onValueChange={setSelectedTimeFrame}>
+                                <SelectTrigger className="w-[180px] border-purple-200 focus:ring-purple-500">
+                                    <SelectValue placeholder="Week" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="7">Week</SelectItem>
+                                    <SelectItem value="30">Month</SelectItem>
+                                    <SelectItem value="90">3 Months</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            {/* Sport filter dropdown */}
+                            <Select value={selectedSport} onValueChange={setSelectedSport}>
+                                <SelectTrigger className="w-[180px] border-purple-200 focus:ring-purple-500">
+                                    <SelectValue placeholder="Sport" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="ALL">All Sports</SelectItem>
+                                    <SelectItem value="RUNNING">Running</SelectItem>
+                                    <SelectItem value="SWIMMING">Swimming</SelectItem>
+                                    <SelectItem value="CYCLING">Cycling</SelectItem>
+                                    <SelectItem value="MULTI_SPORT">Cycling</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
-                        <div className="text-center border-t border-white/20 pt-3">
-                          <p className="text-xs text-white/70 mb-1">
-                            Your target
-                          </p>
-                          <p className="text-sm font-semibold text-white">
-                            {userAnswers.targetTime}{" "}
-                            {formatEventUnit(userAnswers.specialEvent)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        className="w-full bg-white text-purple-600 hover:bg-gray-100 px-4 py-2 rounded-lg font-medium transition-colors duration-200"
-                        onClick={() => {
-                          updateTrainingPlan(
-                            trainingSessions,
-                            overallPctDifferenceTillToday
-                          );
-                        }}
-                      >
-                        Adapt Plan
-                      </button>
-                    </>
-                  )}
-
-                  {adaptStatus === "on track" && (
-                    <p className="text-white/90">
-                      You're perfectly on track with your training plan. Keep up
-                      the excellent work!
-                    </p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        {/* Distance Progress Chart */}
-        <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-slate-50/30">
-          <CardHeader>
-            <CardTitle className="text-xl text-foreground">
-              Distance Progress Chart
-            </CardTitle>
-            <CardDescription className="text-muted-foreground">
-              Compare your planned vs actual training distances over time
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="mb-6">
-              <Select
-                value={selectedTimeFrame}
-                onValueChange={setSelectedTimeFrame}
-              >
-                <SelectTrigger className="w-[180px] border-purple-200 focus:ring-purple-500">
-                  <SelectValue placeholder="Week" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="7">Week</SelectItem>
-                  <SelectItem value="30">Month</SelectItem>
-                  <SelectItem value="90">3 Months</SelectItem>
-                </SelectContent>
-              </Select>
+                        <ChartLineDefault chartData={filteredChartData} />
+                    </CardContent>
+                </Card>
             </div>
             <ChartLineDefault chartData={chartData} />
           </CardContent>
@@ -343,16 +350,19 @@ function formatEventUnit(eventType) {
   }
 }
 
-function SummaryCard({ title, subtitle, value, trainingPlanStart, icon }) {
-  // Ensure trainingPlanStart is a Date object
-  const planStartDate = trainingPlanStart ? new Date(trainingPlanStart) : null;
-  const now = new Date();
 
-  // Only show value if planStartDate is not in the future
-  const displayValue =
-    planStartDate && planStartDate < now ? value : "Plan hasn't started yet";
+function SummaryCard({ title, subtitle, value, analyticsStartDate, icon, alwaysShowValue }) {
+    // Ensure analyticsStartDate is a Date object
+    analyticsStartDate = analyticsStartDate ? new Date(analyticsStartDate) : null;
+    const now = new Date();
 
-  return (
+    // Only show value if planStartDate is not in the future, unless alwaysShowValue is true
+    const displayValue =
+        alwaysShowValue || (analyticsStartDate && analyticsStartDate < now) || analyticsStartDate === "NA"
+        ? value
+        : "Up to date";
+
+    return (
     <Card className="text-center bg-white/60 backdrop-blur-sm border-purple-100 hover:shadow-md transition-all duration-200">
       <CardContent className="p-4">
         <div className="flex items-center justify-center gap-2 mb-2">
@@ -476,7 +486,56 @@ const updateTrainingPlan = async (trainingSessions, adjustmentPct) => {
       }
     }
   }
-  // Wait for all updates to finish
-  await Promise.all(updatePromises);
-  toast.message("Updated distances of future sessions");
-};
+
+  const updateTrainingPlan = async (trainingSessions, adjustmentPct) => {
+    console.log("updating training plan")
+
+
+
+    // adjust training plan by half the difference between plan and actual activities
+    // adjustmentPct *= 0.5 
+    // Clamp adjustmentPct between -0.5 and 2
+    const ratio = 1 + Math.max(-0.5, Math.min(2, adjustmentPct));
+    const token = localStorage.getItem("authToken");
+
+    // 1. update the updatedAtDate of the overarching training plan
+    updateTrainingPlanDB(token, {'updatedAtDate' :  new Date().toISOString()});
+
+    // Collect promises to wait for all updates
+    const updatePromises = [];
+
+    const now = new Date();
+    for (let training of trainingSessions) {
+      // update only sessions in the future
+      const scheduledDate = new Date(training.scheduledDate)
+      if (scheduledDate> now) {
+        if (
+          training.type === "RUNNING" ||
+          training.type === "SWIMMING" ||
+          training.type === "CYCLING"
+        ) {
+          // Adjust the distance
+          const newDistance = training.distance * ratio;
+          // create copy before changing the training object
+          const updatedTraining = {
+            ...training,
+            distance: Math.round(newDistance * 10) / 10,
+            updateAtDate: new Date()
+          };
+
+          console.log("updatedTraining")
+          console.log(updatedTraining);
+  
+          // Push the promise to the array
+          updatePromises.push(
+            updateTrainingSession(token, training._id, updatedTraining)
+          );
+        } else {
+          console.log("not a distance acitivity")
+        }
+      }
+      }
+    // Wait for all updates to finish
+    await Promise.all(updatePromises);
+    toast.message("Successfully updated distances of future sessions!");
+  };

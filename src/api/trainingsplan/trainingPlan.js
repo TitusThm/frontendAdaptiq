@@ -140,3 +140,22 @@ export async function markSessionAsCompleted(token, sessionId) {
 
   return response.json();
 }
+
+// Update training plan (PUT /api/training-plans/)
+export async function updateTrainingPlanDB(token, updates) {
+  const response = await fetch("http://localhost:3000/api/training-plans/", {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify(updates),
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
+  }
+
+  return response.json();
+}
