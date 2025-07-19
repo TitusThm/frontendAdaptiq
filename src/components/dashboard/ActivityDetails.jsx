@@ -223,7 +223,7 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Average Speed</span>
                     <span className="text-sm font-medium text-gray-900">
-                      {activity.averageSpeed ? `${(activity.averageSpeed * 3.6).toFixed(2)} km/h` : '—'}
+                      {activity.averageSpeed ? `${(activity.averageSpeed * 3.6).toFixed(1)} km/h` : '—'}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
@@ -233,7 +233,7 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">Avg Heart Rate</span>
+                    <span className="text-sm text-gray-600">Average Heart Rate</span>
                     <span className="text-sm font-medium text-gray-900">
                       {activity.averageHeartRate ? `${activity.averageHeartRate} bpm` : '—'}
                     </span>
