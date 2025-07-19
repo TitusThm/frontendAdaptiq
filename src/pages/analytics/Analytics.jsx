@@ -7,6 +7,7 @@ import { generateTrainingPlanWithAI } from '../../api/trainingsplan/trainingPlan
 import useAnalyticsData from "../../utils/useAnalyticsData";
 import { updateTrainingSession } from "../../api/trainingsplan/trainingPlan";
 import { useAuth } from '../../contexts/AuthContext';
+import { toast } from "sonner";
 import {
     Select,
     SelectContent,
@@ -39,6 +40,8 @@ export default function Analytics() {
       trainingPlanStart,
       totalTrainingplanLength
     } = useAnalyticsData(selectedTimeFrame);
+
+
 
     let adaptStatus, adaptMessage, adaptBg, adaptBorder, adaptText;
     if (overallKmDifferenceTillToday > 5) {
@@ -73,7 +76,7 @@ export default function Analytics() {
                 </CardHeader>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mx-2 md:mx-4 lg:mx-6">
                   <SummaryCard title="Total Plan Progress (sessions in %)" value={formatDecimalToPct(overallTrainingPlanProgress)} trainingPlanStart={trainingPlanStart} />
-                  <SummaryCard title="Plan Progress until today (by KM)" value={overallPrograssTillToday} trainingPlanStart={trainingPlanStart}/>
+                  <SummaryCard title="Plan Progress until today (by KM)" value={formatDecimalToPct(overallPrograssTillToday)} trainingPlanStart={trainingPlanStart}/>
                   <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={formatDecimalToPct(currentTimeFrameProgress)} trainingPlanStart={trainingPlanStart} />
                 </div>
               </Card>
@@ -119,11 +122,6 @@ export default function Analytics() {
                           <div className="flex-1 pr-4 border-r border-gray-200">
                             <p className="text-sm text-gray-500 mb-1">Your target pace</p>
                             <p className={`text-xl font-semibold ${adaptText}`}>{userAnswers.targetTime} {formatEventUnit(userAnswers.specialEvent)}</p>
-                          </div>
-                          <div className="flex-1 pl-4">
-                            <p className="text-sm text-gray-500 mb-1">Recommended Training Distance Adjustment</p>
-                            {/* adjust pace by half of ratio difference to the training plan*/}
-                            <p className={`text-xl font-semibold ${adaptText}`}>{Math.round(getPaceAdjustment(totalTrainingplanLength, overallPctDifferenceTillToday))} Km</p>
                           </div>
                         </CardContent>
                       </Card>
@@ -297,72 +295,40 @@ export function ChartLineDefault( {chartData} ) {
 
   const updateTrainingPlan = async (trainingSessions, adjustmentPct) => {
     console.log("updating training plan")
-    // Clamp adjustmentPct between 0.5 and 2
-    const ratio = Math.max(0.5, Math.min(2, adjustmentPct));
+
+    // adjust training plan by half the difference between plan and actual activities
+    // adjustmentPct *= 0.5 
+    // Clamp adjustmentPct between -0.5 and 2
+    const ratio = 1 + Math.max(-0.5, Math.min(2, adjustmentPct));
     const token = localStorage.getItem("authToken");
 
     // Collect promises to wait for all updates
     const updatePromises = [];
 
+    const now = new Date();
     for (let training of trainingSessions) {
-      if (
-        training.type === "RUNNING" ||
-        training.type === "SWIMMING" ||
-        training.type === "CYCLING"
-      ) {
-        // Adjust the distance
-        console.log(training);
-        const updatedTraining = { ...training, distance: training.distance * ratio };
-        console.log(updatedTraining);
-
-        // Push the promise to the array
-        updatePromises.push(
-          updateTrainingSession(token, training._id, updatedTraining)
-        );
-      } else {
-        console.log("not a distance acitivity")
+      // update only sessions in the future
+      if (training.scheduledDate > now) {
+        if (
+          training.type === "RUNNING" ||
+          training.type === "SWIMMING" ||
+          training.type === "CYCLING"
+        ) {
+          // Adjust the distance
+          console.log(training);
+          const updatedTraining = { ...training, distance: training.distance * ratio };
+          console.log(updatedTraining);
+  
+          // Push the promise to the array
+          updatePromises.push(
+            updateTrainingSession(token, training._id, updatedTraining)
+          );
+        } else {
+          console.log("not a distance acitivity")
+        }
       }
-    }
-
+      }
     // Wait for all updates to finish
     await Promise.all(updatePromises);
-  };
-
-  const handleCreatePlanAndGoToDashboard = async (answers, targetPace) => {
-    
-    // Start plan creation in the background
-    try {
-      // Prepare training plan data based on the current plan type
-      const trainingPlanData = {
-        fitnessstatus: answers.fitnessStatus,
-        workoutfrequency: answers.workoutFrequency,
-        specialevent: answers.specialEvent,
-        healthissues: answers.healthIssues,
-        today: new Date().toISOString().split('T')[0],
-        token: localStorage.getItem("authToken")
-      };
-
-      // Only include relevant data based on plan type
-      if (answers.specialEvent && answers.specialEvent !== 'none') {
-        // Special event plan - include event date and target time
-        trainingPlanData.eventdate = answers.eventDate;
-        trainingPlanData.targettime = answers.targetTime;
-        trainingPlanData.sportstoimprove = "none"; // Not relevant for special events
-      } else {
-        // General fitness plan - include sports to improve
-        trainingPlanData.eventdate = null; // Not relevant for general fitness
-        trainingPlanData.sportstoimprove = answers.sportsToImprove;
-        trainingPlanData.targettime = "none"; // Not relevant for general fitness
-      }
-
-      const response = await generateTrainingPlanWithAI(trainingPlanData);
-      
-      // At this exact moment, show toast and hide loading screen simultaneously
-      showSuccessToastAndHideLoader('Your personalized training plan has been created!');
-      
-    } catch (error) {
-      // At this exact moment, show error toast and hide loading screen simultaneously
-      console.log(error)
-      // showErrorToastAndHideLoader('Failed to create your training plan. Please try again.');
-    }
+    toast.message("update distances of future sessions");
   };

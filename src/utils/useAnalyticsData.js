@@ -49,25 +49,30 @@ export default function useAnalyticsData(selectedTimeFrame) {
       const progress = completedTrainings.length / allTrainings.length;
       setOverallTrainingPlanProgress(progress);
 
-      const { completionPctUntilToday, absoluteDifferenceToPlan, completionDiffUntilTodayPct, trainingStart } = getTrainingProgressUntilNow(allTrainings, activities);
-      console.log("startdate");
-      console.log(trainingStart)
-      setOverallPrograssTillToday(completionPctUntilToday);
-      setOverallKmDifferenceTillToday(absoluteDifferenceToPlan);
-      setOverallPctDifferenceTillToday(completionDiffUntilTodayPct);
-      setTrainingPlanStart(trainingStart);
+      // const { completionPctUntilToday, absoluteDifferenceToPlan, completionDiffUntilTodayPct, trainingStart } = getTrainingProgressUntilNow(allTrainings, activities);
+      // console.log("startdate");
+      // console.log(trainingStart)
+      // setOverallPrograssTillToday(completionPctUntilToday);
+      // setOverallKmDifferenceTillToday(absoluteDifferenceToPlan);
+      // setOverallPctDifferenceTillToday(completionDiffUntilTodayPct);
+      // setTrainingPlanStart(trainingStart);
+
+      let trainingStartDate = getTrainingPlanStartDate(sessions);
+      setTrainingPlanStart(trainingStartDate);
 
       let endDate = new Date();
       endDate.setDate(endDate.getDate());
       let startDate = new Date(endDate);
       startDate.setDate(endDate.getDate() - Number(selectedTimeFrame));
+
+      // select either chart
       startDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
       const filteredSessions = filterTrainingSessions(sessions, startDate, endDate);
       setTotalDistance(getTotalDistanceOfSessions(filteredSessions));
       let dateRange = getDateRange(startDate, endDate);
       setDateList(dateRange);
 
-      const filteredActivities = filterActivities(activities, startDate, endDate);
+      const filteredActivities = filterActivities(activities, trainingStartDate, endDate);
       let totalActivityDistance = getDistanceActivitiesAndManuallyChecked(filteredActivities, completedTrainings);
 
       let cummulativePlannedDistance = 0;
@@ -85,8 +90,17 @@ export default function useAnalyticsData(selectedTimeFrame) {
           actualActivities: cummulativeActivityDistance
         }
       });
-      console.log("chartData")
-      console.log(chartData);
+      // set data from chart
+      const  overallKmDifferenceTillToday = cummulativeActivityDistance - cummulativePlannedDistance
+      setOverallKmDifferenceTillToday(overallKmDifferenceTillToday)
+      const overallPrograssTillToday = cummulativeActivityDistance / cummulativePlannedDistance
+      setOverallPrograssTillToday(overallPrograssTillToday)
+      const overallPctDifferenceTillToday = overallPrograssTillToday - 1 
+      setOverallPctDifferenceTillToday(overallPctDifferenceTillToday);
+
+
+
+
       setChartData(chartData);
 
       const currentTimeFrameProgress = Math.min(totalActivityDistance / getTotalDistanceOfSessions(filteredSessions), 1);
@@ -187,19 +201,8 @@ const timeFrameLabels = {
       }
       return dateRange;
   }
-  
-  function getTrainingProgressUntilNow(plannedSessions, activities) {
-    // Overview:
-    // 1. Find the earliest planned session date
-    // 2. Set end date to today (+7 days for testing)
-    // 3. Filter planned sessions and activities within the date range
-    // 4. Calculate total planned and actual kilometers
-    // 5. Calculate completion percentage and absolute difference
-        // 5.2 Consider difference pace metrics for events: Running - min/km, Swimming, min/100m, Cycling - km/h
-    // 6. Return results as an object
-  
-    if (!plannedSessions || plannedSessions.length === 0) return [];
-  
+
+  function getTrainingPlanStartDate(plannedSessions) {
     // Find the earliest session date
     let startDate = toDateOnly(new Date(plannedSessions[0].scheduledDate));
     for (let session of plannedSessions) {
@@ -208,31 +211,54 @@ const timeFrameLabels = {
         startDate = currentDate;
       }
     }
-    console.log(startDate);
-  
-    // Set endDate to today
-    let endDate = toDateOnly(new Date());
-    endDate.setDate(endDate.getDate()); 
-  
-    // get planned sessions in this time frame
-    const filteredTrainings = filterTrainingSessions(plannedSessions, startDate, endDate);
-    const trainingKM = getTotalDistanceOfSessions(filteredTrainings);
-  
-    // get acutal activities in this time frame
-    const filteredActivities = filterActivities(activities, startDate, endDate);
-    const activityKM = getDistanceActivitiesAndManuallyChecked(filteredActivities, filteredTrainings);
-  
-    // set calculate metrics
-    const completion_pct = formatDecimalToPct(activityKM / trainingKM);
-    const completion_diff_pct = (activityKM / trainingKM - 1)
-    const abs_diff_activity_training_km = activityKM - trainingKM;
-    return {
-      completionPctUntilToday: completion_pct,
-      absoluteDifferenceToPlan: abs_diff_activity_training_km,
-      completionDiffUntilTodayPct: completion_diff_pct,
-      trainingStart : startDate
-    };
+    return startDate;
   }
+  
+  // function getTrainingProgressUntilNow(plannedSessions, activities) {
+  //   // Overview:
+  //   // 1. Find the earliest planned session date
+  //   // 2. Set end date to today (+7 days for testing)
+  //   // 3. Filter planned sessions and activities within the date range
+  //   // 4. Calculate total planned and actual kilometers
+  //   // 5. Calculate completion percentage and absolute difference
+  //       // 5.2 Consider difference pace metrics for events: Running - min/km, Swimming, min/100m, Cycling - km/h
+  //   // 6. Return results as an object
+  
+  //   if (!plannedSessions || plannedSessions.length === 0) return [];
+  
+  //   // Find the earliest session date
+  //   let startDate = toDateOnly(new Date(plannedSessions[0].scheduledDate));
+  //   for (let session of plannedSessions) {
+  //     const currentDate = toDateOnly(new Date(session.scheduledDate));
+  //     if (currentDate < startDate) {
+  //       startDate = currentDate;
+  //     }
+  //   }
+  //   console.log(startDate);
+  
+  //   // Set endDate to today
+  //   let endDate = toDateOnly(new Date());
+  //   endDate.setDate(endDate.getDate()); 
+  
+  //   // get planned sessions in this time frame
+  //   const filteredTrainings = filterTrainingSessions(plannedSessions, startDate, endDate);
+  //   const trainingKM = getTotalDistanceOfSessions(filteredTrainings);
+  
+  //   // get acutal activities in this time frame
+  //   const filteredActivities = filterActivities(activities, startDate, endDate);
+  //   const activityKM = getDistanceActivitiesAndManuallyChecked(filteredActivities, filteredTrainings);
+  
+  //   // set calculate metrics
+  //   const completion_pct = formatDecimalToPct(activityKM / trainingKM);
+  //   const completion_diff_pct = (activityKM / trainingKM - 1)
+  //   const abs_diff_activity_training_km = activityKM - trainingKM;
+  //   return {
+  //     completionPctUntilToday: completion_pct,
+  //     absoluteDifferenceToPlan: abs_diff_activity_training_km,
+  //     completionDiffUntilTodayPct: completion_diff_pct,
+  //     trainingStart : startDate
+  //   };
+  // }
   
   // Formats a decimal (e.g., 0.75) as a percentage string (e.g., "75.0%")
   function formatDecimalToPct(num) {
