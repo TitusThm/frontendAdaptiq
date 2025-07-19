@@ -24,6 +24,8 @@ export default function PremiumModal({
         return "Calendar Export";
       case "notifications":
         return "Email Notifications";
+      case "analytics":
+        return "Training Analytics";
       default:
         return "Premium Feature";
     }
@@ -66,6 +68,14 @@ export default function PremiumModal({
             training and achievements.
           </>
         );
+      case "analytics":
+        return (
+          <>
+            Access detailed analytics to track your progress, view trends, 
+            and get insights into your training performance. See how you're 
+            progressing towards your goals with comprehensive data visualization.
+          </>
+        );
       default:
         return "This feature is available for Premium users only.";
     }
@@ -79,6 +89,8 @@ export default function PremiumModal({
         return "Enable Calendar Export";
       case "notifications":
         return "Enable Email Notifications";
+      case "analytics":
+        return "Unlock Analytics";
       default:
         return "Upgrade";
     }
@@ -116,6 +128,7 @@ export default function PremiumModal({
               onClick={handleUpgrade}
               className="bg-purple-600 hover:bg-purple-700 px-6"
             >
+              {trigger === "analytics" && <Crown className="w-4 h-4 mr-2" />}
               {getButtonTextForTrigger()}
             </Button>
           </div>

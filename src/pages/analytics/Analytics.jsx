@@ -8,6 +8,9 @@ import useAnalyticsData from "../../utils/useAnalyticsData";
 import { updateTrainingSession } from "../../api/trainingsplan/trainingPlan";
 import { useAuth } from '../../contexts/AuthContext';
 import { toast } from "sonner";
+import { getUser } from "../../api/user/user";
+import { isPremiumUser } from "../../utils/premiumHelper";
+import PremiumModal from "../../components/calendar/PremiumModal";
 import {
     Select,
     SelectContent,
@@ -21,6 +24,46 @@ import {
 export default function Analytics() {
     const [selectedTimeFrame, setSelectedTimeFrame] = useState("7");
     const [trainingPlanStartDate, setTrainingPlanStartDate] = useState(new Date());
+    const [userData, setUserData] = useState(null);
+    const [showPremiumModal, setShowPremiumModal] = useState(false);
+    
+    const navigate = useNavigate();
+    const { token, user } = useAuth();
+    
+    // Check if user is premium
+    const isPremium = isPremiumUser(userData);
+    
+    // Fetch user data to check subscription status
+    useEffect(() => {
+        const fetchUserData = async () => {
+            try {
+                const data = await getUser();
+                setUserData(data);
+                // Show premium modal immediately if not premium
+                if (!isPremiumUser(data)) {
+                    setShowPremiumModal(true);
+                }
+            } catch (error) {
+                console.error("Error fetching user data:", error);
+                setUserData(null);
+            }
+        };
+        
+        if (user && token) {
+            fetchUserData();
+        }
+    }, [user, token]);
+    
+    // Premium modal handlers
+    const handlePremiumModalClose = () => {
+        setShowPremiumModal(false);
+        navigate("/dashboard");
+    };
+    
+    const handlePremiumUpgrade = () => {
+        setShowPremiumModal(false);
+        navigate("/premium");
+    };
   
     // The hook handles all fetching and state internally
     const {
@@ -65,8 +108,18 @@ export default function Analytics() {
     }
 
     return (
-        <div className="m-5">
-            <h1 className="text-3xl font-bold mb-6 text-primary">Training Analytics</h1>
+        <>
+            {/* Premium Modal */}
+            <PremiumModal
+                isOpen={showPremiumModal}
+                onClose={handlePremiumModalClose}
+                trigger="analytics"
+                input=""
+            />
+            
+            {/* Main content with conditional blur */}
+            <div className={`m-5 ${!isPremium ? 'filter blur-sm pointer-events-none' : ''}`}>
+                <h1 className="text-3xl font-bold mb-6 text-primary">Training Analytics</h1>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch mb-5">
               <div className="lg:col-span-2 md:col-span-2 col-span-1 h-full">
               <Card className="my-3 shadow-lg h-full flex flex-col">
@@ -173,7 +226,8 @@ export default function Analytics() {
                 <ChartLineDefault chartData={chartData} />
               </CardContent>
             </Card>
-          </div>
+            </div>
+        </>
     );
 }
 
