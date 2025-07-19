@@ -20,6 +20,7 @@ import CurrentGoalCard from "@/components/dashboard/CurrentGoalCard";
 import TrainingOverview from "@/components/dashboard/TrainingOverview";
 import NextTrainingSession from "@/components/dashboard/NextTrainingSession";
 import SessionsToConfirm from "@/components/dashboard/SessionsToConfirm";
+import TrainingPlanCompletionModal from "@/components/dashboard/TrainingPlanCompletionModal";
 
 
 // Helper Functions
@@ -142,14 +143,13 @@ const getWeekRange = () => {
 };
 
 export default function Dashboard() {
-  const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
-  const [activities, setActivities] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const { token } = useAuth();
+  // --- State declarations ---
   const [nextSession, setNextSession] = useState(null);
-  const [isNextSessionLoading, setIsNextSessionLoading] = useState(true);
+  const [isNextSessionLoading, setIsNextSessionLoading] = useState(false);
   const [nextSessionError, setNextSessionError] = useState(null);
   const [trainingPlan, setTrainingPlan] = useState(null);
+  const [activities, setActivities] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [goal, setGoal] = useState(null);
   const [goalProgress, setGoalProgress] = useState(0);
   const [daysLeft, setDaysLeft] = useState(null);
@@ -163,6 +163,11 @@ export default function Dashboard() {
   const [isPlanCreating, setIsPlanCreating] = useState(false);
   const [userData, setUserData] = useState(null);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
+  const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
+
+  // Auth context
+  const { token } = useAuth();
 
   const fetchActivities = async () => {
     try {
@@ -375,6 +380,14 @@ export default function Dashboard() {
         }
       );
       if (!res.ok) throw new Error('Failed to update session');
+      
+      const updatedSession = await res.json();
+      
+      // Check if training plan was completed
+      if (updatedSession.trainingPlanCompleted) {
+        setShowCompletionModal(true);
+      }
+      
       // Refresh next session and plan to reflect changes
       fetchNextSession();
       fetchTrainingPlan();
@@ -534,6 +547,14 @@ export default function Dashboard() {
           navigate("/premium");
         }}
       />
+
+      {/* Training Plan Completion Modal */}
+      <TrainingPlanCompletionModal
+        isOpen={showCompletionModal}
+        onClose={() => setShowCompletionModal(false)}
+        goalType={goal?.type || "Training Plan"}
+      />
+
     </>
   );
 }

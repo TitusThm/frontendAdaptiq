@@ -21,6 +21,7 @@ import ChatInterface from "../../components/calendar/ChatInterface";
 import PremiumModal from "../../components/calendar/PremiumModal";
 import CalendarGrid from "../../components/calendar/CalendarGrid";
 import TrainingSessionModal from "../../components/calendar/TrainingSessionModal";
+import TrainingPlanCompletionModal from "../../components/dashboard/TrainingPlanCompletionModal";
 
 export default function Calender() {
   const [date, setDate] = useState(new Date());
@@ -36,6 +37,8 @@ export default function Calender() {
   const [notificationEnabled, setNotificationEnabled] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isUpdatingNotification, setIsUpdatingNotification] = useState(false);
+  const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [goalType, setGoalType] = useState("Training Plan");
   
   const navigate = useNavigate();
   const location = useLocation();
@@ -193,11 +196,21 @@ export default function Calender() {
 
     try {
       setIsUpdatingSession(true);
-      await updateTrainingSession(token, session._id, {
+      const response = await updateTrainingSession(token, session._id, {
         completed: true,
         skipped: false,
         activity: session.activity
       });
+      
+      // Check if training plan was completed
+      if (response.trainingPlanCompleted) {
+        // Get goal type from training plan data if available
+        const planData = Object.values(trainingPlans).find(plan => plan._id === session.trainingPlan);
+        const goalTypeFromPlan = planData?.goal?.type || "Training Plan";
+        setGoalType(goalTypeFromPlan);
+        setShowCompletionModal(true);
+      }
+      
       setTrainingPlans((prev) => {
         const updated = { ...prev };
         if (updated[dateStr]) {
@@ -275,6 +288,13 @@ export default function Calender() {
         onClose={handlePremiumModalClose}
         trigger={premiumModalTrigger}
         input={chatInput}
+      />
+
+      {/* Training Plan Completion Modal */}
+      <TrainingPlanCompletionModal
+        isOpen={showCompletionModal}
+        onClose={() => setShowCompletionModal(false)}
+        goalType={goalType}
       />
 
       <div className="flex flex-1 gap-6 p-6 max-w-[2000px] mx-auto">
