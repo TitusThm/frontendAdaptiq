@@ -41,6 +41,14 @@ export default function useAnalyticsData(selectedTimeFrame) {
       const sessions = result[0].trainingSessions;
       setTrainingSessions(sessions);
 
+      const planUpdatedDate = result[0]?.updatedAtDate ? toDateOnly(new Date(result[0].updatedAtDate)) : null;
+      let trainingStartDate = getTrainingPlanStartDate(sessions);
+      trainingStartDate = toDateOnly(trainingStartDate);
+      if (planUpdatedDate && trainingStartDate < planUpdatedDate) {
+        trainingStartDate = planUpdatedDate;
+      }
+      setTrainingPlanStart(trainingStartDate);
+
       const activities = await getActivities();
       setActivities(activities);
 
@@ -49,8 +57,6 @@ export default function useAnalyticsData(selectedTimeFrame) {
       const progress = completedTrainings.length / allTrainings.length;
       setOverallTrainingPlanProgress(progress);
 
-      let trainingStartDate = getTrainingPlanStartDate(sessions);
-      setTrainingPlanStart(trainingStartDate);
 
       let endDate = new Date();
       endDate.setDate(endDate.getDate());
@@ -59,7 +65,7 @@ export default function useAnalyticsData(selectedTimeFrame) {
 
       // select either chart
       startDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-      const filteredSessions = filterTrainingSessions(sessions, startDate, endDate);
+      const filteredSessions = filterTrainingSessions(sessions, trainingStartDate, endDate);
       setTotalDistance(getTotalDistanceOfSessions(filteredSessions));
       let dateRange = getDateRange(startDate, endDate);
       setDateList(dateRange);
