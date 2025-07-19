@@ -12,6 +12,7 @@ import { getUser } from "../../api/user/user";
 import { isPremiumUser } from "../../utils/premiumHelper";
 import PremiumModal from "../../components/shared/PremiumModal";
 import { TrendingUp, Target, Calendar, Activity, CheckSquare, Ruler } from "lucide-react";
+import { getDistanceActivitiesAndManuallyChecked,  getTotalDistanceOfSessions} from "../../utils/useAnalyticsData";
 import {
     Select,
     SelectContent,
@@ -24,6 +25,7 @@ import {
 // Shows summary cards and a progress chart for selected time frames.
 export default function Analytics() {
     const [selectedTimeFrame, setSelectedTimeFrame] = useState("7");
+    const [selectedSport, setSelectedSport] = useState("ALL"); // NEW: sport filter state
     const [trainingPlanStartDate, setTrainingPlanStartDate] = useState(new Date());
     const [userData, setUserData] = useState(null);
     const [showPremiumModal, setShowPremiumModal] = useState(false);
@@ -84,7 +86,30 @@ export default function Analytics() {
       trainingPlanStart,
       totalTrainingplanLength
     } = useAnalyticsData(selectedTimeFrame);
-
+    const getFilteredChartData = () => {
+      if (selectedSport === "ALL") return chartData;
+      let cummulativePlannedDistance = 0;
+      let cummulativeActivityDistance = 0;
+      return dateList.map(date => {
+        let endDate = new Date(date);
+        endDate.setDate(endDate.getDate() + 1);
+        // Filter sessions/activities by sport and date
+        const planned = trainingSessions.filter(
+          s => s.type === selectedSport && new Date(s.scheduledDate) >= date && new Date(s.scheduledDate) < endDate
+        );
+        const acts = activities.filter(
+          a => (a.type === selectedSport || a.sportType === selectedSport) && new Date(a.endTime) >= date && new Date(a.endTime) < endDate
+        );
+        cummulativePlannedDistance += getTotalDistanceOfSessions(planned);
+        cummulativeActivityDistance += getDistanceActivitiesAndManuallyChecked(acts, planned);
+        return {
+          date: date.toLocaleDateString("de-DE"),
+          plannedDistance: cummulativePlannedDistance,
+          actualActivities: cummulativeActivityDistance
+        };
+      });
+    };
+    const filteredChartData = getFilteredChartData();
 
 
     // Format event name for display
@@ -242,7 +267,7 @@ export default function Analytics() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <div className="mb-6">
+                        <div className="mb-6 flex flex-col sm:flex-row gap-4 items-start sm:items-center">
                             <Select value={selectedTimeFrame} onValueChange={setSelectedTimeFrame}>
                                 <SelectTrigger className="w-[180px] border-purple-200 focus:ring-purple-500">
                                     <SelectValue placeholder="Week" />
@@ -253,8 +278,20 @@ export default function Analytics() {
                                     <SelectItem value="90">3 Months</SelectItem>
                                 </SelectContent>
                             </Select>
+                            {/* Sport filter dropdown */}
+                            <Select value={selectedSport} onValueChange={setSelectedSport}>
+                                <SelectTrigger className="w-[180px] border-purple-200 focus:ring-purple-500">
+                                    <SelectValue placeholder="Sport" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="ALL">All Sports</SelectItem>
+                                    <SelectItem value="RUNNING">Running</SelectItem>
+                                    <SelectItem value="SWIMMING">Swimming</SelectItem>
+                                    <SelectItem value="CYCLING">Cycling</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
-                        <ChartLineDefault chartData={chartData} />
+                        <ChartLineDefault chartData={filteredChartData} />
                     </CardContent>
                 </Card>
             </div>
@@ -295,27 +332,6 @@ function formatEventUnit(eventType) {
   } else {
     return "—";
   }
-}
-
-// format a number of seconds to "mm:ss". Also handles negative seoncd numbers correctly
-function formatPace(seconds) {
-  const isNegative = seconds < 0;
-  const absSeconds = Math.abs(seconds);
-  const min = Math.floor(absSeconds / 60);
-  const sec = Math.round(absSeconds % 60);
-  return `${isNegative ? '-' : ''}${min}:${sec.toString().padStart(2, '0')}`;
-}
-
-function getPaceAdjustment(pace, diffToPace) {
-  let updatedPace; 
-
-  updatedPace = pace * diffToPace * 0.5;
-  // do not let the pace below 30 seconds
-  updatedPace = Math.max(30, updatedPace);
-  // do not let the updatedPace exceed twice the value of the orignial pace
-  updatedPace = Math.min(pace, updatedPace)
-
-  return updatedPace;
 }
 
 
