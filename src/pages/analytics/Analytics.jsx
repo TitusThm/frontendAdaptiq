@@ -85,8 +85,10 @@ export default function Analytics() {
       userAnswers,
       paceTargetSeconds,
       trainingPlanStart,
-      totalTrainingplanLength
+      totalTrainingplanLength,
+      analyticsStartDate
     } = useAnalyticsData(selectedTimeFrame);
+
     const getFilteredChartData = () => {
       if (selectedSport === "ALL") return chartData;
       let cummulativePlannedDistance = 0;
@@ -168,22 +170,22 @@ export default function Analytics() {
                                     <SummaryCard 
                                         title="Total Plan Progress" 
                                         subtitle="sessions completed"
-                                        value={formatDecimalToPct(overallTrainingPlanProgress)} 
-                                        trainingPlanStart={trainingPlanStart}
+                                        value={formatDecimalToPct(overallTrainingPlanProgress)}     
                                         icon={<CheckSquare className="h-4 w-4" />}
+                                        alwaysShowValue={true}
                                     />
                                     <SummaryCard 
                                         title="Progress by Distance" 
                                         subtitle="distance covered vs planned since plan started"
-                                        value={overallPrograssTillToday > 1 ? `+${formatDecimalToPct(overallPrograssTillToday)}` : formatDecimalToPct(overallPrograssTillToday)} 
-                                        trainingPlanStart={trainingPlanStart}
+                                        value={formatDecimalToPct(overallPrograssTillToday)} 
+                                        analyticsStartDate={analyticsStartDate}
                                         icon={<Ruler className="h-4 w-4" />}
                                     />
                                     <SummaryCard 
                                         title={`Recent ${timeFrameLabels[selectedTimeFrame]} Progress`}
                                         subtitle={`distance covered vs planned this ${timeFrameLabels[selectedTimeFrame].toLowerCase()}`}
-                                        value={currentTimeFrameProgress > 1 ? `+${formatDecimalToPct(currentTimeFrameProgress)}` : formatDecimalToPct(currentTimeFrameProgress)} 
-                                        trainingPlanStart={trainingPlanStart}
+                                        value={formatDecimalToPct(currentTimeFrameProgress)} 
+                                        analyticsStartDate={analyticsStartDate}
                                         icon={<Calendar className="h-4 w-4" />}
                                     />
                                 </div>
@@ -337,16 +339,18 @@ function formatEventUnit(eventType) {
 }
 
 
-function SummaryCard({ title, subtitle, value, trainingPlanStart, icon }) {
-  // Ensure trainingPlanStart is a Date object
-  const planStartDate = trainingPlanStart ? new Date(trainingPlanStart) : null;
-  const now = new Date();
+function SummaryCard({ title, subtitle, value, analyticsStartDate, icon, alwaysShowValue }) {
+    // Ensure analyticsStartDate is a Date object
+    analyticsStartDate = analyticsStartDate ? new Date(analyticsStartDate) : null;
+    const now = new Date();
 
-  // Only show value if planStartDate is not in the future
-  const displayValue =
-    planStartDate && planStartDate < now ? value : "Plan hasn't started yet";
+    // Only show value if planStartDate is not in the future, unless alwaysShowValue is true
+    const displayValue =
+        alwaysShowValue || (analyticsStartDate && analyticsStartDate < now) || analyticsStartDate === "NA"
+        ? value
+        : "Up to date";
 
-  return (
+    return (
     <Card className="text-center bg-white/60 backdrop-blur-sm border-purple-100 hover:shadow-md transition-all duration-200">
       <CardContent className="p-4">
         <div className="flex items-center justify-center gap-2 mb-2">
