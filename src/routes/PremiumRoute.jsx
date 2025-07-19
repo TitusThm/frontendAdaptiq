@@ -7,7 +7,7 @@ import { getUser } from "@/api/user/user";
 import { toast } from "sonner";
 
 export default function PremiumRoute({ children }) {
-  const { user, token, loading } = useAuth();
+  const { user, token, loading, questionnaireLoading } = useAuth();
   const [userData, setUserData] = useState(null);
   const [userLoading, setUserLoading] = useState(true);
 
@@ -25,7 +25,7 @@ export default function PremiumRoute({ children }) {
     fetchUserData();
   }, []);
 
-  if (loading || userLoading) {
+  if (loading || questionnaireLoading || userLoading) {
     // Optionally show a loading spinner
     return null;
   }
