@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Bike, Waves, Footprints, CheckCircle, Layers, Moon } from "lucide-react";
 import { format } from "date-fns";
-import { formatSessionType, formatIntensity } from "@/utils/formatters";
+import { formatSessionType, formatIntensity, formatDuration } from "@/utils/formatters";
 // Formatting function
 /**
  * Format pace based on activity type
@@ -91,7 +91,7 @@ export default function NextTrainingSession({
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground uppercase">DURATION</p>
-                  <p className="text-sm font-semibold">{nextSession.duration ? `${nextSession.duration} min` : '—'}</p>
+                  <p className="text-sm font-semibold">{nextSession.duration ? formatDuration(nextSession.duration * 60) : '—'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground uppercase">PACE</p>
