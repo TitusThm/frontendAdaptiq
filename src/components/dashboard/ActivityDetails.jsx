@@ -19,7 +19,7 @@ import {
   MapPin,
   Info
 } from "lucide-react";
-import { formatSessionType } from "../../utils/formatters";
+import { formatSessionType, formatDuration } from "../../utils/formatters";
 import { RouteMap } from "./RouteMap";
 import { cn } from "../../lib/utils";
 
@@ -85,18 +85,7 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
     return `${km} km`;
   };
 
-  const formatDuration = (durationSeconds) => {
-    if (!durationSeconds) return '—';
-    const hours = Math.floor(durationSeconds / 3600);
-    const minutes = Math.floor((durationSeconds % 3600) / 60);
-    const seconds = durationSeconds % 60;
-    
-    if (hours > 0) {
-      return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-    } else {
-      return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-    }
-  };
+
 
   const formatPace = (activity) => {
     if (activity.type === 'RUNNING') {
@@ -199,7 +188,7 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
                   currentSportConfig.borderColor
                 )}>
                   <p className={`text-3xl font-bold ${currentSportConfig.textColor}`}>
-                    {formatDuration(activity.duration)}
+                    {formatDuration(activity.duration, true)}
                   </p>
                 </div>
               </div>
@@ -234,7 +223,7 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Average Speed</span>
                     <span className="text-sm font-medium text-gray-900">
-                      {activity.averageSpeed ? `${(activity.averageSpeed * 3.6).toFixed(2)} km/h` : '—'}
+                      {activity.averageSpeed ? `${(activity.averageSpeed * 3.6).toFixed(1)} km/h` : '—'}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
@@ -244,7 +233,7 @@ export function ActivityDetails({ open, onOpenChange, activity }) {
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">Avg Heart Rate</span>
+                    <span className="text-sm text-gray-600">Average Heart Rate</span>
                     <span className="text-sm font-medium text-gray-900">
                       {activity.averageHeartRate ? `${activity.averageHeartRate} bpm` : '—'}
                     </span>

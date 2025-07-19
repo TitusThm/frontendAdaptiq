@@ -46,6 +46,7 @@ export default function StravaCallback() {
               "Strava callback - Found matched sessions:",
               data.matchedSessions
             );
+
             // Store the notification data for the dashboard to pick up
             const notifications = data.matchedSessions.map((match) => ({
               type: "success",

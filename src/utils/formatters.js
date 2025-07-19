@@ -129,3 +129,36 @@ export const formatEnum = (value, type = null) => {
              formatEnumFallback(value);
   }
 }; 
+
+/**
+ * Format duration from seconds to readable format
+ * @param {number} durationSeconds - Duration in seconds
+ * @param {boolean} showSeconds - Whether to show seconds for all durations (default: false)
+ * @returns {string} - Formatted duration (e.g., "1h 30min", "45min 30s", "1h 20min 23s")
+ */
+export const formatDuration = (durationSeconds, showSeconds = false) => {
+  if (!durationSeconds || durationSeconds <= 0) return '—';
+  
+  const hours = Math.floor(durationSeconds / 3600);
+  const minutes = Math.floor((durationSeconds % 3600) / 60);
+  const seconds = durationSeconds % 60;
+  
+  if (hours > 0) {
+    // For 1+ hours: show "1h 30min" or "1h 30min 23s" based on showSeconds
+    let result = `${hours}h`;
+    if (minutes > 0) {
+      result += ` ${minutes}min`;
+    }
+    if (showSeconds && seconds > 0) {
+      result += ` ${seconds}s`;
+    }
+    return result;
+  } else {
+    // For < 1 hour: always show seconds for better precision
+    if (seconds > 0) {
+      return `${minutes}min ${seconds}s`;
+    } else {
+      return `${minutes}min`;
+    }
+  }
+}; 
