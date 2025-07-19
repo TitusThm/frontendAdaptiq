@@ -170,11 +170,13 @@ const timeFrameLabels = {
       // filter the session by the date range
       let filteredSessions = [];
       for (const session of trainingSessions) {
+        if(session.type != "REST") {
           let sessionDate = new Date(session.scheduledDate);
           sessionDate = toDateOnly(sessionDate);
           if ((startDate <= sessionDate) && (sessionDate < endDate)) {
               filteredSessions.push(session)
           }
+        }
       }
       return filteredSessions;
   }
