@@ -5,25 +5,13 @@ import { useNavigate } from "react-router-dom";
 import { isPremiumUser } from "@/utils/premiumHelper";
 
 // AI Coach Update Component - Provides dynamic feedback based on training patterns
-export default function AICoachUpdate({ trainingPlan, userData, setShowPremiumModal }) {
+export default function AICoachUpdate({ trainingPlan, userData }) {
   const navigate = useNavigate();
   
   // Check if user is premium
   const isPremium = isPremiumUser(userData);
   
-  const handleCreateNewPlan = () => {
-    // Clear any existing questionnaire answers to ensure fresh start
-    sessionStorage.removeItem('questionnaireAnswers');
-    
-    // Premium users can always create new plans
-    if (isPremium) {
-      navigate('/questionnaire');
-      return;
-    }
 
-    // Free users with active plan show premium modal
-    setShowPremiumModal(true);
-  };
 
   const getCoachMessage = () => {
     // No training plan - encourage user to start with questionnaire

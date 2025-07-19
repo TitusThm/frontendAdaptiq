@@ -415,7 +415,6 @@ export default function Dashboard() {
             weekDistance={weekDistance}
             trainingPlan={trainingPlan} 
             userData={userData}
-            setShowPremiumModal={setShowPremiumModal}
           />
 
           {/* Recent Activities Section */}

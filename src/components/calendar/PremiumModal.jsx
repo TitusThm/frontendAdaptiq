@@ -128,7 +128,7 @@ export default function PremiumModal({
               onClick={handleUpgrade}
               className="bg-purple-600 hover:bg-purple-700 px-6"
             >
-              {trigger === "analytics" && <Crown className="w-4 h-4 mr-2" />}
+              {(trigger === "analytics" || trigger === "chat" || trigger === "export" || trigger === "notifications") && <Crown className="w-4 h-4 mr-2" />}
               {getButtonTextForTrigger()}
             </Button>
           </div>
