@@ -10,7 +10,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { toast } from "sonner";
 import { getUser } from "../../api/user/user";
 import { isPremiumUser } from "../../utils/premiumHelper";
-import PremiumModal from "../../components/calendar/PremiumModal";
+import PremiumModal from "../../components/shared/PremiumModal";
 import {
     Select,
     SelectContent,

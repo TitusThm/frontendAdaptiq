@@ -18,7 +18,7 @@ import {
 } from "../../components/ui/tooltip";
 
 import ChatInterface from "../../components/calendar/ChatInterface";
-import PremiumModal from "../../components/calendar/PremiumModal";
+import PremiumModal from "../../components/shared/PremiumModal";
 import CalendarGrid from "../../components/calendar/CalendarGrid";
 import TrainingSessionModal from "../../components/calendar/TrainingSessionModal";
 

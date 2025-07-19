@@ -3,19 +3,23 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Crown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+// Unified premium modal for all premium features across the app
 export default function PremiumModal({ 
   isOpen, 
   onClose, 
   trigger, 
-  input = "" 
+  input = "",
+  planEndDate 
 }) {
   const navigate = useNavigate();
 
+  // Close modal and navigate to premium page
   const handleUpgrade = () => {
     onClose();
     navigate("/premium");
   };
 
+  // Get modal title based on feature trigger
   const getTitleForTrigger = () => {
     switch (trigger) {
       case "chat":
@@ -26,12 +30,41 @@ export default function PremiumModal({
         return "Email Notifications";
       case "analytics":
         return "Training Analytics";
+      case "questionnaire":
+        return "Update Questionnaire";
+      case "training-plan":
+        return "Create New Training Plan";
       default:
         return "Premium Feature";
     }
   };
 
+  // Get modal message based on feature trigger  
   const getMessageForTrigger = () => {
+    // Special handling for questionnaire - includes plan end date
+    if (trigger === "questionnaire") {
+      const baseMessage = `You currently have an active training plan${
+        planEndDate ? ` ending ${new Date(planEndDate).toLocaleDateString()}` : ""
+      }.`;
+      return (
+        <>
+          {baseMessage} Premium users can update their questionnaire answers anytime during their training plan, while free users need to wait until their current plan is completed.
+        </>
+      );
+    }
+
+    // Special handling for notifications when from profile page
+    if (trigger === "notifications" && planEndDate) {
+      const baseMessage = `You currently have an active training plan${
+        planEndDate ? ` ending ${new Date(planEndDate).toLocaleDateString()}` : ""
+      }.`;
+      return (
+        <>
+          {baseMessage} Premium users can enable notifications anytime during their training plan, while free users need to wait until their current plan is completed.
+        </>
+      );
+    }
+
     switch (trigger) {
       case "chat":
         return input.trim() ? (
@@ -76,11 +109,18 @@ export default function PremiumModal({
             progressing towards your goals with comprehensive data visualization.
           </>
         );
+      case "training-plan":
+        return (
+          <>
+            You currently have an active training plan. Premium users can create new training plans anytime during their active plan, while free users need to wait until their current plan is completed.
+          </>
+        );
       default:
         return "This feature is available for Premium users only.";
     }
   };
 
+  // Get upgrade button text based on feature trigger
   const getButtonTextForTrigger = () => {
     switch (trigger) {
       case "chat":
@@ -91,6 +131,10 @@ export default function PremiumModal({
         return "Enable Email Notifications";
       case "analytics":
         return "Unlock Analytics";
+      case "questionnaire":
+        return "Upgrade for Flexibility";
+      case "training-plan":
+        return "Upgrade for Flexibility";
       default:
         return "Upgrade";
     }
@@ -128,7 +172,7 @@ export default function PremiumModal({
               onClick={handleUpgrade}
               className="bg-purple-600 hover:bg-purple-700 px-6"
             >
-              {(trigger === "analytics" || trigger === "chat" || trigger === "export" || trigger === "notifications") && <Crown className="w-4 h-4 mr-2" />}
+              {(trigger === "analytics" || trigger === "chat" || trigger === "export" || trigger === "notifications" || trigger === "questionnaire" || trigger === "training-plan") && <Crown className="w-4 h-4 mr-2" />}
               {getButtonTextForTrigger()}
             </Button>
           </div>

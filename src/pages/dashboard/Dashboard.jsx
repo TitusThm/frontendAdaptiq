@@ -14,7 +14,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { TrainingPlanLoader } from "@/components/dashboard/TrainingPlanLoader";
 import connectWithStrava from "../../assets/btn_strava_connect_with_orange.svg";
 import { getUser } from "../../api/user/user";
-import PremiumModal from "@/components/dashboard/PremiumModal";
+
 import ActivityCard from "@/components/dashboard/ActivityCard";
 import CurrentGoalCard from "@/components/dashboard/CurrentGoalCard";
 import TrainingOverview from "@/components/dashboard/TrainingOverview";
@@ -162,7 +162,7 @@ export default function Dashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isPlanCreating, setIsPlanCreating] = useState(false);
   const [userData, setUserData] = useState(null);
-  const [showPremiumModal, setShowPremiumModal] = useState(false);
+
 
   const fetchActivities = async () => {
     try {
@@ -524,15 +524,7 @@ export default function Dashboard() {
 
       </div>
 
-      {/* Premium upgrade modal - shown when free users try to access premium features */}
-      <PremiumModal
-        open={showPremiumModal}
-        onOpenChange={setShowPremiumModal}
-        onUpgrade={() => {
-          setShowPremiumModal(false);
-          navigate("/premium");
-        }}
-      />
+
     </>
   );
 }
