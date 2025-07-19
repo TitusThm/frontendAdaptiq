@@ -46,7 +46,7 @@ export default function PremiumSuccess() {
             </p>
           </div>
 
-          <Card className="bg-white/80 backdrop-blur-md border-2 border-purple-500/50">
+          <Card className="bg-white/80 backdrop-blur-md border-2 border-purple-500/50 max-w-xl mx-auto">
             <CardHeader>
               <CardTitle className="text-2xl text-center text-purple-900">What's Next?</CardTitle>
               <CardDescription className="text-purple-700 text-center">
@@ -56,11 +56,11 @@ export default function PremiumSuccess() {
             <CardContent className="space-y-6">
               <div className="grid gap-4">
                 {[
-                  "Access to AI-powered training plans",
-                  "Advanced analytics and progress tracking",
-                  "Priority support for all your needs",
-                  "Unlimited workout history",
-                  "Custom workout templates",
+                  "Your plan adapts to your performance with AI support",
+                  "Ask Q – your personal fitness & health chatbot",
+                  "Track your progress with detailed insights",
+                  "Export your training plan as an ICS calendar file",
+                  "Email notifications to stay on top of your schedule",
                 ].map((feature, index) => (
                   <div
                     key={index}
