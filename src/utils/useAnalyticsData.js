@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
+import { getTrainingPlans, getActivities } from "../api/analytics/analytics";
 
 const fetchUserAnswers = async () => {
   try {
@@ -85,6 +85,8 @@ export default function useAnalyticsData(selectedTimeFrame) {
           actualActivities: cummulativeActivityDistance
         }
       });
+      console.log("chartData")
+      console.log(chartData);
       setChartData(chartData);
 
       const currentTimeFrameProgress = Math.min(totalActivityDistance / getTotalDistanceOfSessions(filteredSessions), 1);
@@ -156,7 +158,7 @@ const timeFrameLabels = {
       for (const session of trainingSessions) {
           let sessionDate = new Date(session.scheduledDate);
           sessionDate = toDateOnly(sessionDate);
-          if ((startDate <= sessionDate) && (sessionDate <= endDate)) {
+          if ((startDate <= sessionDate) && (sessionDate < endDate)) {
               filteredSessions.push(session)
           }
       }
@@ -170,7 +172,7 @@ const timeFrameLabels = {
       for (const actitivty of activities) {
           let activityDate = new Date(actitivty.endTime);
           activityDate = toDateOnly(activityDate);
-          if ((startDate <= activityDate) && (activityDate <= endDate)) {
+          if ((startDate <= activityDate) && (activityDate < endDate)) {
               filteredActivities.push(actitivty)
           }
       }
