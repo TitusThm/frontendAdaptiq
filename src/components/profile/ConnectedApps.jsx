@@ -7,6 +7,10 @@ export default function ConnectedApps({ userData }) {
     (auth) => auth.provider === "STRAVA"
   );
 
+  const handleDisconnectStrava = () => {
+    console.log("disconnecting strava");
+  };
+
   const handleStravaConnect = () => {
     window.location.href =
       "https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all";
@@ -36,20 +40,30 @@ export default function ConnectedApps({ userData }) {
                 </svg>
               </div>
               <div>
-                <span className="font-semibold text-gray-800 text-sm">
-                  STRAVA
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-gray-800 text-sm">
+                    STRAVA
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span className="text-sm font-medium text-green-700">
+                      Connected
+                    </span>
+                  </div>
+                </div>
                 <p className="text-xs text-gray-600">
                   Activity tracking enabled
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-              <span className="text-sm font-medium text-green-700">
-                Connected
-              </span>
-            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-red-600 hover:text-red-700 border-red-300 hover:border-red-400 text-xs px-3 py-1.5"
+              onClick={handleDisconnectStrava}
+            >
+              Disconnect
+            </Button>
           </div>
         ) : (
           <div className="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-orange-50 border border-gray-200 rounded-xl hover:shadow-md hover:border-orange-300 transition-all duration-200">
