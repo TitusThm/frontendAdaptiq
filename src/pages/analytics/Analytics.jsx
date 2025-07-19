@@ -308,15 +308,22 @@ export function ChartLineDefault( {chartData} ) {
     const now = new Date();
     for (let training of trainingSessions) {
       // update only sessions in the future
-      if (training.scheduledDate > now) {
+      const scheduledDate = new Date(training.scheduledDate)
+      if (scheduledDate> now) {
         if (
           training.type === "RUNNING" ||
           training.type === "SWIMMING" ||
           training.type === "CYCLING"
         ) {
           // Adjust the distance
-          console.log(training);
-          const updatedTraining = { ...training, distance: training.distance * ratio };
+          const newDistance = training.distance * ratio;
+          // create copy before changing the training object
+          const updatedTraining = {
+            ...training,
+            distance: Math.round(newDistance * 10) / 10
+          };
+
+          console.log("updatedTraining")
           console.log(updatedTraining);
   
           // Push the promise to the array
