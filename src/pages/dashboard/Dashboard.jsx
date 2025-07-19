@@ -22,6 +22,8 @@ import TrainingOverview from "@/components/dashboard/TrainingOverview";
 import NextTrainingSession from "@/components/dashboard/NextTrainingSession";
 import SessionsToConfirm from "@/components/dashboard/SessionsToConfirm";
 import TrainingPlanCompletionModal from "@/components/dashboard/TrainingPlanCompletionModal";
+import { toast } from "sonner";
+
 
 
 // Helper Functions
@@ -172,7 +174,6 @@ export default function Dashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isPlanCreating, setIsPlanCreating] = useState(false);
   const [userData, setUserData] = useState(null);
-  const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
 
@@ -409,30 +410,12 @@ export default function Dashboard() {
         {/* Training Plan Creation Loading Overlay */}
         {isPlanCreating && <TrainingPlanLoader />}
       
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-4xl font-bold text-purple-600">Your Training Overview</h1>
-        <div className="flex gap-2 items-center">
-        </div>
-      </div>
-      
-      {/* Main grid container with 2 columns - flexible height for dynamic content */}
-      <div className="grid grid-cols-1 md:[grid-template-columns:1.5fr_1fr] gap-6 min-h-[calc(100vh-12rem)] md:items-start auto-rows-max">
-        {/* Left Column */}
-        <div className="space-y-6 flex flex-col">
-          {/* Training Overview Section */}
-          <TrainingOverview 
-            weekDistance={weekDistance}
-            trainingPlan={trainingPlan} 
-            userData={userData}
-          />
-
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-4xl font-bold text-purple-600">
-            Your Training Overview
-          </h1>
-          <div className="flex gap-2 items-center"></div>
+          <h1 className="text-4xl font-bold text-purple-600">Your Training Overview</h1>
+          <div className="flex gap-2 items-center">
+          </div>
         </div>
-
+        
         {/* Main grid container with 2 columns - flexible height for dynamic content */}
         <div className="grid grid-cols-1 md:[grid-template-columns:1.5fr_1fr] gap-6 min-h-[calc(100vh-12rem)] md:items-start auto-rows-max">
           {/* Left Column */}
@@ -442,7 +425,6 @@ export default function Dashboard() {
               weekDistance={weekDistance}
               trainingPlan={trainingPlan}
               userData={userData}
-              setShowPremiumModal={setShowPremiumModal}
             />
 
             {/* Recent Activities Section */}
@@ -559,25 +541,16 @@ export default function Dashboard() {
           }}
           activity={detailActivity}
         />
+
+
+
+        {/* Training Plan Completion Modal */}
+        <TrainingPlanCompletionModal
+          isOpen={showCompletionModal}
+          onClose={() => setShowCompletionModal(false)}
+          goalType={goal?.type || "Training Plan"}
+        />
       </div>
-
-      {/* Premium upgrade modal - shown when free users try to access premium features */}
-      <PremiumModal
-        open={showPremiumModal}
-        onOpenChange={setShowPremiumModal}
-        onUpgrade={() => {
-          setShowPremiumModal(false);
-          navigate("/premium");
-        }}
-      />
-
-      {/* Training Plan Completion Modal */}
-      <TrainingPlanCompletionModal
-        isOpen={showCompletionModal}
-        onClose={() => setShowCompletionModal(false)}
-        goalType={goal?.type || "Training Plan"}
-      />
-
     </>
   );
 }
