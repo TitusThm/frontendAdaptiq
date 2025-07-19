@@ -4,8 +4,10 @@ import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
 import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription,CardAction } from "@/components/ui/card";
 import { generateTrainingPlanWithAI } from '../../api/trainingsplan/trainingPlan';
-import useAnalyticsData from "./useAnalyticsData";
+import useAnalyticsData from "../../utils/useAnalyticsData";
+import { updateTrainingSession } from "../../api/trainingsplan/trainingPlan";
 import { useAuth } from '../../contexts/AuthContext';
+import { toast } from "sonner";
 import {
     Select,
     SelectContent,
@@ -18,6 +20,7 @@ import {
 // Shows summary cards and a progress chart for selected time frames.
 export default function Analytics() {
     const [selectedTimeFrame, setSelectedTimeFrame] = useState("7");
+    const [trainingPlanStartDate, setTrainingPlanStartDate] = useState(new Date());
   
     // The hook handles all fetching and state internally
     const {
@@ -34,55 +37,56 @@ export default function Analytics() {
       overallKmDifferenceTillToday,
       userAnswers,
       paceTargetSeconds,
+      trainingPlanStart,
+      totalTrainingplanLength
     } = useAnalyticsData(selectedTimeFrame);
 
-    let adaptStatus, adaptMessage, adaptBg, adaptBorder, adaptText, adaptIcon;
+
+
+    let adaptStatus, adaptMessage, adaptBg, adaptBorder, adaptText;
     if (overallKmDifferenceTillToday > 5) {
       adaptStatus = "ahead";
       adaptMessage = `We have noticed you are ahead of the plan!`;
       adaptBg = "bg-green-50";
       adaptBorder = "border-green-200";
       adaptText = "text-green-700";
-      adaptIcon = "⬆️"; // or use a suitable icon
     } else if (overallKmDifferenceTillToday < -5) {
       adaptStatus = "behind";
       adaptMessage = `We have noticed you are behind the plan!`;
       adaptBg = "bg-red-50";
       adaptBorder = "border-red-200";
       adaptText = "text-red-700";
-      adaptIcon = "⬇️"; // or use a suitable icon
     } else {
       adaptStatus = "on track";
       adaptMessage = "We have noticed you are on track!";
       adaptBg = "bg-blue-50";
       adaptBorder = "border-blue-200";
       adaptText = "text-blue-700";
-      adaptIcon = "✅"; // or use a suitable icon
     }
 
     return (
         <div className="m-5">
             <h1 className="text-3xl font-bold mb-6 text-primary">Training Analytics</h1>
-            <div className="grid grid-cols-3 gap-4 items-strech">
-              <div className="col-span-2">
-              <Card className="my-3 shadow-lg">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch mb-5">
+              <div className="lg:col-span-2 md:col-span-2 col-span-1 h-full">
+              <Card className="my-3 shadow-lg h-full flex flex-col">
                 <CardHeader>
                   <CardTitle>Training Progress Overview</CardTitle>
                   {/* <CardDescription>See how you have progressed in your training!</CardDescription> */}
                 </CardHeader>
-                <div className="grid grid-cols-3 gap-4 mx-6">
-                  <SummaryCard title="Total Plan Progress (sessions in %)" value={overallTrainingPlanProgress} />
-                  <SummaryCard title="Plan Progress until today (by KM)" value={overallPrograssTillToday} />
-                  <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={formatDecimalToPct(currentTimeFrameProgress)} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mx-2 md:mx-4 lg:mx-6">
+                  <SummaryCard title="Total Plan Progress (sessions in %)" value={formatDecimalToPct(overallTrainingPlanProgress)} trainingPlanStart={trainingPlanStart} />
+                  <SummaryCard title="Plan Progress until today (by KM)" value={formatDecimalToPct(overallPrograssTillToday)} trainingPlanStart={trainingPlanStart}/>
+                  <SummaryCard title={`${timeFrameLabels[selectedTimeFrame]} Progress`} value={formatDecimalToPct(currentTimeFrameProgress)} trainingPlanStart={trainingPlanStart} />
                 </div>
               </Card>
               </div>
-              <div className="col-span-1 h-full w-full self-stretch">
+              <div className="lg:col-span-1 md:col-span-2 col-span-1 h-full">
                 {adaptStatus === "on track" ? (
-                  <Card className={`my-3 rounded-lg border-2 ${adaptBg} ${adaptBorder} transition-all duration-300 flex flex-col items-center justify-center`}>
+                  <Card className={`my-3 rounded-lg border-2 h-full flex flex-col transition-all duration-300 ${adaptBg} ${adaptBorder}`}>
                     <CardHeader>
                       <CardTitle className={`flex items-center gap-2 ${adaptText}`}>
-                        {adaptIcon} Adaptiq Recommendation
+                        Adaptiq Recommendation
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -92,10 +96,10 @@ export default function Analytics() {
                     </CardContent>
                   </Card>
                 ) : (
-                  <Card className={`my-3 rounded-lg border-2 ${adaptBg} ${adaptBorder} transition-all duration-300`}>
+                  <Card className={`my-3 rounded-lg border-2 h-full flex flex-col transition-all duration-300 ${adaptBg} ${adaptBorder}`}>
                     <CardHeader>
                       <CardTitle className={`flex items-center gap-2 ${adaptText}`}>
-                        {adaptIcon} Adaptiq Recommendation
+                        Adaptiq Recommendation
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -106,7 +110,7 @@ export default function Analytics() {
                         <CardContent className="flex justify-between items-start">
                           <div className="flex-1 pr-4 border-r border-gray-200">
                             <p className="text-sm text-gray-500 mb-1">Progress Difference</p>
-                            <p className={`text-xl font-semibold ${adaptText}`}>{overallKmDifferenceTillToday} Km</p>
+                            <p className={`text-xl font-semibold ${adaptText}`}>{overallKmDifferenceTillToday.toFixed(1)} Km</p>
                           </div>
                           <div className="flex-1 pl-4">
                             <p className="text-sm text-gray-500 mb-1">Recommended Adjustment</p>
@@ -117,12 +121,7 @@ export default function Analytics() {
                         <CardContent className="flex justify-between items-start">
                           <div className="flex-1 pr-4 border-r border-gray-200">
                             <p className="text-sm text-gray-500 mb-1">Your target pace</p>
-                            <p className={`text-xl font-semibold ${adaptText}`}>{formatPace(paceTargetSeconds)} min/Km</p>
-                          </div>
-                          <div className="flex-1 pl-4">
-                            <p className="text-sm text-gray-500 mb-1">Recommended Pace Adjustment</p>
-                            {/* adjust pace by half of ratio difference to the training plan*/}
-                            <p className={`text-xl font-semibold ${adaptText}`}>{formatPace(getPaceAdjustment(paceTargetSeconds, overallPctDifferenceTillToday))}</p>
+                            <p className={`text-xl font-semibold ${adaptText}`}>{userAnswers.targetTime} {formatEventUnit(userAnswers.specialEvent)}</p>
                           </div>
                         </CardContent>
                       </Card>
@@ -134,7 +133,10 @@ export default function Analytics() {
                           }`}
                         onClick={() => {
                           console.log("updating analytics")
-                          handleCreatePlanAndGoToDashboard(userAnswers, paceTargetSeconds + getPaceAdjustment(paceTargetSeconds, overallPctDifferenceTillToday, token));
+                          console.log(trainingSessions)
+                          // update the trainingplan update to increase the km of each session by the ratio of increase with [overallPctDifferenceTillToday]
+                          updateTrainingPlan(trainingSessions, overallPctDifferenceTillToday);
+                          //handleCreatePlanAndGoToDashboard(userAnswers, paceTargetSeconds + getPaceAdjustment(paceTargetSeconds, overallPctDifferenceTillToday, token));
                           // navigate('/dashboard')
                           
                         }}
@@ -189,6 +191,27 @@ function formatDecimalToPct(num) {
   }).format(num);
 }
 
+function formatEventUnit(eventType) {
+    if (!eventType) {
+    return "—";
+  }
+    else if (eventType === "marathon" || eventType === "half marathon") {
+    // min/km
+    return "min/km"
+  } else if (eventType === "swimming Event") {
+    // min/100m
+    return "min/100m"
+  } else if (eventType === "cycling Event") {
+    // km/h
+    return "km/h";
+  } else if (eventType === "triathlon") {
+    // You may want to show all three, or just the main one
+    return "n.a.";
+  } else {
+    return "—";
+  }
+}
+
 // format a number of seconds to "mm:ss". Also handles negative seoncd numbers correctly
 function formatPace(seconds) {
   const isNegative = seconds < 0;
@@ -211,14 +234,22 @@ function getPaceAdjustment(pace, diffToPace) {
 }
 
 
-function SummaryCard({ title, value }) {
+function SummaryCard({ title, value, trainingPlanStart }) {
+  // Ensure trainingPlanStart is a Date object
+  const planStartDate = trainingPlanStart ? new Date(trainingPlanStart) : null;
+  const now = new Date();
+
+  // Only show value if planStartDate is not in the future
+  const displayValue =
+    planStartDate && planStartDate < now ? value : "Plan hasn't started yet";
+
   return (
     <Card className="text-center">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-semibold">{value}</div>
+        <div className="text-2xl font-semibold">{displayValue}</div>
       </CardContent>
     </Card>
   );
@@ -262,41 +293,49 @@ export function ChartLineDefault( {chartData} ) {
     );
   }
 
-  const handleCreatePlanAndGoToDashboard = async (answers, targetPace) => {
-    
-    // Start plan creation in the background
-    try {
-      // Prepare training plan data based on the current plan type
-      const trainingPlanData = {
-        fitnessstatus: answers.fitnessStatus,
-        workoutfrequency: answers.workoutFrequency,
-        specialevent: answers.specialEvent,
-        healthissues: answers.healthIssues,
-        today: new Date().toISOString().split('T')[0],
-        token: localStorage.getItem("authToken")
-      };
+  const updateTrainingPlan = async (trainingSessions, adjustmentPct) => {
+    console.log("updating training plan")
 
-      // Only include relevant data based on plan type
-      if (answers.specialEvent && answers.specialEvent !== 'none') {
-        // Special event plan - include event date and target time
-        trainingPlanData.eventdate = answers.eventDate;
-        trainingPlanData.targettime = answers.targetTime;
-        trainingPlanData.sportstoimprove = "none"; // Not relevant for special events
-      } else {
-        // General fitness plan - include sports to improve
-        trainingPlanData.eventdate = null; // Not relevant for general fitness
-        trainingPlanData.sportstoimprove = answers.sportsToImprove;
-        trainingPlanData.targettime = "none"; // Not relevant for general fitness
+    // adjust training plan by half the difference between plan and actual activities
+    // adjustmentPct *= 0.5 
+    // Clamp adjustmentPct between -0.5 and 2
+    const ratio = 1 + Math.max(-0.5, Math.min(2, adjustmentPct));
+    const token = localStorage.getItem("authToken");
+
+    // Collect promises to wait for all updates
+    const updatePromises = [];
+
+    const now = new Date();
+    for (let training of trainingSessions) {
+      // update only sessions in the future
+      const scheduledDate = new Date(training.scheduledDate)
+      if (scheduledDate> now) {
+        if (
+          training.type === "RUNNING" ||
+          training.type === "SWIMMING" ||
+          training.type === "CYCLING"
+        ) {
+          // Adjust the distance
+          const newDistance = training.distance * ratio;
+          // create copy before changing the training object
+          const updatedTraining = {
+            ...training,
+            distance: Math.round(newDistance * 10) / 10
+          };
+
+          console.log("updatedTraining")
+          console.log(updatedTraining);
+  
+          // Push the promise to the array
+          updatePromises.push(
+            updateTrainingSession(token, training._id, updatedTraining)
+          );
+        } else {
+          console.log("not a distance acitivity")
+        }
       }
-
-      const response = await generateTrainingPlanWithAI(trainingPlanData);
-      
-      // At this exact moment, show toast and hide loading screen simultaneously
-      showSuccessToastAndHideLoader('Your personalized training plan has been created!');
-      
-    } catch (error) {
-      // At this exact moment, show error toast and hide loading screen simultaneously
-      console.log(error)
-      // showErrorToastAndHideLoader('Failed to create your training plan. Please try again.');
-    }
+      }
+    // Wait for all updates to finish
+    await Promise.all(updatePromises);
+    toast.message("update distances of future sessions");
   };
