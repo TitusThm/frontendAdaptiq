@@ -1,7 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { getTrainingPlans, updateTrainingSession, exportTrainingPlanICS } from "../../api/trainingsplan/trainingPlan";
+import {
+  getTrainingPlans,
+  updateTrainingSession,
+  exportTrainingPlanICS,
+} from "../../api/trainingsplan/trainingPlan";
 import { getUser, updateNotificationSetting } from "../../api/user/user";
 import { isPremiumUser } from "../../utils/premiumHelper";
 import { toast } from "sonner";
@@ -10,11 +14,11 @@ import { Checkbox } from "../../components/ui/checkbox";
 import { Label } from "../../components/ui/label";
 import { Crown, Calendar as CalendarIcon } from "lucide-react";
 import CalendarHeader from "../../components/calendar/CalendarHeader";
-import { 
-  Tooltip, 
-  TooltipContent, 
-  TooltipProvider, 
-  TooltipTrigger 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
 } from "../../components/ui/tooltip";
 
 import ChatInterface from "../../components/calendar/ChatInterface";
@@ -36,7 +40,7 @@ export default function Calender() {
   const [notificationEnabled, setNotificationEnabled] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isUpdatingNotification, setIsUpdatingNotification] = useState(false);
-  
+
   const navigate = useNavigate();
   const location = useLocation();
   const { token, user } = useAuth();
@@ -85,15 +89,15 @@ export default function Calender() {
         return;
       }
       const plans = await getTrainingPlans(token);
-      
+
       // Set active training plan status based on whether we have plans
       setHasActiveTrainingPlan(plans && plans.length > 0);
-      
+
       if (!plans || plans.length === 0) {
         setTrainingPlans({});
         return;
       }
-      
+
       const plan = plans[0];
       const plansObject = {};
       // Convert training sessions to object indexed by date
@@ -165,7 +169,7 @@ export default function Calender() {
       await updateTrainingSession(token, session._id, {
         completed: false,
         skipped: true,
-        activity: null
+        activity: null,
       });
       setTrainingPlans((prev) => {
         const updated = { ...prev };
@@ -182,7 +186,10 @@ export default function Calender() {
       setSelectedSession(null);
       setIsModalOpen(false);
     } catch (error) {
-      toast.error("Failed to update session: " + (error.response?.data?.error || error.message));
+      toast.error(
+        "Failed to update session: " +
+          (error.response?.data?.error || error.message)
+      );
     } finally {
       setIsUpdatingSession(false);
     }
@@ -196,7 +203,7 @@ export default function Calender() {
       await updateTrainingSession(token, session._id, {
         completed: true,
         skipped: false,
-        activity: session.activity
+        activity: session.activity,
       });
       setTrainingPlans((prev) => {
         const updated = { ...prev };
@@ -213,7 +220,10 @@ export default function Calender() {
       setSelectedSession(null);
       setIsModalOpen(false);
     } catch (error) {
-      toast.error("Failed to update session: " + (error.response?.data?.error || error.message));
+      toast.error(
+        "Failed to update session: " +
+          (error.response?.data?.error || error.message)
+      );
     } finally {
       setIsUpdatingSession(false);
     }
@@ -226,7 +236,7 @@ export default function Calender() {
       handlePremiumModalOpen("export");
       return;
     }
-    
+
     try {
       setIsExporting(true);
       const data = await exportTrainingPlanICS(token);
@@ -241,6 +251,7 @@ export default function Calender() {
       window.URL.revokeObjectURL(url);
       toast.success("Training calendar exported successfully!");
     } catch (error) {
+      console.error("Error exporting training calendar:", error);
       toast.error("Failed to export training calendar. Please try again.");
     } finally {
       setIsExporting(false);
@@ -254,7 +265,7 @@ export default function Calender() {
       handlePremiumModalOpen("notifications");
       return;
     }
-    
+
     setIsUpdatingNotification(true);
     try {
       await updateNotificationSetting(checked);
@@ -287,10 +298,7 @@ export default function Calender() {
 
         {/* Right side - Calendar View */}
         <div className="flex-1 bg-white rounded-lg shadow-lg p-6 flex flex-col">
-          <CalendarHeader
-            date={date}
-            setDate={setDate}
-          />
+          <CalendarHeader date={date} setDate={setDate} />
 
           <CalendarGrid
             date={date}
@@ -329,7 +337,7 @@ export default function Calender() {
                 )}
               </Tooltip>
             </TooltipProvider>
-            
+
             {/* Export Button */}
             <div className="relative group">
               <TooltipProvider>
