@@ -11,7 +11,7 @@ export default function RegistrationDetails() {
   // check if user is already logged in
   if (user) {
     console.log("User is already logged in:", user);
-    return <Navigate to="/questionnaire" />;
+    return <Navigate to="/dashboard" />;
   }
 
   // handle registration with password
@@ -31,7 +31,7 @@ export default function RegistrationDetails() {
         lastName,
       });
       console.log("SIGNUP AND REDIRECT TO DETAILS");
-      login(token, "/questionnaire");
+      login(token); // Let AuthContext handle redirect logic
     } catch (err) {
       if (err.code === "USER_ALREADY_EXISTS") {
         toast.error("A user with this email already exists.", {
