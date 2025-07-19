@@ -92,7 +92,13 @@ const sportConfigs = {
   },
 };
 
-export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
+export function ActivityForm({
+  open,
+  onOpenChange,
+  onSuccess,
+  activity,
+  onTrainingPlanCompleted,
+}) {
   const [formData, setFormData] = useState({
     sport: ActivityTypes.RUNNING,
     distance: "",
@@ -269,10 +275,11 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
     } else {
       // Validate duration format - must be MM:SS or HH:MM:SS with proper ranges
       const timeParts = formData.duration.split(":").map(Number);
-      
+
       if (timeParts.length < 2 || timeParts.length > 3) {
-        newErrors.duration = "Format must be MM:SS or HH:MM:SS (e.g., 30:00 or 1:30:00)";
-      } else if (timeParts.some(part => isNaN(part) || part < 0)) {
+        newErrors.duration =
+          "Format must be MM:SS or HH:MM:SS (e.g., 30:00 or 1:30:00)";
+      } else if (timeParts.some((part) => isNaN(part) || part < 0)) {
         newErrors.duration = "All time values must be valid numbers";
       } else if (timeParts.length === 2) {
         // MM:SS format validation
@@ -343,7 +350,7 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
       // Build datetime from form inputs - keep user's local time, no timezone conversion
       const localDateTime = `${formData.date}T${formData.startTime}`;
       const startDateTime = new Date(localDateTime);
-      
+
       // keep original time, no timezone conversion
       const startDateTimeUTC = startDateTime;
       const endDateTimeUTC = new Date(
@@ -371,6 +378,10 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
         // Create new activity
         responseData = await createActivity(activityData);
 
+        if (responseData.activity.autoMatchResult.trainingPlanCompleted) {
+          onTrainingPlanCompleted?.();
+        }
+
         // Handle new achievements - show confetti and toast notifications
         if (responseData?.achievements?.createdAchievements?.length > 0) {
           // Show confetti
@@ -387,7 +398,6 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
             }
           );
         }
-
       }
 
       onSuccess?.(responseData);
@@ -719,7 +729,9 @@ export function ActivityForm({ open, onOpenChange, onSuccess, activity }) {
                   <DatePicker
                     selected={formData.date ? new Date(formData.date) : null}
                     onChange={(date) => {
-                      const dateStr = date ? date.toISOString().slice(0, 10) : "";
+                      const dateStr = date
+                        ? date.toISOString().slice(0, 10)
+                        : "";
                       setFormData((prev) => ({ ...prev, date: dateStr }));
                       if (errors.date) {
                         setErrors((prev) => {
