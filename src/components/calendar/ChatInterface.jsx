@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { sendChatMessage } from "../../api/chatBot/chat";
-import { toast } from "sonner";
 import { handlePremiumError } from "../../utils/premiumHelper";
 import { useNavigate } from "react-router-dom";
 import {
@@ -12,10 +11,10 @@ import {
   TooltipTrigger,
 } from "../ui/tooltip";
 
-export default function ChatInterface({ 
-  token, 
-  isPremium, 
-  onPremiumModalOpen 
+export default function ChatInterface({
+  token,
+  isPremium,
+  onPremiumModalOpen,
 }) {
   const [input, setInput] = useState("");
   const [chatHistory, setChatHistory] = useState([
@@ -89,7 +88,7 @@ export default function ChatInterface({
         <span className="text-black">ASK </span>
         <span className="text-purple-600">Q</span>
       </h2>
-      
+
       <div className="flex-1 overflow-y-auto space-y-4 min-h-0 pr-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
         {chatHistory.map((message, index) => (
           <div
@@ -135,9 +134,7 @@ export default function ChatInterface({
               <TooltipTrigger asChild>
                 <Button
                   onClick={() =>
-                    isPremium
-                      ? sendMessage()
-                      : onPremiumModalOpen("chat")
+                    isPremium ? sendMessage() : onPremiumModalOpen("chat")
                   }
                   disabled={loading || (isPremium && !input.trim())}
                   className={`bg-purple-600 hover:bg-purple-700 ${
@@ -184,4 +181,4 @@ export default function ChatInterface({
       </div>
     </div>
   );
-} 
+}

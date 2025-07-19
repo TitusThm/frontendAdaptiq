@@ -28,8 +28,7 @@ export default function ProfileHeader({
 
     setIsUploading(true);
     try {
-      const result = await handleFileUpload(file);
-      console.log("Upload result:", result);
+      await handleFileUpload(file);
       onUserDataUpdate();
     } catch (error) {
       console.error("Upload failed:", error);

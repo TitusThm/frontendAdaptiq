@@ -23,7 +23,6 @@ export default function Premium() {
   const handleStripeCheckout = async () => {
     try {
       const token = localStorage.getItem("authToken");
-      console.log("Token in Premium.jsx:", token); // for debugging
 
       if (!token || token === "undefined") {
         toast.error("Please log in to upgrade to Premium.");
@@ -31,7 +30,9 @@ export default function Premium() {
       }
 
       const response = await fetch(
-        `${import.meta.env.VITE_BACKEND_BASE_URL}/api/payment/create-checkout-session`,
+        `${
+          import.meta.env.VITE_BACKEND_BASE_URL
+        }/api/payment/create-checkout-session`,
         {
           method: "POST",
           headers: {
@@ -72,7 +73,8 @@ export default function Premium() {
         <div className="text-center mb-16">
           <div className="animate-fade-in-up">
             <h1 className="text-5xl font-bold mb-4 text-white">
-              Upgrade to ADAPTI<span className="text-purple-400">Q</span> Premium
+              Upgrade to ADAPTI<span className="text-purple-400">Q</span>{" "}
+              Premium
             </h1>
             <p className="text-2xl text-gray-200 max-w-2xl mx-auto">
               Transform your training journey with cutting-edge AI technology
@@ -83,7 +85,9 @@ export default function Premium() {
         {/* Premium Card */}
         <Card className="w-full max-w-lg mx-auto border-2 border-purple-600 bg-black/40 backdrop-blur-md text-white">
           <CardHeader className="text-center">
-            <CardTitle className="text-3xl font-bold text-white">Premium Plan</CardTitle>
+            <CardTitle className="text-3xl font-bold text-white">
+              Premium Plan
+            </CardTitle>
             <CardDescription className="text-lg text-gray-300">
               All features to maximize your training potential
             </CardDescription>
@@ -95,7 +99,11 @@ export default function Premium() {
           <CardContent>
             <ul className="space-y-4">
               {benefits.map((benefit, index) => (
-                <li key={index} className="flex items-center gap-3 animate-fade-in" style={{ animationDelay: `${index * 100}ms` }}>
+                <li
+                  key={index}
+                  className="flex items-center gap-3 animate-fade-in"
+                  style={{ animationDelay: `${index * 100}ms` }}
+                >
                   <div className="bg-purple-400/20 rounded-full p-1">
                     <Check className="w-4 h-4 text-purple-400" />
                   </div>
@@ -113,9 +121,7 @@ export default function Premium() {
               <Crown className="w-5 h-5" />
               Upgrade Now
             </Button>
-            <p className="text-sm text-gray-300 text-center">
-              Cancel anytime.
-            </p>
+            <p className="text-sm text-gray-300 text-center">Cancel anytime.</p>
           </CardFooter>
         </Card>
 
@@ -131,9 +137,13 @@ export default function Premium() {
                 <div className="bg-gradient-to-r from-purple-400/20 to-purple-600/20 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
                   <Zap className="w-6 h-6 text-purple-400" />
                 </div>
-                <CardTitle className="text-white">AI-Powered Training</CardTitle>
+                <CardTitle className="text-white">
+                  AI-Powered Training
+                </CardTitle>
                 <CardDescription className="text-gray-300">
-                Get personalized workout plans that adapt to your progress and goals – with support from Ask Q, your fitness and health chatbot.
+                  Get personalized workout plans that adapt to your progress and
+                  goals – with support from Ask Q, your fitness and health
+                  chatbot.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -146,7 +156,9 @@ export default function Premium() {
                 </div>
                 <CardTitle className="text-white">Advanced Analytics</CardTitle>
                 <CardDescription className="text-gray-300">
-                Track your progress with detailed insights, performance metrics, and trends to better understand your improvements over time.
+                  Track your progress with detailed insights, performance
+                  metrics, and trends to better understand your improvements
+                  over time.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -157,9 +169,12 @@ export default function Premium() {
                 <div className="bg-gradient-to-r from-green-400/20 to-green-600/20 w-12 h-12 rounded-lg flex items-center justify-center mb-4">
                   <Calendar className="w-6 h-6 text-green-400" />
                 </div>
-                <CardTitle className="text-white">Calendar Integration</CardTitle>
+                <CardTitle className="text-white">
+                  Calendar Integration
+                </CardTitle>
                 <CardDescription className="text-gray-300">
-                  Seamlessly export your workouts to your personal calendar and receive email notifications
+                  Seamlessly export your workouts to your personal calendar and
+                  receive email notifications
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -170,11 +185,21 @@ export default function Premium() {
       {/* Add custom styles for animations */}
       <style jsx>{`
         @keyframes gradient {
-          0% { background-position: 0% 0%; }
-          25% { background-position: 100% 0%; }
-          50% { background-position: 100% 100%; }
-          75% { background-position: 0% 100%; }
-          100% { background-position: 0% 0%; }
+          0% {
+            background-position: 0% 0%;
+          }
+          25% {
+            background-position: 100% 0%;
+          }
+          50% {
+            background-position: 100% 100%;
+          }
+          75% {
+            background-position: 0% 100%;
+          }
+          100% {
+            background-position: 0% 0%;
+          }
         }
 
         .animate-gradient {
@@ -192,16 +217,16 @@ export default function Premium() {
             transform: translateY(0);
           }
         }
-        
+
         .animate-fade-in-up {
           animation: fade-in-up 1s ease-out;
         }
-        
+
         .animate-fade-in {
           opacity: 0;
           animation: fade-in 0.5s ease-out forwards;
         }
-        
+
         @keyframes fade-in {
           to {
             opacity: 1;

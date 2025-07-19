@@ -4,7 +4,6 @@ import { Navigate } from "react-router-dom";
 import { isPremiumUser } from "../utils/premiumHelper";
 import { useEffect, useState } from "react";
 import { getUser } from "@/api/user/user";
-import { toast } from "sonner";
 
 export default function PremiumRoute({ children }) {
   const { user, token, loading, questionnaireLoading } = useAuth();
@@ -17,6 +16,7 @@ export default function PremiumRoute({ children }) {
         const data = await getUser();
         setUserData(data);
       } catch (error) {
+        console.error("Failed to fetch user data:", error);
         setUserData(null);
       } finally {
         setUserLoading(false);

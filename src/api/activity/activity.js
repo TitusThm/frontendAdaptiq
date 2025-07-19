@@ -29,10 +29,9 @@ export const createActivity = async (activityData) => {
   });
 
   const data = await response.json();
-  
+
   // Check for new achievements after creating activity
   const achievements = await checkForAchievements();
-  console.log("Achievements:", achievements);
 
   if (!response.ok) {
     throw {
@@ -139,4 +138,24 @@ export const updateActivity = async (activityId, activityData) => {
   }
 
   return data;
-}; 
+};
+
+export const disconnectStrava = async () => {
+  const token = localStorage.getItem("authToken");
+  if (!token) {
+    throw new Error("No authentication token found");
+  }
+
+  const response = await fetch(`${API_URL}/strava/disconnect`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to disconnect Strava");
+  }
+
+  return response.json();
+};
