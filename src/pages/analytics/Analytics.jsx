@@ -478,5 +478,5 @@ const updateTrainingPlan = async (trainingSessions, adjustmentPct) => {
   }
   // Wait for all updates to finish
   await Promise.all(updatePromises);
-  toast.message("update distances of future sessions");
+  toast.message("Updated distances of future sessions");
 };
