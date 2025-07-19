@@ -22,7 +22,7 @@ import {
 } from "../../components/ui/tooltip";
 
 import ChatInterface from "../../components/calendar/ChatInterface";
-import PremiumModal from "../../components/calendar/PremiumModal";
+import PremiumModal from "../../components/shared/PremiumModal";
 import CalendarGrid from "../../components/calendar/CalendarGrid";
 import TrainingSessionModal from "../../components/calendar/TrainingSessionModal";
 import TrainingPlanCompletionModal from "../../components/dashboard/TrainingPlanCompletionModal";
@@ -181,6 +181,7 @@ export default function Calender() {
             ...updated[dateStr],
             skipped: true,
             completed: false,
+            activity: null,
           };
         }
         return updated;
@@ -225,6 +226,7 @@ export default function Calender() {
             ...updated[dateStr],
             completed: true,
             skipped: false,
+            activity: session.activity,
           };
         }
         return updated;

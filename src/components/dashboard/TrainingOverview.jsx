@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import AICoachUpdate from "./AICoachUpdate";
 
-export default function TrainingOverview({ weekDistance, trainingPlan, userData, setShowPremiumModal }) {
+export default function TrainingOverview({ weekDistance, trainingPlan, userData }) {
   return (
     <div className="grid md:[grid-template-columns:1fr_2fr] gap-6">
       {/* This Week */}
@@ -19,7 +19,6 @@ export default function TrainingOverview({ weekDistance, trainingPlan, userData,
       <AICoachUpdate 
         trainingPlan={trainingPlan} 
         userData={userData}
-        setShowPremiumModal={setShowPremiumModal}
       />
     </div>
   );

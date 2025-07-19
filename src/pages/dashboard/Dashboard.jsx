@@ -15,7 +15,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { TrainingPlanLoader } from "@/components/dashboard/TrainingPlanLoader";
 import connectWithStrava from "../../assets/btn_strava_connect_with_orange.svg";
 import { getUser } from "../../api/user/user";
-import PremiumModal from "@/components/dashboard/PremiumModal";
+
 import ActivityCard from "@/components/dashboard/ActivityCard";
 import CurrentGoalCard from "@/components/dashboard/CurrentGoalCard";
 import TrainingOverview from "@/components/dashboard/TrainingOverview";
@@ -408,6 +408,23 @@ export default function Dashboard() {
       <div className="container mx-auto p-4 sm:p-6 max-w-7xl pb-16 sm:pb-12">
         {/* Training Plan Creation Loading Overlay */}
         {isPlanCreating && <TrainingPlanLoader />}
+      
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-4xl font-bold text-purple-600">Your Training Overview</h1>
+        <div className="flex gap-2 items-center">
+        </div>
+      </div>
+      
+      {/* Main grid container with 2 columns - flexible height for dynamic content */}
+      <div className="grid grid-cols-1 md:[grid-template-columns:1.5fr_1fr] gap-6 min-h-[calc(100vh-12rem)] md:items-start auto-rows-max">
+        {/* Left Column */}
+        <div className="space-y-6 flex flex-col">
+          {/* Training Overview Section */}
+          <TrainingOverview 
+            weekDistance={weekDistance}
+            trainingPlan={trainingPlan} 
+            userData={userData}
+          />
 
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-4xl font-bold text-purple-600">
