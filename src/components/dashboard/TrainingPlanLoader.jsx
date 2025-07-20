@@ -4,9 +4,8 @@ export function TrainingPlanLoader() {
   const steps = useMemo(
     () => [
       "Fetching your fitness data...",
-      "Analyzing your Strava activities...",
       "Personalizing your training plan...",
-      "Finalizing your plan...",
+      "Finalizing. This may take a moment...",
     ],
     []
   );
