@@ -1,20 +1,18 @@
 const API_BASE_URL = 'http://localhost:3000/api';
 
 /**
- * Get user's notifications with optional pagination and filtering
+ * Get user's notifications with optional pagination
  * @param {Object} options - Query options
  * @param {number} options.page - Page number (default: 1)
  * @param {number} options.limit - Items per page (default: 20)
- * @param {boolean} options.unreadOnly - Only fetch unread notifications
  * @returns {Promise<Object>} Response with notifications, unreadCount, and pagination
  */
 export const getNotifications = async (options = {}) => {
-  const { page = 1, limit = 20, unreadOnly = false } = options;
+  const { page = 1, limit = 20 } = options;
   
   const params = new URLSearchParams({
     page: page.toString(),
-    limit: limit.toString(),
-    unreadOnly: unreadOnly.toString()
+    limit: limit.toString()
   });
 
   const token = localStorage.getItem('authToken');
