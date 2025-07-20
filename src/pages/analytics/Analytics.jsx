@@ -85,11 +85,11 @@ export default function Analytics() {
       overallKmDifferenceTillToday,
       userAnswers,
       paceTargetSeconds,
-      trainingPlanStart,
       totalTrainingplanLength,
       analyticsStartDate
     } = useAnalyticsData(selectedTimeFrame, planUpdateDate);
 
+    console.log(analyticsStartDate);
     const getFilteredChartData = () => {
         let cummulativePlannedDistance = 0;
         let cummulativeActivityDistance = 0;

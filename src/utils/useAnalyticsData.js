@@ -33,6 +33,7 @@ export default function useAnalyticsData(selectedTimeFrame, planUpdateDate) {
   const [userAnswers, setUserAnswers] = useState([]);
   const [paceTargetSeconds, setPaceTarget] = useState("");
   const [trainingPlanStart, setTrainingPlanStart] = useState(new Date());
+  const [analyticsStartDate, setAnalyticsStartDate] = useState(new Date());
 
   useEffect(() => {
     const fetchData = async () => {
@@ -58,7 +59,8 @@ export default function useAnalyticsData(selectedTimeFrame, planUpdateDate) {
       if (planUpdatedDate && planStartDate < planUpdatedDate) {
         analyticsStartDate = planUpdatedDate;
       }
-      setTrainingPlanStart(analyticsStartDate);
+      setAnalyticsStartDate(analyticsStartDate);
+      console.log(analyticsStartDate)
 
       // 4. The analytics end date is today
       const analyticsEndDate = toDateOnly(new Date());
@@ -141,7 +143,7 @@ export default function useAnalyticsData(selectedTimeFrame, planUpdateDate) {
     overallKmDifferenceTillToday,
     userAnswers,
     paceTargetSeconds,
-    trainingPlanStart
+    analyticsStartDate
   };
 } 
 
