@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from 'react-router-dom';
-import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
 import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line, Legend } from "recharts";
-import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription,CardAction } from "@/components/ui/card";
-import { generateTrainingPlanWithAI } from '../../api/trainingsplan/trainingPlan';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import useAnalyticsData from "../../utils/useAnalyticsData";
 import { updateTrainingSession } from "../../api/trainingsplan/trainingPlan";
 import { useAuth } from '../../contexts/AuthContext';
@@ -14,6 +12,7 @@ import PremiumModal from "../../components/shared/PremiumModal";
 import { updateTrainingPlanDB } from "../../api/trainingsplan/trainingPlan";
 import { TrendingUp, Target, Calendar, Activity, CheckSquare, Ruler } from "lucide-react";
 import { getDistanceActivitiesAndManuallyChecked,  getTotalDistanceOfSessions} from "../../utils/useAnalyticsData";
+import { toDateOnly } from "@/utils/formatters";
 import {
     Select,
     SelectContent,
@@ -27,9 +26,9 @@ import {
 export default function Analytics() {
     const [selectedTimeFrame, setSelectedTimeFrame] = useState("7");
     const [selectedSport, setSelectedSport] = useState("ALL"); // NEW: sport filter state
-    const [trainingPlanStartDate, setTrainingPlanStartDate] = useState(new Date());
     const [userData, setUserData] = useState(null);
     const [showPremiumModal, setShowPremiumModal] = useState(false);
+    const [planUpdateDate, setPlanUpdateDate] = useState(new Date());
     
     const navigate = useNavigate();
     const { token, user } = useAuth();
@@ -63,55 +62,58 @@ export default function Analytics() {
         setShowPremiumModal(false);
         navigate("/dashboard");
     };
-    
-    const handlePremiumUpgrade = () => {
-        setShowPremiumModal(false);
-        navigate("/premium");
-    };
   
     // The hook handles all fetching and state internally
     const {
-      trainingPlans,
+    //   trainingPlans,
       activities,
       trainingSessions,
-      totalDistance,
+    //   totalDistance,
       dateList,
-      chartData,
       overallTrainingPlanProgress,
       currentTimeFrameProgress,
       overallPrograssTillToday,
       overallPctDifferenceTillToday,
       overallKmDifferenceTillToday,
       userAnswers,
-      paceTargetSeconds,
-      trainingPlanStart,
-      totalTrainingplanLength,
+    //   paceTargetSeconds,
+    //   totalTrainingplanLength,
       analyticsStartDate
-    } = useAnalyticsData(selectedTimeFrame);
+    } = useAnalyticsData(selectedTimeFrame, planUpdateDate);
 
+    // Returns chart data for the selected sport and time frame.
+    // Uses cumulative logic to match analytics calculations.
+    // If "ALL" is selected, includes all sports.
     const getFilteredChartData = () => {
-      if (selectedSport === "ALL") return chartData;
-      let cummulativePlannedDistance = 0;
-      let cummulativeActivityDistance = 0;
-      return dateList.map(date => {
-        let endDate = new Date(date);
-        endDate.setDate(endDate.getDate() + 1);
-        // Filter sessions/activities by sport and date
-        const planned = trainingSessions.filter(
-          s => s.type === selectedSport && new Date(s.scheduledDate) >= date && new Date(s.scheduledDate) < endDate
-        );
-        const acts = activities.filter(
-          a => (a.type === selectedSport || a.sportType === selectedSport) && new Date(a.endTime) >= date && new Date(a.endTime) < endDate
-        );
-        cummulativePlannedDistance += getTotalDistanceOfSessions(planned);
-        cummulativeActivityDistance += getDistanceActivitiesAndManuallyChecked(acts, planned);
-        return {
-          date: date.toLocaleDateString("de-DE"),
-          plannedDistance: cummulativePlannedDistance,
-          actualActivities: cummulativeActivityDistance
-        };
-      });
-    };
+        let cummulativePlannedDistance = 0;
+        let cummulativeActivityDistance = 0;
+        return dateList.map(date => {
+          let endDate = new Date(date);
+          endDate.setDate(endDate.getDate() + 1);
+          // Filter sessions/activities by sport and date
+          const planned = selectedSport === "ALL"
+            ? trainingSessions.filter(
+                s => new Date(s.scheduledDate) >= date && new Date(s.scheduledDate) < endDate
+              )
+            : trainingSessions.filter(
+                s => s.type === selectedSport && new Date(s.scheduledDate) >= date && new Date(s.scheduledDate) < endDate
+              );
+          const acts = selectedSport === "ALL"
+            ? activities.filter(
+                a => new Date(a.endTime) >= date && new Date(a.endTime) < endDate
+              )
+            : activities.filter(
+                a => (a.type === selectedSport || a.sportType === selectedSport) && new Date(a.endTime) >= date && new Date(a.endTime) < endDate
+              );
+          cummulativePlannedDistance += getTotalDistanceOfSessions(planned);
+          cummulativeActivityDistance += getDistanceActivitiesAndManuallyChecked(acts, planned);
+          return {
+            date: date.toLocaleDateString("de-DE"),
+            plannedDistance: cummulativePlannedDistance,
+            actualActivities: cummulativeActivityDistance
+          };
+        });
+      };
     const filteredChartData = getFilteredChartData();
 
 
@@ -240,9 +242,7 @@ export default function Analytics() {
                                             <button
                                                 className="w-full bg-white text-purple-600 hover:bg-gray-100 px-4 py-2 rounded-lg font-medium transition-colors duration-200"
                                                 onClick={() => {
-                                                    console.log("updating analytics")
-                                                    console.log(trainingSessions)
-                                                    updateTrainingPlan(trainingSessions, overallPctDifferenceTillToday);
+                                                    updateTrainingPlan(trainingSessions, overallPctDifferenceTillToday, setPlanUpdateDate);
                                                 }}
                                             >
                                                 Adapt Plan
@@ -266,7 +266,7 @@ export default function Analytics() {
                             Distance Progress Chart
                         </CardTitle>
                         <CardDescription className="text-muted-foreground">
-                            Compare your planned vs actual training distances over time
+                            Compare your cummulative planned vs actual training distances over time
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -291,7 +291,7 @@ export default function Analytics() {
                                     <SelectItem value="RUNNING">Running</SelectItem>
                                     <SelectItem value="SWIMMING">Swimming</SelectItem>
                                     <SelectItem value="CYCLING">Cycling</SelectItem>
-                                    <SelectItem value="MULTI_SPORT">Cycling</SelectItem>
+                                    <SelectItem value="MULTI_SPORT">Multisport</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -339,14 +339,22 @@ function formatEventUnit(eventType) {
 }
 
 
+/**
+ * Displays a summary tile.
+ * Shows the value if alwaysShowValue is true, or if analyticsStartDate is today or in the past.
+ * Otherwise, shows "Up to date".
+ */
 function SummaryCard({ title, subtitle, value, analyticsStartDate, icon, alwaysShowValue }) {
+
     // Ensure analyticsStartDate is a Date object
     analyticsStartDate = analyticsStartDate ? new Date(analyticsStartDate) : null;
-    const now = new Date();
 
-    // Only show value if planStartDate is not in the future, unless alwaysShowValue is true
+    analyticsStartDate = analyticsStartDate ? toDateOnly(new Date(analyticsStartDate)) : null;
+    const now = toDateOnly(new Date());
+
+    // Only show value if analytics startdate is not in the future, unless alwaysShowValue is true
     const displayValue =
-        alwaysShowValue || (analyticsStartDate && analyticsStartDate < now) || analyticsStartDate === "NA"
+        alwaysShowValue || (analyticsStartDate && analyticsStartDate < now)
         ? value
         : "Up to date";
 
@@ -433,23 +441,26 @@ export function ChartLineDefault( {chartData} ) {
     );
   }
 
-  const updateTrainingPlan = async (trainingSessions, adjustmentPct) => {
-    console.log("updating training plan")
+  /**
+ * Updates the training plan and all future training sessions.
+ * After updating, triggers a refresh of analytics data by updating planUpdateDate.
+ */
+  const updateTrainingPlan = async (trainingSessions, adjustmentPct, setPlanUpdateDate) => {
 
 
-
-    // adjust training plan by half the difference between plan and actual activities
-    // adjustmentPct *= 0.5 
     // Clamp adjustmentPct between -0.5 and 2
     const ratio = 1 + Math.max(-0.5, Math.min(2, adjustmentPct));
     const token = localStorage.getItem("authToken");
 
     // 1. update the updatedAtDate of the overarching training plan
-    updateTrainingPlanDB(token, {'updatedAtDate' :  new Date().toISOString()});
+    const updateDate = new Date().toISOString();
+    updateTrainingPlanDB(token, {'updatedAtDate' :  updateDate});
+    setPlanUpdateDate(updateDate);
 
     // Collect promises to wait for all updates
     const updatePromises = [];
 
+    // 2. update training session distances in the database
     const now = new Date();
     for (let training of trainingSessions) {
       // update only sessions in the future
@@ -469,15 +480,10 @@ export function ChartLineDefault( {chartData} ) {
             updateAtDate: new Date()
           };
 
-          console.log("updatedTraining")
-          console.log(updatedTraining);
-  
           // Push the promise to the array
           updatePromises.push(
             updateTrainingSession(token, training._id, updatedTraining)
           );
-        } else {
-          console.log("not a distance acitivity")
         }
       }
       }
