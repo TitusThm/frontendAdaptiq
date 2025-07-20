@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getTrainingPlans, getActivities } from "../api/analytics/analytics";
+import { toDateOnly } from "./formatters";
 
 const fetchUserAnswers = async () => {
   try {
@@ -18,7 +19,7 @@ const fetchUserAnswers = async () => {
   }
 };
 
-export default function useAnalyticsData(selectedTimeFrame) {
+export default function useAnalyticsData(selectedTimeFrame, planUpdateDate) {
   const [trainingPlans, setTrainingPlans] = useState([]);
   const [activities, setActivities] = useState([]);
   const [trainingSessions, setTrainingSessions] = useState([]);
@@ -32,7 +33,7 @@ export default function useAnalyticsData(selectedTimeFrame) {
   const [overallKmDifferenceTillToday, setOverallKmDifferenceTillToday] = useState(0);
   const [userAnswers, setUserAnswers] = useState([]);
   const [paceTargetSeconds, setPaceTarget] = useState("");
-  const [trainingPlanStart, setTrainingPlanStart] = useState(new Date());
+  const [analyticsStartDate, setAnalyticsStartDate] = useState(new Date());
 
   useEffect(() => {
     const fetchData = async () => {
@@ -40,11 +41,6 @@ export default function useAnalyticsData(selectedTimeFrame) {
       setTrainingPlans(result);
       const sessions = result[0].trainingSessions;
       setTrainingSessions(sessions);
-
-      // Helper: normalize a date to midnight
-      function toDateOnly(date) {
-        return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-      }
 
       // 1. Get the plan's updated date (if any)
       const planUpdatedDate = result[0]?.updatedAtDate ? toDateOnly(new Date(result[0].updatedAtDate)) : null;
@@ -58,7 +54,7 @@ export default function useAnalyticsData(selectedTimeFrame) {
       if (planUpdatedDate && planStartDate < planUpdatedDate) {
         analyticsStartDate = planUpdatedDate;
       }
-      setTrainingPlanStart(analyticsStartDate);
+      setAnalyticsStartDate(analyticsStartDate);
 
       // 4. The analytics end date is today
       const analyticsEndDate = toDateOnly(new Date());
@@ -125,7 +121,7 @@ export default function useAnalyticsData(selectedTimeFrame) {
       setPaceTarget(paceTargetSeconds);
     };
     fetchData();
-  }, [selectedTimeFrame]);
+  }, [selectedTimeFrame, planUpdateDate]);
 
   return {
     trainingPlans,
@@ -141,7 +137,7 @@ export default function useAnalyticsData(selectedTimeFrame) {
     overallKmDifferenceTillToday,
     userAnswers,
     paceTargetSeconds,
-    trainingPlanStart
+    analyticsStartDate
   };
 } 
 
@@ -169,12 +165,6 @@ function getDataFromAnswers(answers) {
         }
         return filteredSessions
   }
-
-const timeFrameLabels = {
-    "7": "Week",
-    "30": "Month",
-    "90": "3 Months"
-  };
   
   // Returns all training sessions within the given date range
   const filterTrainingSessions = (trainingSessions, startDate, endDate) => {
@@ -226,19 +216,6 @@ const timeFrameLabels = {
     }
     return startDate;
   }
-  
-  // Formats a decimal (e.g., 0.75) as a percentage string (e.g., "75.0%")
-  function formatDecimalToPct(num) {
-    return new Intl.NumberFormat('en-US', {
-      style: 'percent',
-      minimumFractionDigits: 1
-    }).format(num);
-  }
-  
-  // Strips the time of day of the date object
-  function toDateOnly(date) {
-      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    }
   
   // gets the total distance of sessions in km (for sessions coming from strava distance has to be converted from M to KM)
   export function getTotalDistanceOfSessions (sessions) {

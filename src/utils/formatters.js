@@ -162,3 +162,12 @@ export const formatDuration = (durationSeconds, showSeconds = false) => {
     }
   }
 }; 
+
+/**
+ * Strips the time of day from a Date object, returning a new Date at midnight (00:00:00) of the same day.
+ * @param {Date} date - The date to normalize
+ * @returns {Date} - A new Date object at midnight of the same day
+ */
+export function toDateOnly(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+};
