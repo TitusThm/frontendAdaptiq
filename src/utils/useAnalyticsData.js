@@ -32,7 +32,6 @@ export default function useAnalyticsData(selectedTimeFrame, planUpdateDate) {
   const [overallKmDifferenceTillToday, setOverallKmDifferenceTillToday] = useState(0);
   const [userAnswers, setUserAnswers] = useState([]);
   const [paceTargetSeconds, setPaceTarget] = useState("");
-  const [trainingPlanStart, setTrainingPlanStart] = useState(new Date());
   const [analyticsStartDate, setAnalyticsStartDate] = useState(new Date());
 
   useEffect(() => {

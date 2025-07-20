@@ -348,13 +348,14 @@ function formatEventUnit(eventType) {
 
 
 function SummaryCard({ title, subtitle, value, analyticsStartDate, icon, alwaysShowValue }) {
+
     // Ensure analyticsStartDate is a Date object
     analyticsStartDate = analyticsStartDate ? new Date(analyticsStartDate) : null;
     const now = new Date();
 
-    // Only show value if planStartDate is not in the future, unless alwaysShowValue is true
+    // Only show value if analytics startdate is not in the future, unless alwaysShowValue is true
     const displayValue =
-        alwaysShowValue || (analyticsStartDate && analyticsStartDate < now) || analyticsStartDate === "NA"
+        alwaysShowValue || (analyticsStartDate && analyticsStartDate < (now + 1))
         ? value
         : "Up to date";
 
