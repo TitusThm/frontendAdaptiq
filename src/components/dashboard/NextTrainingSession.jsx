@@ -28,6 +28,7 @@ const formatPlannedPace = (type, duration, distance) => {
   }
 };
 
+// Dashboard component for displaying the next training session
 export default function NextTrainingSession({ 
   nextSession, 
   isNextSessionLoading, 

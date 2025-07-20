@@ -1,4 +1,4 @@
-// routes/PrivateRoute.jsx
+// Premium route wrapper - ensures user is authenticated and has premium access
 import { useAuth } from "@/contexts/AuthContext";
 import { Navigate } from "react-router-dom";
 import { isPremiumUser } from "../utils/premiumHelper";
@@ -10,6 +10,7 @@ export default function PremiumRoute({ children }) {
   const [userData, setUserData] = useState(null);
   const [userLoading, setUserLoading] = useState(true);
 
+  // Fetch detailed user data to check premium status
   useEffect(() => {
     async function fetchUserData() {
       try {
@@ -25,18 +26,21 @@ export default function PremiumRoute({ children }) {
     fetchUserData();
   }, []);
 
+  // Wait for all loading states to complete
   if (loading || questionnaireLoading || userLoading) {
-    // Optionally show a loading spinner
     return null;
   }
 
+  // Redirect to login if not authenticated
   if (!user || !token) {
     return <Navigate to="/login" replace />;
   }
 
+  // Redirect to premium page if not premium user
   if (!isPremiumUser(userData)) {
     return <Navigate to="/premium" replace />;
   }
 
+  // Render protected content
   return children;
 }

@@ -46,6 +46,7 @@ const formatActivityPace = (activity) => {
   return "—";
 };
 
+// Dashboard component for displaying an activity card
 export default function ActivityCard({
   activity,
   onActivityClick,
@@ -119,6 +120,7 @@ export default function ActivityCard({
                   >
                     <Info className="w-4 h-4 mr-2" /> Details
                   </DropdownMenuItem>
+                  {/* STRAVA activities cannot be edited/deleted */}
                   <DropdownMenuItem
                     onClick={(e) => {
                       e.stopPropagation();

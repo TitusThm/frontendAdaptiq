@@ -11,12 +11,13 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
 });
 
+// Route map component for displaying GPX routes
 export function RouteMap({ route, activityType = 'RUNNING', className = '' }) {
   const mapRef = useRef(null);
   const leafletMapRef = useRef(null);
 
   const getRouteColor = () => {
-    return '#9333ea'; // ADAPTIQ purple (purple-600) 
+    return '#9333ea'; 
   };
 
   useEffect(() => {
