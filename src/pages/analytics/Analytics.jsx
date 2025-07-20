@@ -90,28 +90,35 @@ export default function Analytics() {
     } = useAnalyticsData(selectedTimeFrame);
 
     const getFilteredChartData = () => {
-      if (selectedSport === "ALL") return chartData;
-      let cummulativePlannedDistance = 0;
-      let cummulativeActivityDistance = 0;
-      return dateList.map(date => {
-        let endDate = new Date(date);
-        endDate.setDate(endDate.getDate() + 1);
-        // Filter sessions/activities by sport and date
-        const planned = trainingSessions.filter(
-          s => s.type === selectedSport && new Date(s.scheduledDate) >= date && new Date(s.scheduledDate) < endDate
-        );
-        const acts = activities.filter(
-          a => (a.type === selectedSport || a.sportType === selectedSport) && new Date(a.endTime) >= date && new Date(a.endTime) < endDate
-        );
-        cummulativePlannedDistance += getTotalDistanceOfSessions(planned);
-        cummulativeActivityDistance += getDistanceActivitiesAndManuallyChecked(acts, planned);
-        return {
-          date: date.toLocaleDateString("de-DE"),
-          plannedDistance: cummulativePlannedDistance,
-          actualActivities: cummulativeActivityDistance
-        };
-      });
-    };
+        let cummulativePlannedDistance = 0;
+        let cummulativeActivityDistance = 0;
+        return dateList.map(date => {
+          let endDate = new Date(date);
+          endDate.setDate(endDate.getDate() + 1);
+          // Filter sessions/activities by sport and date
+          const planned = selectedSport === "ALL"
+            ? trainingSessions.filter(
+                s => new Date(s.scheduledDate) >= date && new Date(s.scheduledDate) < endDate
+              )
+            : trainingSessions.filter(
+                s => s.type === selectedSport && new Date(s.scheduledDate) >= date && new Date(s.scheduledDate) < endDate
+              );
+          const acts = selectedSport === "ALL"
+            ? activities.filter(
+                a => new Date(a.endTime) >= date && new Date(a.endTime) < endDate
+              )
+            : activities.filter(
+                a => (a.type === selectedSport || a.sportType === selectedSport) && new Date(a.endTime) >= date && new Date(a.endTime) < endDate
+              );
+          cummulativePlannedDistance += getTotalDistanceOfSessions(planned);
+          cummulativeActivityDistance += getDistanceActivitiesAndManuallyChecked(acts, planned);
+          return {
+            date: date.toLocaleDateString("de-DE"),
+            plannedDistance: cummulativePlannedDistance,
+            actualActivities: cummulativeActivityDistance
+          };
+        });
+      };
     const filteredChartData = getFilteredChartData();
 
 
