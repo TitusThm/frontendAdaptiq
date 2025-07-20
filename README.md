@@ -28,6 +28,7 @@ npm run dev
 - **Premium**: 
     - Email: premium@adaptiq.com
     - PW: premium
+    - Info: Connected with strava
 - **Free**: 
     - Email: free@adaptiq.com
     - PW: free
