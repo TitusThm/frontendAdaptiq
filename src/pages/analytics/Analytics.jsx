@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from 'react-router-dom';
 import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line, Legend } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
@@ -62,11 +62,6 @@ export default function Analytics() {
         setShowPremiumModal(false);
         navigate("/dashboard");
     };
-    
-    const handlePremiumUpgrade = () => {
-        setShowPremiumModal(false);
-        navigate("/premium");
-    };
   
     // The hook handles all fetching and state internally
     const {
@@ -86,7 +81,6 @@ export default function Analytics() {
       analyticsStartDate
     } = useAnalyticsData(selectedTimeFrame, planUpdateDate);
 
-    console.log(analyticsStartDate);
     const getFilteredChartData = () => {
         let cummulativePlannedDistance = 0;
         let cummulativeActivityDistance = 0;
@@ -245,8 +239,6 @@ export default function Analytics() {
                                             <button
                                                 className="w-full bg-white text-purple-600 hover:bg-gray-100 px-4 py-2 rounded-lg font-medium transition-colors duration-200"
                                                 onClick={() => {
-                                                    console.log("updating analytics")
-                                                    console.log(trainingSessions)
                                                     updateTrainingPlan(trainingSessions, overallPctDifferenceTillToday, setPlanUpdateDate);
                                                 }}
                                             >
@@ -442,7 +434,6 @@ export function ChartLineDefault( {chartData} ) {
   }
 
   const updateTrainingPlan = async (trainingSessions, adjustmentPct, setPlanUpdateDate) => {
-    console.log("updating training plan")
 
 
     // Clamp adjustmentPct between -0.5 and 2
@@ -481,8 +472,6 @@ export function ChartLineDefault( {chartData} ) {
           updatePromises.push(
             updateTrainingSession(token, training._id, updatedTraining)
           );
-        } else {
-          console.log("not a distance acitivity")
         }
       }
       }

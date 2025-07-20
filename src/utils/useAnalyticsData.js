@@ -55,7 +55,6 @@ export default function useAnalyticsData(selectedTimeFrame, planUpdateDate) {
         analyticsStartDate = planUpdatedDate;
       }
       setAnalyticsStartDate(analyticsStartDate);
-      console.log(analyticsStartDate)
 
       // 4. The analytics end date is today
       const analyticsEndDate = toDateOnly(new Date());
@@ -166,12 +165,6 @@ function getDataFromAnswers(answers) {
         }
         return filteredSessions
   }
-
-const timeFrameLabels = {
-    "7": "Week",
-    "30": "Month",
-    "90": "3 Months"
-  };
   
   // Returns all training sessions within the given date range
   const filterTrainingSessions = (trainingSessions, startDate, endDate) => {
