@@ -378,7 +378,8 @@ export function ActivityForm({
         // Create new activity
         responseData = await createActivity(activityData);
 
-        if (responseData.activity.autoMatchResult.trainingPlanCompleted) {
+        // Check if training plan was completed (with proper null checks)
+        if (responseData?.activity?.autoMatchResult?.trainingPlanCompleted) {
           onTrainingPlanCompleted?.();
         }
 
