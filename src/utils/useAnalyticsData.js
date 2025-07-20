@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getTrainingPlans, getActivities } from "../api/analytics/analytics";
+import { toDateOnly } from "./formatters";
 
 const fetchUserAnswers = async () => {
   try {
@@ -40,11 +41,6 @@ export default function useAnalyticsData(selectedTimeFrame, planUpdateDate) {
       setTrainingPlans(result);
       const sessions = result[0].trainingSessions;
       setTrainingSessions(sessions);
-
-      // Helper: normalize a date to midnight
-      function toDateOnly(date) {
-        return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-      }
 
       // 1. Get the plan's updated date (if any)
       const planUpdatedDate = result[0]?.updatedAtDate ? toDateOnly(new Date(result[0].updatedAtDate)) : null;

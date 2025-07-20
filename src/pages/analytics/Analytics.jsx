@@ -14,6 +14,7 @@ import PremiumModal from "../../components/shared/PremiumModal";
 import { updateTrainingPlanDB } from "../../api/trainingsplan/trainingPlan";
 import { TrendingUp, Target, Calendar, Activity, CheckSquare, Ruler } from "lucide-react";
 import { getDistanceActivitiesAndManuallyChecked,  getTotalDistanceOfSessions} from "../../utils/useAnalyticsData";
+import { toDateOnly } from "@/utils/formatters";
 import {
     Select,
     SelectContent,
@@ -351,11 +352,13 @@ function SummaryCard({ title, subtitle, value, analyticsStartDate, icon, alwaysS
 
     // Ensure analyticsStartDate is a Date object
     analyticsStartDate = analyticsStartDate ? new Date(analyticsStartDate) : null;
-    const now = new Date();
+
+    analyticsStartDate = analyticsStartDate ? toDateOnly(new Date(analyticsStartDate)) : null;
+    const now = toDateOnly(new Date());
 
     // Only show value if analytics startdate is not in the future, unless alwaysShowValue is true
     const displayValue =
-        alwaysShowValue || (analyticsStartDate && analyticsStartDate < (now + 1))
+        alwaysShowValue || (analyticsStartDate && analyticsStartDate < now)
         ? value
         : "Up to date";
 
@@ -478,9 +481,6 @@ export function ChartLineDefault( {chartData} ) {
             updateAtDate: new Date()
           };
 
-          console.log("updatedTraining")
-          console.log(updatedTraining);
-  
           // Push the promise to the array
           updatePromises.push(
             updateTrainingSession(token, training._id, updatedTraining)

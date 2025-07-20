@@ -162,3 +162,8 @@ export const formatDuration = (durationSeconds, showSeconds = false) => {
     }
   }
 }; 
+
+
+export function toDateOnly(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+};
