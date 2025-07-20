@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+//SpecialEventQuestion Component
 export default function SpecialEventQuestion({ onNext, onBack }) {
   const [selectedOption, setSelectedOption] = useState(null);
 

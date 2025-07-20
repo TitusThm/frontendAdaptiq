@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card, CardHeader, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 
+//TargetTimeSwim Component
 export default function TargetTimeSwim({ onNext, onBack }) {
   const [pace, setPace] = useState("");
   const [error, setError] = useState("");
@@ -40,12 +41,14 @@ export default function TargetTimeSwim({ onNext, onBack }) {
     return "";
   };
 
+  //function for handling pace change
   const handlePaceChange = (e) => {
     const value = e.target.value;
     setPace(value);
     setError(getValidationError(value));
   };
 
+  //function for handling pace submission
   const handleSubmit = () => {
     if (isValidPaceFormat(pace)) {
       onNext(pace.trim());

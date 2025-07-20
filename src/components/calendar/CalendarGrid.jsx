@@ -24,8 +24,6 @@ export default function CalendarGrid({
         return "bg-orange-100 text-orange-800";
       case "REST":
         return "bg-gray-100 text-gray-800";
-      case "REST_DAY":
-        return "bg-gray-100 text-gray-800";
       default:
         return "bg-blue-100 text-blue-800";
     }

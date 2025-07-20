@@ -9,26 +9,12 @@ import {
 import { Button } from "../ui/button";
 import stravaIcon from "@/assets/connect-with-strava.svg";
 
-/**
- * StravaConnection Component
- *
- * Provides interface for connecting user's Strava account to the application.
- * Users can either:
- * - Connect their Strava account (OAuth flow)
- * - Skip the connection if they don't want to share their data
- *
- * @param {Object} props
- * @param {Function} props.onNext - Callback function to proceed to next question
- * @param {Function} props.onBack - Callback function to return to previous question
- */
+//StravaConnection Component
 export default function StravaConnection({ onNext, onBack }) {
   // Track the connection attempt state
   const [isConnecting, setIsConnecting] = useState(false);
 
-  /**
-   * Initiates the Strava connection process
-   * Shows loading state and redirects to Strava OAuth
-   */
+  //function for initiating the Strava connection process
   const handleConnect = () => {
     setIsConnecting(true);
     
@@ -39,9 +25,7 @@ export default function StravaConnection({ onNext, onBack }) {
     window.location.href = "https://www.strava.com/oauth/authorize?client_id=121356&response_type=code&redirect_uri=http://localhost:5173/strava/callback&approval_prompt=auto&scope=activity:read_all";
   };
 
-  /**
-   * Handles user's decision to skip Strava connection
-   */
+  //function for handling user's decision to skip Strava connection
   const handleSkip = () => {
     onNext({ connected: false });
   };

@@ -3,27 +3,13 @@ import { Dialog, DialogContent, DialogTitle, DialogHeader } from "../ui/dialog";
 import { Crown, CheckCircle, X, Footprints, Bike, Waves, Layers, Moon, Calendar as CalendarIcon } from "lucide-react";
 import { formatSessionType, formatIntensity, formatDuration } from "../../utils/formatters";
 
-/**
- * Training Session Modal Component
- *
- * Displays session details and provides action buttons for status management:
- * - FUTURE SESSIONS: Both buttons disabled (view-only)
- * - TODAY/PAST SESSIONS:
- *   • Planned status: Both buttons available
- *   • Completed status: "Done" button greyed out, "Skip" button available
- *   • Skipped status: "Skip" button greyed out, "Done" button available
- * - RACE DAYS: No action buttons (special events)
- *
- * Users can change status by clicking the opposite action button.
- */
-
+//TrainingSessionModal Component
 export default function TrainingSessionModal({ 
   session, 
   open, 
   onClose, 
   onSkip, 
   onComplete, 
-  isUpdatingSession,
   onViewActivity
 }) {
   if (!session) return null;
@@ -254,9 +240,9 @@ export default function TrainingSessionModal({
               <Button
                 variant="outline"
                 onClick={() => onSkip(session)}
-                disabled={isFutureSession || session.skipped || isUpdatingSession}
+                disabled={isFutureSession || session.skipped}
                 className={`flex-1 flex items-center justify-center gap-2 font-semibold transition-all duration-150 ${
-                  isFutureSession || session.skipped || isUpdatingSession
+                  isFutureSession || session.skipped
                     ? "bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200"
                     : "border-red-600 text-red-700 hover:bg-red-600 hover:text-white hover:shadow-lg"
                 }`}
@@ -265,49 +251,19 @@ export default function TrainingSessionModal({
                     ? "You can only mark this session as skipped on or after the scheduled date."
                     : session.skipped
                     ? 'Session already skipped. Use "Done" to change status.'
-                    : isUpdatingSession
-                    ? "Updating session..."
                     : "Mark as skipped"
                 }
               >
-                {isUpdatingSession ? (
-                  <>
-                    <svg
-                      className="animate-spin -ml-1 mr-2 h-4 w-4"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      ></path>
-                    </svg>
-                    Updating...
-                  </>
-                ) : (
-                  <>
-                    <X className="w-4 h-4" />
-                    Skip
-                  </>
-                )}
+                <X className="w-4 h-4" />
+                Skip
               </Button>
               
               <Button
                 variant="outline"
                 onClick={() => onComplete(session)}
-                disabled={isFutureSession || session.completed || isUpdatingSession}
+                disabled={isFutureSession || session.completed}
                 className={`flex-1 flex items-center justify-center gap-2 font-semibold transition-all duration-150 ${
-                  isFutureSession || session.completed || isUpdatingSession
+                  isFutureSession || session.completed
                     ? "bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed opacity-70 hover:bg-gray-200"
                     : "border-green-600 text-green-700 hover:bg-green-600 hover:text-white hover:shadow-lg"
                 }`}
@@ -316,41 +272,11 @@ export default function TrainingSessionModal({
                     ? "You can only mark this session as done on or after the scheduled date."
                     : session.completed
                     ? 'Session already completed. Use "Skip" to change status.'
-                    : isUpdatingSession
-                    ? "Updating session..."
                     : "Mark as done"
                 }
               >
-                {isUpdatingSession ? (
-                  <>
-                    <svg
-                      className="animate-spin -ml-1 mr-2 h-4 w-4"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      ></path>
-                    </svg>
-                    Updating...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle className="w-4 h-4" />
-                    Done
-                  </>
-                )}
+                <CheckCircle className="w-4 h-4" />
+                Done
               </Button>
             </div>
           )}

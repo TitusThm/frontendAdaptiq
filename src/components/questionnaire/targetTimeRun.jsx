@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Card, CardHeader, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 
+//TargetTimeRun Component
 export default function TargetTimeRun({ onNext, onBack }) {
   const [pace, setPace] = useState("");
   const [error, setError] = useState("");
 
-  // Validate pace format (MM:SS) - pure validation without side effects
+  //function for validating pace format
   const isValidPaceFormat = (value) => {
     if (!value.trim()) return false;
 
@@ -40,12 +41,14 @@ export default function TargetTimeRun({ onNext, onBack }) {
     return "";
   };
 
+  //function for handling pace change
   const handlePaceChange = (e) => {
     const value = e.target.value;
     setPace(value);
     setError(getValidationError(value));
   };
 
+  //function for handling pace submission
   const handleSubmit = () => {
     if (isValidPaceFormat(pace)) {
       onNext(pace.trim());
