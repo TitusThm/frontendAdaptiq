@@ -10,6 +10,7 @@ import {
 import { Check, Crown, Zap, BarChart3, Calendar } from "lucide-react";
 import { toast } from "sonner";
 
+// Premium subscription page with Stripe checkout integration
 export default function Premium() {
   const benefits = [
     "Detailed analytics to track your progress and trends",
@@ -20,6 +21,7 @@ export default function Premium() {
     "Email notifications to stay on top of your schedule",
   ];
 
+  // Handle Stripe checkout session creation and redirect
   const handleStripeCheckout = async () => {
     try {
       const token = localStorage.getItem("authToken");
@@ -182,7 +184,7 @@ export default function Premium() {
         </div>
       </div>
 
-      {/* Add custom styles for animations */}
+      {/* custom styles for animations */}
       <style jsx>{`
         @keyframes gradient {
           0% {

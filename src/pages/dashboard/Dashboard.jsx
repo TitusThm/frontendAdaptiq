@@ -22,6 +22,7 @@ import TrainingOverview from "@/components/dashboard/TrainingOverview";
 import NextTrainingSession from "@/components/dashboard/NextTrainingSession";
 import SessionsToConfirm from "@/components/dashboard/SessionsToConfirm";
 import TrainingPlanCompletionModal from "@/components/dashboard/TrainingPlanCompletionModal";
+import ActivityDeleteDialog from "@/components/dashboard/ActivityDeleteDialog";
 
 // Helper Functions
 /**
@@ -173,6 +174,9 @@ export default function Dashboard() {
   const [userData, setUserData] = useState(null);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [activityToDelete, setActivityToDelete] = useState(null);
+  const [isDeletingActivity, setIsDeletingActivity] = useState(false);
 
   // Auth context
   const { token } = useAuth();
@@ -365,15 +369,27 @@ export default function Dashboard() {
     }
   };
 
-  // Handler for deleting an activity
-  const handleDeleteActivity = async (activityId) => {
-    if (!window.confirm("Are you sure you want to delete this activity?"))
-      return;
+  // Handler for showing delete confirmation dialog
+  const handleDeleteActivity = (activityId) => {
+    const activity = activities.find(a => a._id === activityId);
+    setActivityToDelete(activity);
+    setShowDeleteDialog(true);
+  };
+
+  // Handler for confirming activity deletion
+  const handleConfirmDeleteActivity = async () => {
+    if (!activityToDelete) return;
+    
     try {
-      await deleteActivity(activityId);
+      setIsDeletingActivity(true);
+      await deleteActivity(activityToDelete._id);
       fetchActivities();
+      setShowDeleteDialog(false);
+      setActivityToDelete(null);
     } catch (error) {
       alert("Failed to delete activity: " + error.message);
+    } finally {
+      setIsDeletingActivity(false);
     }
   };
 
@@ -511,6 +527,7 @@ export default function Dashboard() {
           }}
         />
 
+        {/* Activity details modal for viewing full activity information */}
         <ActivityDetails
           open={!!detailActivity}
           onOpenChange={(val) => {
@@ -524,6 +541,18 @@ export default function Dashboard() {
           isOpen={showCompletionModal}
           onClose={() => setShowCompletionModal(false)}
           goalType={goal?.type || "Training Plan"}
+        />
+
+        {/* Activity Delete Dialog */}
+        <ActivityDeleteDialog
+          isOpen={showDeleteDialog}
+          onClose={() => {
+            setShowDeleteDialog(false);
+            setActivityToDelete(null);
+          }}
+          onConfirm={handleConfirmDeleteActivity}
+          isDeleting={isDeletingActivity}
+          activityName={activityToDelete?.name || "this activity"}
         />
       </div>
     </>

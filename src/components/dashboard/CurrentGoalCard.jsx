@@ -4,6 +4,7 @@ import { Calendar, Flame } from "lucide-react";
 import { format } from "date-fns";
 import { formatGoalType } from "@/utils/formatters";
 
+// Dashboard component for displaying the current goal and progress
 export default function CurrentGoalCard({ goal, goalProgress, daysLeft, workoutStreak, streakMessage }) {
   return (
     <Card>
@@ -26,6 +27,7 @@ export default function CurrentGoalCard({ goal, goalProgress, daysLeft, workoutS
             <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-2 bg-gray-200 rounded-full shadow-inner" />
             {/* Bar fill up to today */}
             {(() => {
+              // Calculate timeline progress: start -> today -> end
               const start = new Date(goal.startDate);
               const end = new Date(goal.endDate);
               const today = new Date();
@@ -44,6 +46,7 @@ export default function CurrentGoalCard({ goal, goalProgress, daysLeft, workoutS
           <Progress value={goalProgress} className="mb-4" />
         )}
         <div className="flex justify-between items-stretch gap-4">
+          {/* Days left card with color coding: blue (30+ days) -> purple (< 30 days) */}
           <div className={`p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center ${
             daysLeft === null 
               ? 'bg-gray-100 border-2 border-gray-200' 
@@ -96,6 +99,7 @@ export default function CurrentGoalCard({ goal, goalProgress, daysLeft, workoutS
               </p>
             )}
           </div>
+          {/* Workout streak card with flame icons: 0 (gray) -> 1-4 (orange) -> 5-9 (double flame) -> 10+ (triple flame) */}
           <div className={`p-4 rounded-lg transition-all duration-300 flex-1 min-h-[120px] flex flex-col justify-center ${
             workoutStreak === 0 
               ? 'bg-gray-100 border-2 border-gray-200' 

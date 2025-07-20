@@ -10,13 +10,14 @@ import { XCircle, Home, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "@/components/layouts/MainLayout";
 
+// Premium subscription cancellation page after Stripe checkout cancelled
 export default function PremiumCancel() {
   const navigate = useNavigate();
 
   return (
     <MainLayout>
       <div className="relative min-h-[calc(100vh-4rem)]">
-        {/* Animated Gradient Background */}
+        {/* animated gradient background */}
         <div className="fixed inset-0 -z-10 overflow-hidden">
           {/* Base gradient */}
           <div className="absolute inset-0 bg-gradient-to-r from-red-300 via-white to-red-400 animate-gradient-1" />

@@ -4,6 +4,7 @@ import { Bike, Waves, Footprints, CheckCircle, Layers, Moon } from "lucide-react
 import { format } from "date-fns";
 import { formatSessionType } from "@/utils/formatters";
 
+// Dashboard component for confirming past uncompleted training sessions
 export default function SessionsToConfirm({ trainingPlan, onCompleteSession, onNavigateToCalendar }) {
   // Only render if we have a training plan with sessions
   if (!trainingPlan || !trainingPlan.trainingSessions || trainingPlan.trainingSessions.length === 0) {

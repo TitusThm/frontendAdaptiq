@@ -10,13 +10,14 @@ import { Crown, CheckCircle, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "@/components/layouts/MainLayout";
 
+// Premium subscription success page after Stripe payment completion
 export default function PremiumSuccess() {
   const navigate = useNavigate();
 
   return (
     <MainLayout>
       <div className="relative min-h-[calc(100vh-4rem)]">
-        {/* Animated Gradient Background */}
+        {/* animated gradient background */}
         <div className="fixed inset-0 -z-10 overflow-hidden">
           {/* Base gradient */}
           <div className="absolute inset-0 bg-gradient-to-r from-purple-300 via-white to-purple-400 animate-gradient-1" />

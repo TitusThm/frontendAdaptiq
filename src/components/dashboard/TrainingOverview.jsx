@@ -1,8 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import AICoachUpdate from "./AICoachUpdate";
 
+// Dashboard training overview showing weekly distance and AI coach updates
 export default function TrainingOverview({ weekDistance, trainingPlan, userData }) {
   return (
+    // Grid layout: weekly stats + AI coach section
     <div className="grid md:[grid-template-columns:1fr_2fr] gap-6">
       {/* This Week */}
       <Card>
