@@ -1,11 +1,6 @@
 const API_BASE_URL = "http://localhost:3000/api";
 
-/**
- * Format answer value based on its type for API submission
- *
- * @param {any} value - The answer value to format
- * @returns {string} - Formatted answer value ready for API submission
- */
+//Format answer value based on its type for API submission
 const formatAnswerValue = (value) => {
   if (value === null || value === undefined) {
     return "none";
@@ -20,10 +15,7 @@ const formatAnswerValue = (value) => {
   return String(value);
 };
 
-/**
- * Check if the backend server is available
- * @returns {Promise<boolean>} - True if server is available, false otherwise
- */
+//Check if the backend server is available
 const checkServerAvailability = async () => {
   try {
     const response = await fetch("http://localhost:3000/");
@@ -34,17 +26,8 @@ const checkServerAvailability = async () => {
   }
 };
 
-/**
- * Service for handling questionnaire-related API calls
- */
+//Service for handling questionnaire-related API calls
 const questionnaireService = {
-  /**
-   * Submit all answers for a questionnaire
-   *
-   * @param {Object} answers - Object containing all questionnaire answers
-   * @returns {Promise} - API response with submitted answers
-   * @throws {Error} If server is unavailable or submission fails
-   */
   async submitAnswers(answers) {
     try {
       // Check if server is available

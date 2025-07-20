@@ -2,23 +2,12 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from "../ui/card";
 import { Button } from "../ui/button";
 
-/**
- * CompletionScreen Component
- * 
- * Final screen of the questionnaire that:
- * - Shows a success message with checkmark icon
- * - Provides a button to navigate to the dashboard
- * - Allows users to go back and review their answers
- * 
- * @param {Object} props
- * @param {Function} props.onBack - Callback function to return to previous question
- */
+//CompletionScreen Component
+ 
 export default function CompletionScreen({ onBack, onProceed }) {
   const navigate = useNavigate();
 
-  /**
-   * Handles navigation to the dashboard page
-   */
+  //Handles navigation to the dashboard page
   const handleDashboardClick = () => {
     if (onProceed) {
       onProceed();

@@ -164,6 +164,7 @@ export default function Calender() {
     navigate(`/dashboard?activity=${activityId}`);
   };
 
+  //function for handling session skipping
   const handleSkipSession = async (session) => {
     const dateStr = getDateKey(session.scheduledDate);
 
@@ -199,6 +200,7 @@ export default function Calender() {
     }
   };
 
+  //function for handling session completion
   const handleCompleteSession = async (session) => {
     const dateStr = getDateKey(session.scheduledDate);
 

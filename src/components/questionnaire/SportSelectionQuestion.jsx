@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+//SportSelectionQuestion Component
 export default function SportSelectionQuestion({ onNext, onBack }) {
   const [selectedSports, setSelectedSports] = useState([]);
 
@@ -9,6 +10,7 @@ export default function SportSelectionQuestion({ onNext, onBack }) {
     { id: "running", label: "Running" },
   ];
 
+  //function for handling sport selection
   const handleSportToggle = (sportId) => {
     setSelectedSports((prev) => {
       if (prev.includes(sportId)) {

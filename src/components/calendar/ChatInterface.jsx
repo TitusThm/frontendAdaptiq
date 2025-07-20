@@ -72,6 +72,7 @@ export default function ChatInterface({
     }
   };
 
+  //function for handling enter key press
   const handleKeyPress = (e) => {
     if (e.key === "Enter") {
       if (!isPremium) {

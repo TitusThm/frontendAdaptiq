@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+//WorkoutFrequencyQuestion Component
 export default function WorkoutFrequencyQuestion({ onNext, onBack }) {
   const [selectedOption, setSelectedOption] = useState(null);
 
@@ -9,6 +10,7 @@ export default function WorkoutFrequencyQuestion({ onNext, onBack }) {
     { id: '5+', label: '5+ workouts' }
   ];
 
+  //function for handling option selection
   const handleOptionClick = (optionId) => {
     setSelectedOption(optionId);
   };

@@ -3,33 +3,17 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 
-/**
- * HealthIssuesQuestion Component
- * 
- * Allows users to input any health issues or injuries that should be considered
- * when creating their training plan. Users can either:
- * - Enter their health issues in a text area
- * - Click "No" if they have no health issues
- * 
- * @param {Object} props
- * @param {Function} props.onNext - Callback function to proceed to next question
- * @param {Function} props.onBack - Callback function to return to previous question
- */
+//HealthIssuesQuestion Component
 export default function HealthIssuesQuestion({ onNext, onBack }) {
   // State to store the user's input text
   const [healthIssues, setHealthIssues] = useState('');
 
-  /**
-   * Handler for when user indicates they have no health issues
-   */
+  //function for handling when user indicates they have no health issues
   const handleNoIssues = () => {
     onNext(null);
   };
 
-  /**
-   * Handler for submitting health issues text
-   * Only proceeds if the input contains non-whitespace characters
-   */
+  //function for handling when user submits health issues text
   const handleSubmit = () => {
     if (healthIssues.trim()) {
       onNext(healthIssues.trim());

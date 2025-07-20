@@ -10,18 +10,7 @@ import { Button } from "../ui/button";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 
-/**
- * EventDateQuestion Component
- *
- * Allows users to select a date for their special event using a calendar interface
- * Users can either:
- * - Select a specific date (within the next 4 months)
- * - Skip date selection for now
- *
- * @param {Object} props
- * @param {Function} props.onNext - Callback function to proceed to next question
- * @param {Function} props.onBack - Callback function to return to previous question
- */
+//EventDateQuestion Component
 export default function EventDateQuestion({ onNext, onBack }) {
   const [selectedDate, setSelectedDate] = useState(null);
   const [dateError, setDateError] = useState("");
@@ -37,22 +26,17 @@ export default function EventDateQuestion({ onNext, onBack }) {
   // Calculate max date by adding exactly 4 months
   const maxDate = new Date(today);
   maxDate.setMonth(maxDate.getMonth() + 4);
-  // If we're at the end of a month and adding months pushes us to a different day,
-  // set to the last day of the target month
+  // If we're at the end of a month and adding months pushes us to a different day, set to the last day of the target month
   if (maxDate.getDate() !== today.getDate()) {
     maxDate.setDate(0); // This sets to the last day of the previous month
   }
 
-  /**
-   * Handler for skipping date selection
-   */
+  //function for skipping date selection
   const handleSkip = () => {
     onNext(null);
   };
 
-  /**
-   * Handler for date selection with validation
-   */
+  //function for date selection with validation
   const handleDateSelect = (date) => {
     if (!date) return;
 

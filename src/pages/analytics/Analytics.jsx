@@ -81,6 +81,9 @@ export default function Analytics() {
       analyticsStartDate
     } = useAnalyticsData(selectedTimeFrame, planUpdateDate);
 
+    // Returns chart data for the selected sport and time frame.
+    // Uses cumulative logic to match analytics calculations.
+    // If "ALL" is selected, includes all sports.
     const getFilteredChartData = () => {
         let cummulativePlannedDistance = 0;
         let cummulativeActivityDistance = 0;
@@ -336,6 +339,11 @@ function formatEventUnit(eventType) {
 }
 
 
+/**
+ * Displays a summary tile.
+ * Shows the value if alwaysShowValue is true, or if analyticsStartDate is today or in the past.
+ * Otherwise, shows "Up to date".
+ */
 function SummaryCard({ title, subtitle, value, analyticsStartDate, icon, alwaysShowValue }) {
 
     // Ensure analyticsStartDate is a Date object
@@ -433,6 +441,10 @@ export function ChartLineDefault( {chartData} ) {
     );
   }
 
+  /**
+ * Updates the training plan and all future training sessions.
+ * After updating, triggers a refresh of analytics data by updating planUpdateDate.
+ */
   const updateTrainingPlan = async (trainingSessions, adjustmentPct, setPlanUpdateDate) => {
 
 

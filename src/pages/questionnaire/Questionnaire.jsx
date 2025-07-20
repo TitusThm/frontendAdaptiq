@@ -12,7 +12,6 @@ import CompletionScreen from "../../components/questionnaire/CompletionScreen";
 import MainLayout from "../../components/layouts/MainLayout";
 import questionnaireService from "../../api/questionnaire/questionnaire";
 import { useAuth } from "../../contexts/AuthContext";
-//import { generateAndStoreTrainingPlan } from '../../services/trainingPlanService';
 import TargetTimeRun from "../../components/questionnaire/targetTimeRun";
 import TargetTimeCycling from "../../components/questionnaire/targetTimeCycling";
 import TargetTimeSwim from "../../components/questionnaire/targetTimeSwim";
@@ -32,25 +31,6 @@ const showErrorToastAndHideLoader = (message) => {
   sessionStorage.setItem("hideLoadingScreen", "true");
 };
 
-/**
- * Main Questionnaire Component
- *
- * This component manages the fitness questionnaire flow, which collects user information
- * to create personalized training plans. It handles:
- * 1. Question sequence and navigation
- * 2. Answer state management
- * 3. Conditional question rendering
- * 4. Answer submission
- *
- * Question Flow:
- * 1. Fitness Status (FitnessQuestion)
- * 2. Workout Frequency (WorkoutFrequencyQuestion)
- * 3. Special Event (SpecialEventQuestion)
- * 4a. Event Date (EventDateQuestion) - if special event selected
- * 4b. Sports to Improve (SportsQuestion) - if no special event
- * 5. Health Issues (HealthIssuesQuestion)
- * 6. Strava Connection (StravaQuestion)
- */
 export default function Questionnaire() {
   const navigate = useNavigate();
   const { token } = useAuth();
@@ -84,7 +64,7 @@ export default function Questionnaire() {
     }
   }, [answers]);
 
-  // Check for URL parameters when component mounts (returning from Strava)
+  // Check for URL parameters when component mounts , returning from Strava
   useEffect(() => {
     const step = searchParams.get("step");
     const stravaStatus = searchParams.get("strava");
@@ -156,16 +136,7 @@ export default function Questionnaire() {
     }
   }, [searchParams, setSearchParams]);
 
-  /**
-   * Handles progression to next question and stores answers
-   *
-   * This function:
-   * 1. Stores the current question's answer
-   * 2. Determines the next question based on previous answers
-   * 3. Updates the current step
-   *
-   * @param {any} answer - The user's answer to the current question
-   */
+  //Handles progression to next question and stores answers
   const handleNext = async (answer) => {
     // Build the new answers object
     const newAnswers = { ...answers };
@@ -238,10 +209,7 @@ export default function Questionnaire() {
         ) {
           // Special event path: Strava Connection question
           newAnswers.stravaConnection = answer;
-        } else {
-          // Sports to improve path: This is completion screen, no answer to save
-          // The completion screen doesn't call handleNext, so this shouldn't be reached
-        }
+        } 
         break;
     }
 
@@ -261,7 +229,6 @@ export default function Questionnaire() {
         toast.success("Your answers have been saved successfully!");
         setCurrentStep((prev) => prev + 1); // Continue to next step without creating plan
       } catch (error) {
-        console.error("Failed to submit questionnaire:", error);
         toast.error("Failed to save your answers. Please try again.");
       }
       return;
@@ -292,7 +259,7 @@ export default function Questionnaire() {
       try {
         await questionnaireService.submitAnswers(newAnswers);
         toast.success("Your answers have been saved successfully!");
-        setCurrentStep((prev) => prev + 1); // Move to completion screen without creating plan
+        setCurrentStep((prev) => prev + 1);
       } catch (error) {
         console.error("Failed to submit questionnaire:", error);
         toast.error("Failed to save your answers. Please try again.");
@@ -302,10 +269,7 @@ export default function Questionnaire() {
     }
   };
 
-  /**
-   * Handles navigation to previous question
-   * Preserves existing answers when going back
-   */
+  //Handles navigation to previous question
   const handleBack = () => {
     setCurrentStep((prev) => prev - 1);
   };
@@ -359,12 +323,7 @@ export default function Questionnaire() {
     }
   };
 
-  /**
-   * Renders the appropriate question component based on current step
-   * and previous answers
-   *
-   * @returns {JSX.Element} The question component to render
-   */
+  //Renders the appropriate question component based on current step and previous answers
   const renderQuestion = () => {
     switch (currentStep) {
       case 1:

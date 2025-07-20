@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Card, CardHeader, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 
+//TargetTimeCycling Component
 export default function TargetTimeCycling({ onNext, onBack }) {
   const [speed, setSpeed] = useState("");
   const [error, setError] = useState("");
 
-  // Validate speed format (positive number) - pure validation without side effects
+  //function for validating speed format
   const isValidSpeedFormat = (value) => {
     if (!value.trim()) return false;
 
@@ -40,12 +41,14 @@ export default function TargetTimeCycling({ onNext, onBack }) {
     return "";
   };
 
+  //function for handling speed change
   const handleSpeedChange = (e) => {
     const value = e.target.value;
     setSpeed(value);
     setError(getValidationError(value));
   };
 
+  //function for handling speed submission
   const handleSubmit = () => {
     if (isValidSpeedFormat(speed)) {
       onNext(speed.trim());
