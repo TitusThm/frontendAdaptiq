@@ -1,3 +1,8 @@
+/**
+ * Custom React hook for fetching and calculating analytics data for the training dashboard.
+ * Handles fetching training plans, activities, user answers, and computes all progress metrics and chart data.
+ * Returns all relevant analytics state for use in the Analytics page.
+ */
 import { useEffect, useState } from "react";
 import { getTrainingPlans, getActivities } from "../api/analytics/analytics";
 import { toDateOnly } from "./formatters";
@@ -36,13 +41,20 @@ export default function useAnalyticsData(selectedTimeFrame, planUpdateDate) {
   const [analyticsStartDate, setAnalyticsStartDate] = useState(new Date());
 
   useEffect(() => {
+    /**
+     * Fetches all analytics data and computes derived metrics whenever
+     * the selected time frame or plan update date changes.
+     * This ensures the dashboard always shows up-to-date analytics.
+     */
     const fetchData = async () => {
+      // 1. Fetch all training plans for the user
       const result = await getTrainingPlans();
       setTrainingPlans(result);
       const sessions = result[0].trainingSessions;
       setTrainingSessions(sessions);
 
-      // 1. Get the plan's updated date (if any)
+      // 2. Normalize all relevant dates to midnight for accurate comparisons
+      //    (prevents time-of-day from affecting analytics)
       const planUpdatedDate = result[0]?.updatedAtDate ? toDateOnly(new Date(result[0].updatedAtDate)) : null;
 
       // 2. Get the plan's original start date (first scheduled session)
@@ -56,37 +68,43 @@ export default function useAnalyticsData(selectedTimeFrame, planUpdateDate) {
       }
       setAnalyticsStartDate(analyticsStartDate);
 
-      // 4. The analytics end date is today
+      // 4. Set analytics end date to today (normalized)
       const analyticsEndDate = toDateOnly(new Date());
 
-      // 5. The chart window start is the later of analyticsStartDate and (today - selectedTimeFrame)
+      // 5. Calculate the chart window: show only data within the selected time frame
       let chartWindowStart = new Date(analyticsEndDate);
       chartWindowStart.setDate(chartWindowStart.getDate() - Number(selectedTimeFrame));
       chartWindowStart = toDateOnly(chartWindowStart);
-      
-      // 6. Use these dates for filtering
+
+      // 6. Filter sessions and activities to only those within the analytics window
+      //    (excludes REST sessions because of 0 distance)
       const filteredSessions = filterTrainingSessions(sessions, analyticsStartDate, analyticsEndDate);
       setTotalDistance(getTotalDistanceOfSessions(filteredSessions));
       let dateRange = getDateRange(chartWindowStart, analyticsEndDate);
       setDateList(dateRange);
 
+      // 7. Fetch all activities for the user
       const activities = await getActivities();
       setActivities(activities);
 
+      // 8. Calculate progress metric for summary cards
       const completedTrainings = getTrainingSessionsOnCompletion(sessions, true);
       const allTrainings = getTrainingSessionsOnCompletion(sessions, null);
       const progress = completedTrainings.length / allTrainings.length;
       setOverallTrainingPlanProgress(progress);
 
-
+      // 9. Filter activities for the analytics window
       const filteredActivities = filterActivities(activities, analyticsStartDate, analyticsEndDate);
       let totalActivityDistance = getDistanceActivitiesAndManuallyChecked(filteredActivities, completedTrainings);
 
+      // 10. Calculate cumulative planned and actual distances for the chart
+      //     (cumulative logic to see compounding progess i.e. being ahead or behind the training plan)
       let cummulativePlannedDistance = 0;
       let cummulativeActivityDistance = 0;
       let chartData = dateRange.map(date => {
         let endDate = new Date(date);
         endDate.setDate(endDate.getDate() + 1);
+        // For each day, sum up all planned and actual distances up to that day
         const currentPlannedSessions = filterTrainingSessions(filteredSessions, date, endDate);
         cummulativePlannedDistance += getTotalDistanceOfSessions(currentPlannedSessions);
         const currentActivitties = filterActivities(filteredActivities, date, endDate);
@@ -97,22 +115,23 @@ export default function useAnalyticsData(selectedTimeFrame, planUpdateDate) {
           actualActivities: cummulativeActivityDistance
         }
       });
-      // set data from chart
-      const  overallKmDifferenceTillToday = cummulativeActivityDistance - cummulativePlannedDistance
-      setOverallKmDifferenceTillToday(overallKmDifferenceTillToday)
-      const overallPrograssTillToday = cummulativeActivityDistance / cummulativePlannedDistance
-      setOverallPrograssTillToday(overallPrograssTillToday)
-      const overallPctDifferenceTillToday = overallPrograssTillToday - 1 
+
+      // 11. Calculate overall progress and differences for summary cards
+      const  overallKmDifferenceTillToday = cummulativeActivityDistance - cummulativePlannedDistance;
+      setOverallKmDifferenceTillToday(overallKmDifferenceTillToday);
+      const overallPrograssTillToday = cummulativeActivityDistance / cummulativePlannedDistance;
+      setOverallPrograssTillToday(overallPrograssTillToday);
+      const overallPctDifferenceTillToday = overallPrograssTillToday - 1;
       setOverallPctDifferenceTillToday(overallPctDifferenceTillToday);
 
-
-
-
+      // 12. Set chart data for the chart component in the analytics page
       setChartData(chartData);
 
+      // 13. Calculate current time frame progress for the summary card
       const currentTimeFrameProgress = totalActivityDistance / getTotalDistanceOfSessions(filteredSessions);
       setCurrentTimeFrameProgress(currentTimeFrameProgress);
 
+      // 14. Fetch user answers for user answers like pace data
       let answers = await fetchUserAnswers();
       let answerData = getDataFromAnswers(answers);
       setUserAnswers(answerData);
@@ -166,9 +185,8 @@ function getDataFromAnswers(answers) {
         return filteredSessions
   }
   
-  // Returns all training sessions within the given date range
+  // Returns all training sessions within the given date range (excludes REST sessions)
   const filterTrainingSessions = (trainingSessions, startDate, endDate) => {
-      // filter the session by the date range
       let filteredSessions = [];
       for (const session of trainingSessions) {
         if(session.type != "REST") {
@@ -184,7 +202,6 @@ function getDataFromAnswers(answers) {
   
   // Returns all activities within the given date range
   const filterActivities = (activities, startDate, endDate) => {
-      // filter the session by the date range
       let filteredActivities = [];
       for (const actitivty of activities) {
           let activityDate = new Date(actitivty.endTime);
@@ -205,6 +222,7 @@ function getDataFromAnswers(answers) {
       return dateRange;
   }
 
+  // get the date of the earliest session in the trainingplan
   function getTrainingPlanStartDate(plannedSessions) {
     // Find the earliest session date
     let startDate = toDateOnly(new Date(plannedSessions[0].scheduledDate));
@@ -217,14 +235,14 @@ function getDataFromAnswers(answers) {
     return startDate;
   }
   
-  // gets the total distance of sessions in km (for sessions coming from strava distance has to be converted from M to KM)
+  // gets the total distance of sessions in km (for sessions coming from strava distance & manual entry has to be converted from M to KM)
   export function getTotalDistanceOfSessions (sessions) {
       let totalDistance = 0;
       for (const session of sessions) {
           if (typeof session.distance === "number" && !isNaN(session.distance)) {
               let distanceKm = session.distance
               if (session?.dataSource === "STRAVA" || session?.dataSource === "MANUALLY") {
-                  // strava distances are in meters. Convert to km by dividing by 1000. Round to one decimal
+                  // strava distances & manual entry are in meters. Convert to km by dividing by 1000. Round to one decimal
                   distanceKm = parseFloat((distanceKm / 1000).toFixed(1));
               }
               totalDistance += distanceKm;
@@ -241,7 +259,8 @@ function getDataFromAnswers(answers) {
   }
 
 
-  // new function for getting the completed distance by activity 
+  // Function for getting the completed distance by activity.
+  // These activities derived from acutal activities or completed trainings where no activity has been matched
 export function getDistanceActivitiesAndManuallyChecked(activities, planned) {
     let activityDistance = 0;
     let manuallyCompletedTrainings = 0;
@@ -251,6 +270,4 @@ export function getDistanceActivitiesAndManuallyChecked(activities, planned) {
     manuallyCompletedTrainings = getTotalDistanceOfSessions(manuallyCheckedSessions);
   
     return activityDistance + manuallyCompletedTrainings
-  
-  
   }
