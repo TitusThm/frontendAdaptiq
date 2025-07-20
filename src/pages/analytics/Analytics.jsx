@@ -30,6 +30,7 @@ export default function Analytics() {
     const [trainingPlanStartDate, setTrainingPlanStartDate] = useState(new Date());
     const [userData, setUserData] = useState(null);
     const [showPremiumModal, setShowPremiumModal] = useState(false);
+    const [planUpdateDate, setPlanUpdateDate] = useState(new Date());
     
     const navigate = useNavigate();
     const { token, user } = useAuth();
@@ -87,7 +88,7 @@ export default function Analytics() {
       trainingPlanStart,
       totalTrainingplanLength,
       analyticsStartDate
-    } = useAnalyticsData(selectedTimeFrame);
+    } = useAnalyticsData(selectedTimeFrame, planUpdateDate);
 
     const getFilteredChartData = () => {
         let cummulativePlannedDistance = 0;
@@ -249,7 +250,7 @@ export default function Analytics() {
                                                 onClick={() => {
                                                     console.log("updating analytics")
                                                     console.log(trainingSessions)
-                                                    updateTrainingPlan(trainingSessions, overallPctDifferenceTillToday);
+                                                    updateTrainingPlan(trainingSessions, overallPctDifferenceTillToday, setPlanUpdateDate);
                                                 }}
                                             >
                                                 Adapt Plan
@@ -273,7 +274,7 @@ export default function Analytics() {
                             Distance Progress Chart
                         </CardTitle>
                         <CardDescription className="text-muted-foreground">
-                            Compare your planned vs actual training distances over time
+                            Compare your cummulative planned vs actual training distances over time
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -298,7 +299,7 @@ export default function Analytics() {
                                     <SelectItem value="RUNNING">Running</SelectItem>
                                     <SelectItem value="SWIMMING">Swimming</SelectItem>
                                     <SelectItem value="CYCLING">Cycling</SelectItem>
-                                    <SelectItem value="MULTI_SPORT">Cycling</SelectItem>
+                                    <SelectItem value="MULTI_SPORT">Multisport</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -440,23 +441,23 @@ export function ChartLineDefault( {chartData} ) {
     );
   }
 
-  const updateTrainingPlan = async (trainingSessions, adjustmentPct) => {
+  const updateTrainingPlan = async (trainingSessions, adjustmentPct, setPlanUpdateDate) => {
     console.log("updating training plan")
 
 
-
-    // adjust training plan by half the difference between plan and actual activities
-    // adjustmentPct *= 0.5 
     // Clamp adjustmentPct between -0.5 and 2
     const ratio = 1 + Math.max(-0.5, Math.min(2, adjustmentPct));
     const token = localStorage.getItem("authToken");
 
     // 1. update the updatedAtDate of the overarching training plan
-    updateTrainingPlanDB(token, {'updatedAtDate' :  new Date().toISOString()});
+    const updateDate = new Date().toISOString();
+    updateTrainingPlanDB(token, {'updatedAtDate' :  updateDate});
+    setPlanUpdateDate(updateDate);
 
     // Collect promises to wait for all updates
     const updatePromises = [];
 
+    // 2. update training session distances in the database
     const now = new Date();
     for (let training of trainingSessions) {
       // update only sessions in the future

@@ -18,7 +18,7 @@ const fetchUserAnswers = async () => {
   }
 };
 
-export default function useAnalyticsData(selectedTimeFrame) {
+export default function useAnalyticsData(selectedTimeFrame, planUpdateDate) {
   const [trainingPlans, setTrainingPlans] = useState([]);
   const [activities, setActivities] = useState([]);
   const [trainingSessions, setTrainingSessions] = useState([]);
@@ -125,7 +125,7 @@ export default function useAnalyticsData(selectedTimeFrame) {
       setPaceTarget(paceTargetSeconds);
     };
     fetchData();
-  }, [selectedTimeFrame]);
+  }, [selectedTimeFrame, planUpdateDate]);
 
   return {
     trainingPlans,
