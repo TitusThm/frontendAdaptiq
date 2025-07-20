@@ -224,19 +224,6 @@ const timeFrameLabels = {
     return startDate;
   }
   
-  // Formats a decimal (e.g., 0.75) as a percentage string (e.g., "75.0%")
-  function formatDecimalToPct(num) {
-    return new Intl.NumberFormat('en-US', {
-      style: 'percent',
-      minimumFractionDigits: 1
-    }).format(num);
-  }
-  
-  // Strips the time of day of the date object
-  function toDateOnly(date) {
-      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    }
-  
   // gets the total distance of sessions in km (for sessions coming from strava distance has to be converted from M to KM)
   export function getTotalDistanceOfSessions (sessions) {
       let totalDistance = 0;

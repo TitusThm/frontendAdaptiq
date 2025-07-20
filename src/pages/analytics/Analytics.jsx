@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from 'react-router-dom';
-import { getTrainingPlans, getActivities } from "../../api/analytics/analytics";
 import { XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, LineChart, Line, Legend } from "recharts";
-import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription,CardAction } from "@/components/ui/card";
-import { generateTrainingPlanWithAI } from '../../api/trainingsplan/trainingPlan';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import useAnalyticsData from "../../utils/useAnalyticsData";
 import { updateTrainingSession } from "../../api/trainingsplan/trainingPlan";
 import { useAuth } from '../../contexts/AuthContext';
@@ -28,7 +26,6 @@ import {
 export default function Analytics() {
     const [selectedTimeFrame, setSelectedTimeFrame] = useState("7");
     const [selectedSport, setSelectedSport] = useState("ALL"); // NEW: sport filter state
-    const [trainingPlanStartDate, setTrainingPlanStartDate] = useState(new Date());
     const [userData, setUserData] = useState(null);
     const [showPremiumModal, setShowPremiumModal] = useState(false);
     const [planUpdateDate, setPlanUpdateDate] = useState(new Date());
@@ -73,20 +70,19 @@ export default function Analytics() {
   
     // The hook handles all fetching and state internally
     const {
-      trainingPlans,
+    //   trainingPlans,
       activities,
       trainingSessions,
-      totalDistance,
+    //   totalDistance,
       dateList,
-      chartData,
       overallTrainingPlanProgress,
       currentTimeFrameProgress,
       overallPrograssTillToday,
       overallPctDifferenceTillToday,
       overallKmDifferenceTillToday,
       userAnswers,
-      paceTargetSeconds,
-      totalTrainingplanLength,
+    //   paceTargetSeconds,
+    //   totalTrainingplanLength,
       analyticsStartDate
     } = useAnalyticsData(selectedTimeFrame, planUpdateDate);
 
