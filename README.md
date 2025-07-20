@@ -1,6 +1,6 @@
 # Frontend Project
 
-This is a modern React-based frontend application built with Vite.
+This is a modern React-based frontend application built with Vite. It includes comprehensive features such as user authentication, creating and managing training plans, updating training activities, profile management, and detailed analytics visualization.
 
 ## Getting Started
 
@@ -23,35 +23,17 @@ To start the development server:
 npm run dev
 ```
 
+### Test Users:
+
+- **Premium**: 
+    - Email: premium@adaptiq.com
+    - PW: premium
+    - Info: Connected with strava
+- **Free**: 
+    - Email: free@adaptiq.com
+    - PW: free
+
 The application will be available at `http://localhost:5173`
-
-### Building for Production
-
-To create a production build:
-```bash
-npm run build
-```
-
-To preview the production build:
-```bash
-npm run preview
-```
-
-## Project Structure
-
-```
-├── src/                    # Source files
-│   ├── assets/            # Static assets (images, fonts, etc.)
-│   ├── pages/             # Page components
-│   ├── routes/            # Route definitions
-│   ├── App.jsx            # Main application component
-│   ├── main.jsx           # Application entry point
-│   └── index.css          # Global styles
-├── public/                # Public static files
-├── index.html             # HTML template
-├── vite.config.js         # Vite configuration
-└── package.json           # Project dependencies and scripts
-```
 
 ## Technology Stack
 
