@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card, CardHeader, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 
+//TargetTimeTriathlon Component
 export default function TargetTimeTriathlon({ onNext, onBack }) {
   const [time, setTime] = useState("");
   const [error, setError] = useState("");
@@ -47,12 +48,14 @@ export default function TargetTimeTriathlon({ onNext, onBack }) {
     return "";
   };
 
+  //function for handling time change
   const handleTimeChange = (e) => {
     const value = e.target.value;
     setTime(value);
     setError(getValidationError(value));
   };
 
+  //function for handling time submission
   const handleSubmit = () => {
     if (isValidTimeFormat(time)) {
       onNext(time.trim());

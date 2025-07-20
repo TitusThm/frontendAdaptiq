@@ -1,23 +1,6 @@
 import { useState } from 'react';
 
-/**
- * FitnessQuestion Component
- * 
- * First question in the fitness questionnaire that determines the user's current fitness level.
- * This information is crucial for:
- * - Setting appropriate difficulty levels
- * - Determining workout intensity
- * - Customizing the training plan progression
- * 
- * Options:
- * - Beginner: New to fitness or returning after a long break
- * - Intermediate: Regular workouts but needs guidance
- * - Professional: Experienced, seeking optimization
- * 
- * @component
- * @param {Object} props
- * @param {Function} props.onNext - Callback function to proceed to next question
- */
+//FitnessQuestion Component
 export default function FitnessQuestion({ onNext }) {
   // Track selected fitness level
   const [selectedOption, setSelectedOption] = useState(null);
@@ -41,15 +24,9 @@ export default function FitnessQuestion({ onNext }) {
     }
   ];
 
-  /**
-   * Handle option selection
-   * Updates state and automatically proceeds to next question
-   * 
-   * @param {string} optionId - ID of the selected fitness level
-   */
+  //function for handling option selection
   const handleOptionClick = (optionId) => {
     setSelectedOption(optionId);
-    // Do NOT call onNext here; only highlight selection
   };
 
   return (
