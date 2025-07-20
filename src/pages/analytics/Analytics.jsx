@@ -137,7 +137,7 @@ export default function Analytics() {
       adaptIcon = <Target className="h-5 w-5" />;
     } else {
       adaptStatus = "on track";
-      adaptMessage = `We have noticed you are on track to reach your ${goalText} goal!`;
+      adaptMessage = `We have noticed you are perfectly on track to reach your ${goalText} goal! Keep up the good work!`;
       adaptIcon = <Activity className="h-5 w-5" />;
     }
 
@@ -249,10 +249,6 @@ export default function Analytics() {
                                             </button>
                                         </>
                                     )}
-                                    
-                                    {adaptStatus === "on track" && (
-                                        <p className="text-white/90">You're perfectly on track with your training plan. Keep up the excellent work!</p>
-                                    )}
                                 </div>
                             </CardContent>
                         </Card>
@@ -342,7 +338,7 @@ function formatEventUnit(eventType) {
 /**
  * Displays a summary tile.
  * Shows the value if alwaysShowValue is true, or if analyticsStartDate is today or in the past.
- * Otherwise, shows "Up to date".
+ * Otherwise, shows "Upcoming".
  */
 function SummaryCard({ title, subtitle, value, analyticsStartDate, icon, alwaysShowValue }) {
 
@@ -356,7 +352,7 @@ function SummaryCard({ title, subtitle, value, analyticsStartDate, icon, alwaysS
     const displayValue =
         alwaysShowValue || (analyticsStartDate && analyticsStartDate < now)
         ? value
-        : "Up to date";
+        : "Upcoming";
 
     return (
     <Card className="text-center bg-white/60 backdrop-blur-sm border-purple-100 hover:shadow-md transition-all duration-200">
