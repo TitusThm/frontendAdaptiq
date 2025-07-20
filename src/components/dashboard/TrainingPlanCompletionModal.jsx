@@ -1,6 +1,6 @@
 import { Button } from "../ui/button";
 import { Dialog, DialogContent } from "../ui/dialog";
-import { X, Trophy, Medal } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 // Helper function to convert goal types to display names
@@ -65,21 +65,12 @@ export default function TrainingPlanCompletionModal({
               You've successfully completed your{" "}
               <span className="font-semibold text-purple-600">{displayGoalType}</span> training plan!
             </p>
-          </div>
-
-          {/* Achievement unlocked section */}
-          <div className="bg-gradient-to-r from-purple-500 to-purple-700 rounded-2xl p-6 mb-6 text-white">
-            <div className="flex items-center justify-center gap-2 mb-2">
-              <Medal className="w-6 h-6" />
-              <span className="font-semibold">Achievement Unlocked</span>
-            </div>
-            <p className="text-sm">
-              You've completed your {displayGoalType.toLowerCase()} training plan! Your dedication
-              and consistency have paid off.
+            <p className="text-base text-gray-600">
+              Your dedication and consistency have paid off. What's your next challenge?
             </p>
           </div>
 
-          {/* Action buttons - Using Shadcn Button component */}
+          {/* Action buttons */}
           <div className="space-y-3">
             <Button
               onClick={handleSetNewGoal}
